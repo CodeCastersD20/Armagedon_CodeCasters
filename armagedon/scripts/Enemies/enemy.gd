@@ -227,6 +227,8 @@ func _try_contact_damage(distance: float) -> void:
 	if _player.has_method("take_damage"):
 		_player.call("take_damage", _contact_damage, global_position)
 		_contact_timer = data.contact_cooldown
+		if data.sfx_attack != null:
+			AudioManager.play_sfx(data.sfx_attack)
 
 
 func _look_toward_direction(direction: Vector3) -> void:

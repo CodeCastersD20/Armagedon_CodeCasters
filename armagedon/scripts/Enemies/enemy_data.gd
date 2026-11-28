@@ -55,3 +55,7 @@ enum DeathExplosionType { BLOOD, BONES }
 @export_group("Drops")
 ## Probabilidades y cantidades por tipo de enemigo (GDD §11.2).
 @export var drops: DropData
+
+@export_group("Audio")
+## SFX al atacar al jugador por contacto (GDD §14). Null = sin sonido.
+@export var sfx_attack: AudioStream

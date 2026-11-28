@@ -2,9 +2,11 @@
 
 [ext_resource type="Script" uid="uid://c1fgbw3jtekfy" path="res://scripts/Enemies/enemy_data.gd" id="1_edata"]
 [ext_resource type="Resource" path="res://data/enemies/drops/esqueletor.tres" id="2_drops"]
+[ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/enemies/SFX_Skeleton_Rattle.wav" id="3_sfx"]
 
 [resource]
 script = ExtResource("1_edata")
 display_name = "Esqueleto Condenado"
 death_explosion_type = 1
 drops = ExtResource("2_drops")
+sfx_attack = ExtResource("3_sfx")

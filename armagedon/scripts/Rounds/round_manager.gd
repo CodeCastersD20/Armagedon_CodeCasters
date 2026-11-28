@@ -15,6 +15,8 @@ enum State { IDLE, ROUND, REST, ESCAPE }
 
 @export var config: RoundConfig
 @export var auto_start: bool = false
+## SFX de la campana al empezar el descanso (GDD §14). Null = sin sonido.
+@export var sfx_bell_truce: AudioStream
 
 var current_state: State = State.IDLE
 var current_round: int = 0
@@ -69,6 +71,8 @@ func end_round(cleared_early: bool = false, time_remaining: float = -1.0) -> voi
 	_rest_time_left = maxf(config.rest_duration, 0.0)
 	_set_state(State.REST)
 	rest_started.emit(current_round)
+	if sfx_bell_truce != null:
+		AudioManager.play_sfx(sfx_bell_truce)
 
 
 func start_next_round() -> void:

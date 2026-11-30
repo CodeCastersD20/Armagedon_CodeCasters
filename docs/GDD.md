@@ -372,7 +372,7 @@ Cada columna se evalúa de forma independiente al morir el enemigo (un mismo ene
 | `SFX_Shard_Pickup` | Irolan — Item Pickup Chime (freesound 735168) | CC0 |
 | `SFX_Divine_Restore` | Qvantor — Heal Restore (freesound 878621) | CC0 |
 | `SFX_Bell_Truce` | SignatureSoundsOrg — Bells of St. Peter & Paul (freesound 870015) | CC0 |
-| `SFX_Upgrade_Buy` | LilMati — Retro, Coin 05 (freesound 443258) | CC0 |
+| `SFX_Upgrade_Buy` | Esteban Yepes — Caja Registradora (SoundCloud) | Requiere atribución |
 | `SFX_Fall_Impact` | Vrymaa — Body Fall, heavy dangerous (freesound 734629) | CC0 |
 | `SFX_Grace_Shatter` | matthewHoldenSound — Crystal class shatter (freesound 542565) | CC0 |
 

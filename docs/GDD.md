@@ -369,7 +369,7 @@ Cada columna se evalúa de forma independiente al morir el enemigo (un mismo ene
 | `SFX_Skeleton_Rattle` | DARKSOUL3303 — Rugido 109 (freesound 759818) | CC0 |
 | `SFX_Demon_Roar` | NoahBangs — Demon Laugh 1 (freesound 587951) | Requiere atribución (CC BY 4.0) |
 | `SFX_Wrapped_Scream` | DangAdv64 — Monster Scream Death (freesound 398802) | CC0 |
-| `SFX_Shard_Pickup` | Money Transition / Coin Whoosh (origen sin autor en los metadatos) | Verificar |
+| `SFX_Shard_Pickup` | The Audio Horizon SFX — Money Transition / Coin Whoosh (YouTube) | Royalty Free (declarado por el autor) |
 | `SFX_Divine_Restore` | Qvantor — Heal Restore (freesound 878621) | CC0 |
 | `SFX_Bell_Truce` | SignatureSoundsOrg — Bells of St. Peter & Paul (freesound 870015) | CC0 |
 | `SFX_Upgrade_Buy` | Esteban Yepes — Caja Registradora (SoundCloud) | Requiere atribución |

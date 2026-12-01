@@ -57,5 +57,11 @@ enum DeathExplosionType { BLOOD, BONES }
 @export var drops: DropData
 
 @export_group("Audio")
-## SFX al atacar al jugador por contacto (GDD §14). Null = sin sonido.
-@export var sfx_attack: AudioStream
+## SFX del enemigo: suena al estar cerca del jugador y al atacar (GDD §14). Null = sin sonido.
+@export var sfx_proximity: AudioStream
+
+## Distancia (metros) a la que empieza a sonar sfx_proximity.
+@export var sfx_proximity_range: float = 2.0
+
+## Segundos mínimos entre reproducciones de sfx_proximity (evita spam).
+@export var sfx_proximity_cooldown: float = 2.0

@@ -366,10 +366,10 @@ Cada columna se evalúa de forma independiente al morir el enemigo (un mismo ene
 | `SFX_Shotgun_Pump` | Dentrabert — Shotgun Pump (freesound 673320) | CC0 |
 | `SFX_Rifle_FX05` | Rijam — Rifle Shot M1 Garand (freesound 385785) | CC0 |
 | `SFX_Mag_Reload` | serøutōnin--deprivěd — Glock magazine reload (freesound 854460) | CC0 |
-| `SFX_Skeleton_Rattle` | spookymodem — Rattling Bones (freesound 202102) | CC0 |
-| `SFX_Demon_Roar` | Manim8 — Demon Lion Monster Growl Roar (freesound 469123) | CC0 |
+| `SFX_Skeleton_Rattle` | DARKSOUL3303 — Rugido 109 (freesound 759818) | CC0 |
+| `SFX_Demon_Roar` | NoahBangs — Demon Laugh 1 (freesound 587951) | Requiere atribución (CC BY 4.0) |
 | `SFX_Wrapped_Scream` | DangAdv64 — Monster Scream Death (freesound 398802) | CC0 |
-| `SFX_Shard_Pickup` | Irolan — Item Pickup Chime (freesound 735168) | CC0 |
+| `SFX_Shard_Pickup` | Money Transition / Coin Whoosh (origen sin autor en los metadatos) | Verificar |
 | `SFX_Divine_Restore` | Qvantor — Heal Restore (freesound 878621) | CC0 |
 | `SFX_Bell_Truce` | SignatureSoundsOrg — Bells of St. Peter & Paul (freesound 870015) | CC0 |
 | `SFX_Upgrade_Buy` | Esteban Yepes — Caja Registradora (SoundCloud) | Requiere atribución |

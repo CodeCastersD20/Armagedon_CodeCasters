@@ -9,4 +9,4 @@ script = ExtResource("1_edata")
 display_name = "Esqueleto Condenado"
 death_explosion_type = 1
 drops = ExtResource("2_drops")
-sfx_attack = ExtResource("3_sfx")
+sfx_proximity = ExtResource("3_sfx")

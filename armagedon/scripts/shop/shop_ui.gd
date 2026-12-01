@@ -9,14 +9,18 @@ signal purchase_completed(item: Resource, new_level: int)
 const RANDOM_OFFER_COUNT: int = 4
 const DEBUG_SHARDS_AMOUNT: int = 250
 const PANEL_WIDTH: float = 596.0
-const ALWAYS_CARD_HEIGHT: float = 50.0
-const RANDOM_CARD_HEIGHT: float = 62.0
+const ALWAYS_CARD_HEIGHT: float = 46.0
+const RANDOM_CARD_HEIGHT: float = 58.0
+const MERCHANT_DIALOGUE: String = "«Las almas que siegas pesan en tus manos, Arcángel…»"
 
 const COLOR_BACKDROP := Color(0.03, 0.01, 0.02, 0.74)
 const COLOR_PANEL_BG := Color(0.08, 0.03, 0.04, 0.96)
 const COLOR_PANEL_BORDER := Color(0.68, 0.12, 0.16, 1.0)
 const COLOR_SEPARATOR := Color(0.55, 0.10, 0.14, 0.85)
 const COLOR_TITLE := Color(0.95, 0.78, 0.42, 1.0)
+const COLOR_DIALOGUE_BG := Color(0.05, 0.09, 0.17, 0.92)
+const COLOR_DIALOGUE_BORDER := Color(0.32, 0.62, 0.95, 0.85)
+const COLOR_DIALOGUE_TEXT := Color(0.76, 0.90, 1.0, 1.0)
 const COLOR_SECTION := Color(0.88, 0.30, 0.32, 1.0)
 const COLOR_BALANCE := Color(0.55, 0.85, 1.0, 1.0)
 const COLOR_TEXT_PRIMARY := Color(0.95, 0.90, 0.86, 1.0)
@@ -46,6 +50,7 @@ var _purchased_random_ids: Dictionary = {}
 var _always_entries: Array[Dictionary] = []
 var _random_entries: Array[Dictionary] = []
 var _balance_label: Label
+var _dialogue_label: Label
 var _always_container: HBoxContainer
 var _random_grid: GridContainer
 var _close_button: Button
@@ -114,6 +119,9 @@ func open_shop(roll_new: bool = true) -> void:
 		_purchased_random_ids.clear()
 	_is_open = true
 	visible = true
+	if _dialogue_label != null:
+		_dialogue_label.text = MERCHANT_DIALOGUE
+	# TODO(#85): reproducir SFX/voz del Mercante al abrir la tienda
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_populate_offers()
 	_update_balance_label()
@@ -200,7 +208,7 @@ func _build_ui() -> void:
 	panel.add_child(margin)
 
 	var root_vbox := VBoxContainer.new()
-	root_vbox.add_theme_constant_override("separation", 5)
+	root_vbox.add_theme_constant_override("separation", 4)
 	margin.add_child(root_vbox)
 
 	var header := HBoxContainer.new()
@@ -219,6 +227,23 @@ func _build_ui() -> void:
 	_balance_label.add_theme_font_size_override("font_size", 12)
 	_balance_label.add_theme_color_override("font_color", COLOR_BALANCE)
 	header.add_child(_balance_label)
+
+	var dialogue_banner := PanelContainer.new()
+	dialogue_banner.name = "DialogueBanner"
+	var dialogue_style := _make_box(COLOR_DIALOGUE_BG, COLOR_DIALOGUE_BORDER, 1, 3)
+	dialogue_style.content_margin_top = 2.0
+	dialogue_style.content_margin_bottom = 2.0
+	dialogue_banner.add_theme_stylebox_override("panel", dialogue_style)
+	root_vbox.add_child(dialogue_banner)
+
+	_dialogue_label = Label.new()
+	_dialogue_label.name = "DialogueLabel"
+	_dialogue_label.text = MERCHANT_DIALOGUE
+	_dialogue_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_dialogue_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_dialogue_label.add_theme_font_size_override("font_size", 10)
+	_dialogue_label.add_theme_color_override("font_color", COLOR_DIALOGUE_TEXT)
+	dialogue_banner.add_child(_dialogue_label)
 
 	root_vbox.add_child(_create_separator())
 	root_vbox.add_child(_create_section_label("SIEMPRE DISPONIBLE"))

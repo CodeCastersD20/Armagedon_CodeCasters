@@ -29,6 +29,10 @@ const LOW_HP_THRESHOLD: float = 0.35
 @export var world_path: NodePath = NodePath("../World")
 @export var hud_path: NodePath = NodePath("../MainHud")
 @export var round_manager_path: NodePath = NodePath("../RoundManager")
+## SFX del impacto de la caída en la cinemática de entrada (GDD §14). Null = sin sonido.
+@export var sfx_fall_impact: AudioStream
+## SFX del aro de luz al escapar con HP 0 (GDD §14). Null = sin sonido.
+@export var sfx_grace_shatter: AudioStream
 
 var _world: Node3D
 var _hud: Node
@@ -194,6 +198,8 @@ func _run_entry_cinematic() -> void:
 	# 3. Impacto al suelo: cráter + piedras volando alrededor + golpe de cámara en 1ra persona.
 	_spawn_crater(Vector3.ZERO)
 	_spawn_rocks(Vector3.ZERO)
+	if sfx_fall_impact != null:
+		AudioManager.play_sfx(sfx_fall_impact)
 	_player.set_head_height(0.48)
 	await _shake_first_person_cam(0.24, 0.16)
 
@@ -322,6 +328,8 @@ func _run_escape_cinematic() -> void:
 	_light_halo.global_position = fall_pos + Vector3(0.0, 1.1, 0.0)
 	_light_halo.scale = Vector3.ONE * 0.15
 	_light_halo.visible = true
+	if sfx_grace_shatter != null:
+		AudioManager.play_sfx(sfx_grace_shatter)
 	_streak_ring.global_position = fall_pos + Vector3(0.0, 1.1, 0.0)
 	_streak_ring.visible = true
 	set_process(true)

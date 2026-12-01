@@ -366,6 +366,15 @@ Cada columna se evalúa de forma independiente al morir el enemigo (un mismo ene
 | `SFX_Shotgun_Pump` | Dentrabert — Shotgun Pump (freesound 673320) | CC0 |
 | `SFX_Rifle_FX05` | Rijam — Rifle Shot M1 Garand (freesound 385785) | CC0 |
 | `SFX_Mag_Reload` | serøutōnin--deprivěd — Glock magazine reload (freesound 854460) | CC0 |
+| `SFX_Skeleton_Rattle` | DARKSOUL3303 — Rugido 109 (freesound 759818) | CC0 |
+| `SFX_Demon_Roar` | NoahBangs — Demon Laugh 1 (freesound 587951) | Requiere atribución (CC BY 4.0) |
+| `SFX_Wrapped_Scream` | DangAdv64 — Monster Scream Death (freesound 398802) | CC0 |
+| `SFX_Shard_Pickup` | The Audio Horizon SFX — Money Transition / Coin Whoosh (YouTube) | Royalty Free (declarado por el autor) |
+| `SFX_Divine_Restore` | Qvantor — Heal Restore (freesound 878621) | CC0 |
+| `SFX_Bell_Truce` | SignatureSoundsOrg — Bells of St. Peter & Paul (freesound 870015) | CC0 |
+| `SFX_Upgrade_Buy` | Esteban Yepes — Caja Registradora (SoundCloud) | Requiere atribución |
+| `SFX_Fall_Impact` | Vrymaa — Body Fall, heavy dangerous (freesound 734629) | CC0 |
+| `SFX_Grace_Shatter` | matthewHoldenSound — Crystal class shatter (freesound 542565) | CC0 |
 
 ---
 
@@ -464,6 +473,8 @@ Sustituye el ejemplo anterior (`46,540 pts`), que quedó obsoleto tras el cambio
 | **Total** | **Score obtenido en Ronda 4** | **`959 + 1,139 + 4,810`** | **`6,908 pts`** |
 
 > **Nota técnica (`#101–#106` y `#95`):** todos los parámetros del sistema de Score — puntos base por enemigo, incremento de combo (`0.1`), tope (`×5.0`), ventanas de inicio (`0.5 s`) y expiración (`1.5 s`), bonos de ronda/tiempo/Fe y umbrales de rango — se expondrán como constantes configurables en un `Resource` dentro de `armagedon/data/` (ej. `score_config.tres`), sin valores hardcodeados en código, para facilitar la implementación en `#101–#106` y el balanceo final en `#95`.
+
+> **Nota técnica (`#101–#106`):** las bajas se consumen desde `EnemyEvents.enemy_died` (contrato en `AGENTS.md` → “Eventos globales de gameplay”), no desde `take_damage()` ni sondeando el grupo `enemies`; los puntos base salen del `Resource` indicado arriba, no de comparar `enemy_type` en código. Los timers de combo deben ignorar el hit-stop (`Engine.time_scale = 0`).
 
 ---
 

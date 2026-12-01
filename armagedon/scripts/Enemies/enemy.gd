@@ -29,6 +29,7 @@ var _max_health: float = 0.0
 var _move_speed: float = 0.0
 var _contact_damage: float = 0.0
 var _contact_timer: float = 0.0
+var _sfx_timer: float = 0.0
 var _nav_timer: float = 0.0
 var _cached_nav_dir: Vector3 = Vector3.ZERO
 var _player: Node3D
@@ -75,6 +76,7 @@ func step_physics(delta: float, player_node: Node3D, allow_nav: bool = true) -> 
 		velocity.y = maxf(velocity.y, 0.0)
 
 	_contact_timer = maxf(_contact_timer - delta, 0.0)
+	_sfx_timer = maxf(_sfx_timer - delta, 0.0)
 	_nav_timer -= delta
 
 	if _player != null and is_instance_valid(_player):
@@ -95,6 +97,7 @@ func step_physics(delta: float, player_node: Node3D, allow_nav: bool = true) -> 
 			elif distance > 0.001:
 				_look_toward_direction(to_player)
 		_try_contact_damage(distance)
+		_try_proximity_sfx(distance)
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, _move_speed)
 		velocity.z = move_toward(velocity.z, 0.0, _move_speed)
@@ -227,6 +230,23 @@ func _try_contact_damage(distance: float) -> void:
 	if _player.has_method("take_damage"):
 		_player.call("take_damage", _contact_damage, global_position)
 		_contact_timer = data.contact_cooldown
+		_play_sfx()
+
+
+## Reproduce el SFX del enemigo si está dentro del rango de proximidad (GDD §14).
+func _try_proximity_sfx(distance: float) -> void:
+	if data == null or data.sfx_proximity == null:
+		return
+	if distance > data.sfx_proximity_range:
+		return
+	_play_sfx()
+
+
+func _play_sfx() -> void:
+	if data == null or data.sfx_proximity == null or _sfx_timer > 0.0:
+		return
+	_sfx_timer = data.sfx_proximity_cooldown
+	AudioManager.play_sfx(data.sfx_proximity)
 
 
 func _look_toward_direction(direction: Vector3) -> void:
@@ -242,8 +262,11 @@ func _die() -> void:
 	if _dead:
 		return
 	_dead = true
+	var death_position: Vector3 = global_position
+	var enemy_type: StringName = data.enemy_type if data != null else &""
 	died.emit(self)
-	_DROP_MANAGER.spawn_from(get_tree(), global_position, data)
+	EnemyEvents.report_death(enemy_type, death_position)
+	_DROP_MANAGER.spawn_from(get_tree(), death_position, data)
 	if data != null:
 		var burst_origin: Vector3 = global_position + Vector3.UP * (data.damage_number_height * 0.5)
 		if data.death_explosion_type == EnemyData.DeathExplosionType.BONES:

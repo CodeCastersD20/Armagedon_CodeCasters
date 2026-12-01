@@ -6,6 +6,7 @@ extends Resource
 enum DeathExplosionType { BLOOD, BONES }
 
 @export var display_name: String = ""
+@export var enemy_type: StringName = &""
 
 ## Vida base en la ronda 1 (GDD §7).
 @export var max_health: float = 30.0
@@ -55,3 +56,13 @@ enum DeathExplosionType { BLOOD, BONES }
 @export_group("Drops")
 ## Probabilidades y cantidades por tipo de enemigo (GDD §11.2).
 @export var drops: DropData
+
+@export_group("Audio")
+## SFX del enemigo: suena al estar cerca del jugador y al atacar (GDD §14). Null = sin sonido.
+@export var sfx_proximity: AudioStream
+
+## Distancia (metros) a la que empieza a sonar sfx_proximity.
+@export var sfx_proximity_range: float = 2.0
+
+## Segundos mínimos entre reproducciones de sfx_proximity (evita spam).
+@export var sfx_proximity_cooldown: float = 2.0

@@ -19,9 +19,7 @@ const BUS_MASTER: String = "Master"
 @onready var _music_value: Label = $Root/Center/Panel/Margin/SettingsPanel/MusicRow/Value
 @onready var _sfx_slider: HSlider = $Root/Center/Panel/Margin/SettingsPanel/SfxRow/Slider
 @onready var _sfx_value: Label = $Root/Center/Panel/Margin/SettingsPanel/SfxRow/Value
-@onready var _language_option: OptionButton = (
-	$Root/Center/Panel/Margin/SettingsPanel/LanguageRow/OptionButton
-)
+@onready var _language_option: OptionButton = _settings_panel.get_node("LanguageRow/OptionButton")
 
 
 func _ready() -> void:

@@ -47,8 +47,10 @@ func tf(key: String, args: Array) -> String:
 		return template.replace("%%", "%")
 	if expected != args.size():
 		push_warning(
-			"LocalizationManager.tf: clave '%s' espera %d args, recibió %d"
-			% [key, expected, args.size()]
+			(
+				"LocalizationManager.tf: clave '%s' espera %d args, recibió %d"
+				% [key, expected, args.size()]
+			)
 		)
 		return template
 	return template % args

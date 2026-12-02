@@ -25,9 +25,7 @@ func _process(_delta: float) -> void:
 		if _label.text != melee_text:
 			_label.text = melee_text
 		return
-	var text: String = (
-		"%s: %d / %d" % [weapon_name, weapon.get_ammo(), weapon.data.magazine_size]
-	)
+	var text: String = "%s: %d / %d" % [weapon_name, weapon.get_ammo(), weapon.data.magazine_size]
 	if weapon.is_reloading():
 		text += LocalizationManager.tf("ammo.reloading", [weapon.get_reload_seconds_left()])
 	if _label.text != text:

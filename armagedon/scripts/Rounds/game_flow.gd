@@ -415,9 +415,9 @@ func _run_escape_cinematic() -> void:
 		. set_trans(Tween.TRANS_EXPO)
 		. set_ease(Tween.EASE_IN)
 	)
-	_tween.tween_property(
-		_atmosphere.get_fade_rect(), "color:a", 1.0, 0.30
-	).set_delay(ESCAPE_LAUNCH_SECONDS - 0.30)
+	_tween.tween_property(_atmosphere.get_fade_rect(), "color:a", 1.0, 0.30).set_delay(
+		ESCAPE_LAUNCH_SECONDS - 0.30
+	)
 	await _tween.finished
 
 	# 4. Restaurar tiempo, liberar mouse y volver a la pantalla Play.

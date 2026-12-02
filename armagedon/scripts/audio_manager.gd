@@ -89,27 +89,30 @@ func play_music(stream: AudioStream) -> void:
 		var bus_db: float = AudioServer.get_bus_volume_db(bus_idx) if bus_idx != -1 else -999.0
 		var master_db: float = AudioServer.get_bus_volume_db(0)
 		var master_mute: bool = AudioServer.is_bus_mute(0)
-		DebugLogger.write(
-			"AUDIO",
-			(
+		(
+			DebugLogger
+			. write(
+				"AUDIO",
 				(
-					"play_music=%s | playing=%s | bus=%s(idx=%d,db=%.1f,mute=%s)"
-					+ " | master(db=%.1f,mute=%s) | drv=%s dev=%s | mode=%d"
-				)
-				% [
-					stream.resource_path,
-					str(_music.playing),
-					_music.bus,
-					bus_idx,
-					bus_db,
-					str(AudioServer.is_bus_mute(bus_idx) if bus_idx != -1 else true),
-					master_db,
-					str(master_mute),
-					AudioServer.get_driver_name(),
-					AudioServer.output_device,
-					_music_mode,
-				]
-			),
+					(
+						"play_music=%s | playing=%s | bus=%s(idx=%d,db=%.1f,mute=%s)"
+						+ " | master(db=%.1f,mute=%s) | drv=%s dev=%s | mode=%d"
+					)
+					% [
+						stream.resource_path,
+						str(_music.playing),
+						_music.bus,
+						bus_idx,
+						bus_db,
+						str(AudioServer.is_bus_mute(bus_idx) if bus_idx != -1 else true),
+						master_db,
+						str(master_mute),
+						AudioServer.get_driver_name(),
+						AudioServer.output_device,
+						_music_mode,
+					]
+				),
+			)
 		)
 
 

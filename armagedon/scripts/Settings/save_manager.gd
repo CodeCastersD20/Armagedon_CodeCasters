@@ -142,8 +142,10 @@ func save_active_slot() -> void:
 	var save_err: Error = config.save(tmp_path)
 	if save_err != OK:
 		push_warning(
-			"SaveManager: no se pudo escribir temporal del slot %d (err=%d)"
-			% [active_slot, save_err]
+			(
+				"SaveManager: no se pudo escribir temporal del slot %d (err=%d)"
+				% [active_slot, save_err]
+			)
 		)
 		return
 
@@ -157,15 +159,19 @@ func save_active_slot() -> void:
 		var bak_err: Error = DirAccess.copy_absolute(save_abs, bak_abs)
 		if bak_err != OK:
 			push_warning(
-				"SaveManager: no se pudo actualizar respaldo .bak en slot %d (err=%d)"
-				% [active_slot, bak_err]
+				(
+					"SaveManager: no se pudo actualizar respaldo .bak en slot %d (err=%d)"
+					% [active_slot, bak_err]
+				)
 			)
 
 	var rename_err: Error = DirAccess.rename_absolute(tmp_abs, save_abs)
 	if rename_err != OK:
 		push_warning(
-			"SaveManager: no se pudo reemplazar guardado en slot %d (err=%d)"
-			% [active_slot, rename_err]
+			(
+				"SaveManager: no se pudo reemplazar guardado en slot %d (err=%d)"
+				% [active_slot, rename_err]
+			)
 		)
 
 
@@ -202,9 +208,12 @@ func _load_verified_config(slot: int, restore_backup: bool) -> ConfigFile:
 	if backup != null:
 		if restore_backup:
 			push_warning("SaveManager: slot %d dañado; restaurando desde respaldo .bak" % slot)
-			DirAccess.copy_absolute(
-				ProjectSettings.globalize_path(bak_path),
-				ProjectSettings.globalize_path(save_path),
+			(
+				DirAccess
+				. copy_absolute(
+					ProjectSettings.globalize_path(bak_path),
+					ProjectSettings.globalize_path(save_path),
+				)
 			)
 		return backup
 	return null
@@ -226,9 +235,16 @@ func _try_load_valid_file(path: String) -> ConfigFile:
 	var raw_hash: Variant = config.get_value(SECTION_META, "sha256", "")
 	if typeof(raw_hash) != TYPE_STRING:
 		return null
+	if not _integrity_ok(config, String(raw_hash)):
+		return null
+	return config
+
+
+## Comprueba versión de esquema y checksum SHA-256 del guardado.
+func _integrity_ok(config: ConfigFile, raw_hash: String) -> bool:
 	var version: int = _read_non_neg_int(config, SECTION_META, "schema_version", 0, 999)
 	if version != SCHEMA_VERSION:
-		return null
+		return false
 	var score: int = _read_non_neg_int(config, SECTION_PROGRESS, "best_score", 0, MAX_SCORE)
 	var round_v: int = _read_non_neg_int(config, SECTION_PROGRESS, "best_round", 0, MAX_ROUND)
 	var master_v: float = _read_volume(config, SECTION_AUDIO, "master", DEFAULT_VOLUME)
@@ -240,9 +256,7 @@ func _try_load_valid_file(path: String) -> ConfigFile:
 	var expected: String = _compute_checksum(
 		version, score, round_v, master_v, music_v, sfx_v, voice_v, lang
 	)
-	if String(raw_hash) != expected:
-		return null
-	return config
+	return raw_hash == expected
 
 
 func _compute_checksum(
@@ -278,9 +292,7 @@ func _read_non_neg_int(
 	return fallback
 
 
-func _read_volume(
-	config: ConfigFile, section: String, key: String, fallback: float
-) -> float:
+func _read_volume(config: ConfigFile, section: String, key: String, fallback: float) -> float:
 	var raw: Variant = config.get_value(section, key, fallback)
 	if typeof(raw) == TYPE_FLOAT or typeof(raw) == TYPE_INT:
 		var val: float = float(raw)

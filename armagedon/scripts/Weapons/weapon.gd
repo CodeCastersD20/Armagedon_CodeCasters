@@ -24,7 +24,7 @@ static var _muzzle_mesh: QuadMesh
 static var _muzzle_material: ShaderMaterial
 static var _impact_mesh: SphereMesh
 static var _ray_query: PhysicsRayQueryParameters3D
-## Nodos de impacto libres para reutilizar (sin tipar para validar instancias tras cambio de escena).
+## Nodos de impacto libres para reutilizar (sin tipar: se validan tras cambiar de escena).
 static var _impact_pool: Array = []
 
 @export var data: WeaponData

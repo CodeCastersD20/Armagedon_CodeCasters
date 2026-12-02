@@ -19,11 +19,7 @@ var _slide_effect_intensity: float = 0.0
 
 
 func setup(
-	head: Node3D,
-	camera: Camera3D,
-	stats: PlayerStats,
-	stun_rect: ColorRect,
-	slide_lines: ColorRect
+	head: Node3D, camera: Camera3D, stats: PlayerStats, stun_rect: ColorRect, slide_lines: ColorRect
 ) -> void:
 	_head = head
 	_camera = camera
@@ -43,9 +39,7 @@ func update(
 	is_stunned_now: bool
 ) -> void:
 	var target_tilt: float = (
-		-input_dir.x * deg_to_rad(_stats.camera_tilt_degrees)
-		if _stats.camera_tilt_enabled
-		else 0.0
+		-input_dir.x * deg_to_rad(_stats.camera_tilt_degrees) if _stats.camera_tilt_enabled else 0.0
 	)
 	if is_sliding:
 		var slide_tilt_sign: float = -signf(input_dir.x) if absf(input_dir.x) > 0.1 else 1.0

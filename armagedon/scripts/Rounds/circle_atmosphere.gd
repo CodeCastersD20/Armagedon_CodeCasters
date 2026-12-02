@@ -59,10 +59,7 @@ var _arena_materials: Dictionary = {}
 
 
 func setup(
-	world: Node3D,
-	tint_moon: bool,
-	banner_layer: CanvasLayer,
-	fade_layer: CanvasLayer
+	world: Node3D, tint_moon: bool, banner_layer: CanvasLayer, fade_layer: CanvasLayer
 ) -> void:
 	_world = world
 	_circle_tint_moon = tint_moon

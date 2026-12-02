@@ -50,10 +50,10 @@ func _on_round_started(round_number: int, is_boss_round: bool) -> void:
 		return
 	if is_instance_valid(_boss) and not _boss.is_dead():
 		return
-	if round_number == _round_manager.config.lucifer_round:
-		_spawn_boss(LUCIFER_SCENE, round_number)
-		return
-	if round_number > _round_manager.config.lucifer_round:
+	var lucifer_round: int = _round_manager.config.lucifer_round
+	if round_number >= lucifer_round:
+		if round_number == lucifer_round:
+			_spawn_boss(LUCIFER_SCENE, round_number)
 		return
 	var boss_index: int = _pick_boss_index()
 	if boss_index < 0:
@@ -64,16 +64,21 @@ func _on_round_started(round_number: int, is_boss_round: bool) -> void:
 	if is_circle_1:
 		AudioManager.fade_out_music(BOSS_ENTRANCE_FADE_SECONDS)
 		await get_tree().create_timer(BOSS_ENTRANCE_FADE_SECONDS).timeout
-		if not is_inside_tree() or request_id != _spawn_request_id:
-			return
-		if (
-			_round_manager == null
-			or _round_manager.current_state != RoundManager.State.ROUND
-			or _round_manager.current_round != round_number
-		):
+		if not _entrance_still_valid(request_id, round_number):
 			return
 	_last_boss_index = boss_index
 	_spawn_boss(BOSS_SCENES[boss_index], round_number, is_circle_1)
+
+
+## Tras la espera de la entrada: el árbol, la solicitud y la ronda siguen vigentes.
+func _entrance_still_valid(request_id: int, round_number: int) -> bool:
+	if not is_inside_tree() or request_id != _spawn_request_id:
+		return false
+	return (
+		_round_manager != null
+		and _round_manager.current_state == RoundManager.State.ROUND
+		and _round_manager.current_round == round_number
+	)
 
 
 func _spawn_boss(scene: PackedScene, round_number: int, is_circle_1: bool = false) -> void:

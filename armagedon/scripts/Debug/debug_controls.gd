@@ -22,11 +22,6 @@ const SLOT_WEAPON_DEFS: Array[Dictionary] = [
 	{"label": "Escopeta", "path": "res://data/weapons/shotgun.tres"},
 	{"label": "Rifle FX-05", "path": "res://data/weapons/rifle_fx05.tres"},
 ]
-const PICKUP_VISUALS: Array[Dictionary] = [
-	{"label": "Drops Clásicos", "visual": DropConfig.PickupVisual.CLASSIC},
-	{"label": "Drops 3D", "visual": DropConfig.PickupVisual.MODEL_3D},
-	{"label": "Drops 2D", "visual": DropConfig.PickupVisual.SPRITE_2D},
-]
 const SUMMON_COLUMNS: int = 2
 const PANEL_WIDTH: float = 560.0
 const PANEL_SCREEN_MARGIN: float = 16.0
@@ -44,7 +39,6 @@ var _replay_entry_btn: Button
 var _replay_escape_btn: Button
 var _time_buttons: Dictionary = {}
 var _champion_toggle: CheckButton
-var _pickup_buttons: Array[Button] = []
 var _transition_buttons: Array[Button] = []
 var _transition_status: Label
 ## Por hueco: un botón por cada arma de SLOT_WEAPONS.
@@ -264,7 +258,6 @@ func _build_ui() -> void:
 
 	_build_weapon_section(vbox)
 	_build_transition_section(vbox)
-	_build_pickup_section(vbox)
 
 	_add_action_button(vbox, "Cerrar (F1)", _toggle_menu)
 
@@ -362,10 +355,6 @@ func _refresh_ui() -> void:
 			)
 
 	_refresh_transition_section()
-
-	var pickup_visual: DropConfig.PickupVisual = DropManager.get_visual(get_tree())
-	for i in range(_pickup_buttons.size()):
-		_pickup_buttons[i].disabled = PICKUP_VISUALS[i]["visual"] == pickup_visual
 
 	var enemy_count: int = get_tree().get_nodes_in_group("enemies").size()
 	_status_label.text = (
@@ -566,23 +555,6 @@ func _on_add_shards_pressed() -> void:
 	var economy: Node = get_tree().get_first_node_in_group("economy")
 	if economy != null and economy.has_method("add_shards"):
 		economy.call("add_shards", DEBUG_SHARDS)
-
-
-func _build_pickup_section(vbox: VBoxContainer) -> void:
-	var pickup_row := HBoxContainer.new()
-	pickup_row.add_theme_constant_override("separation", 3)
-	vbox.add_child(pickup_row)
-	for i in range(PICKUP_VISUALS.size()):
-		var btn := _add_action_button(
-			pickup_row, PICKUP_VISUALS[i]["label"], _on_pickup_visual_pressed.bind(i)
-		)
-		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_pickup_buttons.append(btn)
-
-
-func _on_pickup_visual_pressed(index: int) -> void:
-	DropManager.set_visual(get_tree(), PICKUP_VISUALS[index]["visual"])
-	_refresh_ui()
 
 
 ## Reemplaza el arma de fuego por otra (la anterior se elimina), como en la tienda del descanso.

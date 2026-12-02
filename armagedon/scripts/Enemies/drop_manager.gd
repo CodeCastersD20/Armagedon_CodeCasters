@@ -9,21 +9,13 @@ enum PickupType { FAITH, HEALTH, SHARD }
 
 const _DEFAULT_CONFIG := preload("res://data/drop_config.tres")
 const _PICKUP_SHADER: Shader = preload("res://assets/shaders/pickup.gdshader")
-const _SPRITE_SHADER: Shader = preload("res://assets/shaders/pickup_sprite.gdshader")
-const _SPRITE_ATLAS: Texture2D = preload("res://assets/textures/pickups/pickup_sprites.png")
 ## Orden = PickupType (FAITH, HEALTH, SHARD).
 const _MODEL_SCENES: Array[PackedScene] = [
 	preload("res://assets/models/pickups/PickupFaith.glb"),
 	preload("res://assets/models/pickups/PickupHealth.glb"),
 	preload("res://assets/models/pickups/PickupShard.glb"),
 ]
-## Fila de cada tipo en el atlas de sprites (0 Esquirla, 1 Fe, 2 Vida).
-const _SPRITE_ROWS: Array[int] = [1, 2, 0]
-const _CLASSIC_COLORS: Array[Color] = [
-	Color(0.15, 0.45, 1.0), Color(1.0, 0.12, 0.12), Color(0.95, 0.82, 0.35)
-]
 const _MODEL_SCALE: float = 1.35
-const _SPRITE_SIZE: float = 0.55
 
 static var _instance: DropManager
 
@@ -32,7 +24,6 @@ static var _instance: DropManager
 var _player: Player
 var _wallet: Node
 var _batches: Array[DropPickupBatch] = []
-var _visual: DropConfig.PickupVisual = DropConfig.PickupVisual.MODEL_3D
 
 
 ## Suelta los drops del tipo de enemigo y, si es campeón, sus Esquirlas extra.
@@ -50,21 +41,6 @@ static func spawn_from(
 		manager._spawn(origin, data.drops)
 	if champion != null:
 		manager._spawn_champion_bonus(origin, champion)
-
-
-## Cambia el aspecto de todos los pickups (menú debug).
-static func set_visual(tree: SceneTree, visual: DropConfig.PickupVisual) -> void:
-	var manager: DropManager = _get_or_create(tree) if tree != null else null
-	if manager != null:
-		manager._apply_visual(visual)
-
-
-static func get_visual(tree: SceneTree) -> DropConfig.PickupVisual:
-	var manager: DropManager = _get_or_create(tree) if tree != null else null
-	if manager == null:
-		var default_config: DropConfig = _DEFAULT_CONFIG as DropConfig
-		return default_config.visual as DropConfig.PickupVisual
-	return manager._visual
 
 
 ## Crea el manager al cargar y dibuja un pickup diminuto de cada tipo frente a la cámara
@@ -142,40 +118,8 @@ func _create_batches() -> void:
 		batch.collected.connect(_on_pickup_collected)
 		add_child(batch)
 		_batches.append(batch)
-	_apply_visual(config.visual)
-
-
-## Asigna malla y material del aspecto elegido a cada lote. Solo se llama al cargar o desde
-## el menú debug: crea los recursos una vez por cambio, nunca por pickup.
-func _apply_visual(visual: DropConfig.PickupVisual) -> void:
-	_visual = visual
 	for type in _batches.size():
-		match visual:
-			DropConfig.PickupVisual.MODEL_3D:
-				_apply_model_look(type)
-			DropConfig.PickupVisual.SPRITE_2D:
-				_apply_sprite_look(type)
-			_:
-				_apply_classic_look(type)
-
-
-func _apply_classic_look(type: int) -> void:
-	var mesh: Mesh
-	if type == PickupType.SHARD:
-		var box := BoxMesh.new()
-		box.size = Vector3.ONE * 0.25
-		mesh = box
-	else:
-		var sphere := SphereMesh.new()
-		sphere.radius = 0.18
-		sphere.height = 0.36
-		sphere.radial_segments = 8
-		sphere.rings = 4
-		mesh = sphere
-	var material := ShaderMaterial.new()
-	material.shader = PsxStyle.SHADER
-	material.set_shader_parameter("albedo_color", _CLASSIC_COLORS[type])
-	_batches[type].set_look(mesh, material, type == PickupType.SHARD, 1.0)
+		_apply_model_look(type)
 
 
 func _apply_model_look(type: int) -> void:
@@ -186,7 +130,6 @@ func _apply_model_look(type: int) -> void:
 	if mesh_instance == null or mesh_instance.mesh == null:
 		push_error("DropManager: el modelo de pickup %d no tiene malla." % type)
 		model.free()
-		_apply_classic_look(type)
 		return
 	var mesh: Mesh = mesh_instance.mesh
 	var source := mesh.surface_get_material(0) as BaseMaterial3D
@@ -196,16 +139,6 @@ func _apply_model_look(type: int) -> void:
 	if source != null and source.albedo_texture != null:
 		material.set_shader_parameter("albedo_texture", source.albedo_texture)
 	_batches[type].set_look(mesh, material, true, _MODEL_SCALE)
-
-
-func _apply_sprite_look(type: int) -> void:
-	var quad := QuadMesh.new()
-	quad.size = Vector2.ONE * _SPRITE_SIZE
-	var material := ShaderMaterial.new()
-	material.shader = _SPRITE_SHADER
-	material.set_shader_parameter("atlas", _SPRITE_ATLAS)
-	material.set_shader_parameter("row", _SPRITE_ROWS[type])
-	_batches[type].set_look(quad, material, false, 1.0)
 
 
 func _spawn(origin: Vector3, drops: DropData) -> void:
@@ -303,7 +236,7 @@ func _on_pickup_collected(type: int, amount: float) -> void:
 
 func _play_sfx(stream: AudioStream) -> void:
 	if stream != null and AudioManager != null:
-		AudioManager.play_sfx(stream)
+		AudioManager.play_sfx(stream, config.pickup_sfx_volume_db)
 
 
 ## GDD §11.1: los drops se limpian al iniciar la siguiente ronda (durante el descanso se pueden

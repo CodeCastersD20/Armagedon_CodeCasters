@@ -1,3 +1,6 @@
 # Salidas generadas por los scripts de Blender (diseños/*.py): .glb y renders.
 # Los modelos finales se copian a armagedon/assets/.
 diseños/out/
+
+# Copias de seguridad de Blender (binarios fuera de assets/)
+*.blend1

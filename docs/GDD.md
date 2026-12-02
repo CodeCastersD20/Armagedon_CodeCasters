@@ -450,9 +450,10 @@ Cada columna se evalúa de forma independiente al morir el enemigo (un mismo ene
 | Espada y escudo | Amos — PSX weapon pack | CC0 |
 | Brazos y armas de fuego | Kuptchi — PSX-Weapons Assets | Libre sin atribución |
 | Esqueleto | Puck — PSX Low Poly Skeleton | CC0 |
-| Rifle FX-05 | Puck — PSX Rifle Free | Verificar |
+| Rifle FX-05 | Puck — PSX Rifle Free | CC0 (sin atribución requerida) |
 | Demonio del Averno | Max Damage — Zombie low-poly | Requiere atribución |
-| The Wrapped | Codyanka — THE WRAPPED | Verificar |
+| The Wrapped | Codyanka — THE WRAPPED | CC0 (dominio público) |
+| Personajes / monstruos (referencia de diseño) | Elbolilloduro — Characters PSX | Licencia propia: uso comercial y no comercial sin atribución; prohibido re-subir el pack |
 | `SFX_Sword_Slash` | CogFireStudios — Hit Swing Sword Small 3 (freesound 547041) | CC0 |
 | `SFX_Pistol_Fire` | Kodack — Pistol Shot (freesound 253736) | CC0 |
 | `SFX_Shotgun_Pump` | Dentrabert — Shotgun Pump (freesound 673320) | CC0 |
@@ -665,7 +666,7 @@ Reglas que se aplican desde el inicio (la lista operativa vive en `AGENTS.md`, �
 8. ~~Drops: cantidad y probabilidad~~ (resuelto, §11; valores base configurables en `armagedon/data/`, sujetos a ajuste en `#64` y `#95`).
 9. Arena, boceto y storyboard.
 10. Menús (pausa, opciones, pantalla de escape).
-11. Confirmar licencias marcadas como "Verificar".
+11. ~~Confirmar licencias marcadas como "Verificar"~~ (resuelto, §13: Rifle FX-05 y The Wrapped = CC0; Characters PSX de Elbolilloduro con licencia propia: uso comercial/no comercial sin atribución y sin re-subir el pack; verificado el 2026-12-01 en la página de cada autor).
 12. Rendimiento (§17): tabla de capas de colisión, intervalo y desfase del recálculo de IA, FPS por defecto.
 13. `DamageNumber`: decidir si el número flotante de daño pasa al juego final (ya tiene pooling) o queda solo como depuración del muñeco.
 14. Verificar el shader PSX en Windows y en la PC con iGPU (§17.8).

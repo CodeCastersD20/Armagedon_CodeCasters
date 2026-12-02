@@ -63,7 +63,8 @@ Cada épica (T01–T13) tiene sub-issues pequeñas. Ver [Issues](https://github.
 
 - Amos — [PSX weapon pack](https://amos-makes.itch.io/psx-weapon-pack) (CC0)
 - Kuptchi — [PSX-Weapons Assets](https://kuptchi.itch.io/f) y brazos FPS (libre sin atribución)
-- Puck — [Skeleton](https://puszke.itch.io/psx-low-poly-skeleton) (CC0), [Rifle](https://puszke.itch.io/psx-rifle)
+- Puck — [Skeleton](https://puszke.itch.io/psx-low-poly-skeleton) (CC0), [Rifle](https://puszke.itch.io/psx-rifle) (CC0)
 - Max Damage — [Zombie low-poly](https://maximumdamage.itch.io) (requiere atribución)
-- Codyanka — [The Wrapped](https://codyanka.itch.io/the-wrapped)
+- Codyanka — [The Wrapped](https://codyanka.itch.io/the-wrapped) (CC0)
+- Elbolilloduro — [Characters PSX](https://elbolilloduro.itch.io/characters-psx) (uso comercial/no comercial sin atribución; prohibido re-subir el pack)
 - Crimsongcat — [Espada PS1](https://crimsongcat.itch.io/psx-sword-espada-ps1) (licencia por verificar)

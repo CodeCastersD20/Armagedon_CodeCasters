@@ -13,7 +13,7 @@ const BUS_MUSIC: String = "Music"
 const BUS_SFX: String = "SFX"
 const BUS_VOICE: String = "Voice"
 ## Reproductores simultáneos de efectos: un SFX nunca corta a otro.
-const SFX_POOL_SIZE: int = 8
+const SFX_POOL_SIZE: int = 16
 ## GDD §14: la voz de Lucifer baja la música 30% durante 3 s.
 const DEFAULT_DUCK_AMOUNT: float = 0.3
 const DEFAULT_DUCK_SECONDS: float = 3.0
@@ -176,12 +176,24 @@ func play_sfx(stream: AudioStream, volume_db: float = 0.0) -> void:
 	if stream == null:
 		push_error("AudioManager.play_sfx: stream nulo")
 		return
-	var player: AudioStreamPlayer = _sfx_pool[_sfx_cursor]
-	_sfx_cursor = (_sfx_cursor + 1) % _sfx_pool.size()
+	var player: AudioStreamPlayer = _acquire_sfx_player()
 	player.stream = stream
 	player.volume_db = volume_db
 	if AudioServer.get_driver_name() != "Dummy":
 		player.play()
+
+
+## Devuelve un reproductor libre; si todos suenan, reutiliza el más antiguo (rotación).
+func _acquire_sfx_player() -> AudioStreamPlayer:
+	var size: int = _sfx_pool.size()
+	for offset in size:
+		var index: int = (_sfx_cursor + offset) % size
+		if not _sfx_pool[index].playing:
+			_sfx_cursor = (index + 1) % size
+			return _sfx_pool[index]
+	var oldest: AudioStreamPlayer = _sfx_pool[_sfx_cursor]
+	_sfx_cursor = (_sfx_cursor + 1) % size
+	return oldest
 
 
 ## Reproduce una línea en el bus Voice y atenúa la música mientras suena

@@ -41,10 +41,10 @@ var _prompt_layer: CanvasLayer
 var _prompt_panel: PanelContainer
 var _prompt_label: Label
 
-@onready var _elevator_root: AnimatableBody3D = $ElevatorRoot
-@onready var _model_pivot: Node3D = $ElevatorRoot/ModelPivot
-@onready var _model_root: Node3D = $ElevatorRoot/ModelPivot/MaleVillager
-@onready var _mystic_light: OmniLight3D = $ElevatorRoot/MysticLight
+@onready var _elevator_root: AnimatableBody3D = $PlataformaMercader
+@onready var _model_pivot: Node3D = $PlataformaMercader/ModelPivot
+@onready var _model_root: Node3D = $PlataformaMercader/ModelPivot/MaleVillager
+@onready var _mystic_light: OmniLight3D = $PlataformaMercader/MysticLight
 @onready var _interaction_area: Area3D = $InteractionArea
 @onready var _interaction_shape: CollisionShape3D = $InteractionArea/InteractionShape
 

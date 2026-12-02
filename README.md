@@ -12,7 +12,7 @@ El Infierno se desbordó y la Tierra quedó inhabitable. Eres el Arcángel **Zah
 - **Género:** roguelike + shooter en primera persona (melee y fuego), sin progreso entre partidas.
 - **Público:** +16.
 - **Motor:** Godot Engine 4.7 (3D, versión fijada: 4.7.2 stable), Blender para ajustar modelos, Git + GitHub Projects.
-- **Estructura:** rondas de 3:30, descanso de 40 s con el Mercante, 9 círculos del Infierno y munición infinita.
+- **Estructura:** rondas sin límite de tiempo (cronómetro ascendente), descanso de 40 s con el Mercante, 9 círculos del Infierno y munición infinita.
 - **Enemigos:** Esqueletos Condenados, Demonios del Averno, The Wrapped; jefe cada 10 rondas, Lucifer en la ronda 100 y el Vacío (rondas infinitas) después.
 
 ## Equipo
@@ -63,7 +63,8 @@ Cada épica (T01–T13) tiene sub-issues pequeñas. Ver [Issues](https://github.
 
 - Amos — [PSX weapon pack](https://amos-makes.itch.io/psx-weapon-pack) (CC0)
 - Kuptchi — [PSX-Weapons Assets](https://kuptchi.itch.io/f) y brazos FPS (libre sin atribución)
-- Puck — [Skeleton](https://puszke.itch.io/psx-low-poly-skeleton) (CC0), [Rifle](https://puszke.itch.io/psx-rifle)
+- Puck — [Skeleton](https://puszke.itch.io/psx-low-poly-skeleton) (CC0), [Rifle](https://puszke.itch.io/psx-rifle) (CC0)
 - Max Damage — [Zombie low-poly](https://maximumdamage.itch.io) (requiere atribución)
-- Codyanka — [The Wrapped](https://codyanka.itch.io/the-wrapped)
+- Codyanka — [The Wrapped](https://codyanka.itch.io/the-wrapped) (CC0)
+- Elbolilloduro — [Characters PSX](https://elbolilloduro.itch.io/characters-psx) (uso comercial/no comercial sin atribución; prohibido re-subir el pack)
 - Crimsongcat — [Espada PS1](https://crimsongcat.itch.io/psx-sword-espada-ps1) (licencia por verificar)

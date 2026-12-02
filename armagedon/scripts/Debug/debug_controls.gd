@@ -9,10 +9,28 @@ const DEBUG_FAITH: float = 50.0
 const DEBUG_SHARDS: int = 1000
 const SPAWN_DISTANCE: float = 6.0
 const SPAWN_SPACING: float = 1.6
-const SQUELETOR_SCENE: PackedScene = preload("res://scenes/Enemies/Squeletor.tscn")
+const SQUELETOR_SCENE_PATH: String = "res://scenes/Enemies/Squeletor.tscn"
+const HORDE_CONFIG_PATH: String = "res://data/horde_config.tres"
+const BOSS_ENTRY_DEFS: Array[Dictionary] = [
+	{"label": "Jefe Esqueleto", "path": "res://scenes/Enemies/JefeSqueletor.tscn"},
+	{"label": "Jefe Demonio", "path": "res://scenes/Enemies/JefeDemonio.tscn"},
+	{"label": "Jefe Wrapped", "path": "res://scenes/Enemies/JefeWrapped.tscn"},
+]
+## Armas para los dos huecos (cualquier tipo en cualquier hueco; solo una equipada).
+const SLOT_WEAPON_DEFS: Array[Dictionary] = [
+	{"label": "Espada+Escudo", "path": "res://data/weapons/sword.tres"},
+	{"label": "Pistola", "path": "res://data/weapons/pistol.tres"},
+	{"label": "Escopeta", "path": "res://data/weapons/shotgun.tres"},
+	{"label": "Rifle FX-05", "path": "res://data/weapons/rifle_fx05.tres"},
+]
+const SUMMON_COLUMNS: int = 2
+const PANEL_WIDTH: float = 560.0
+const PANEL_SCREEN_MARGIN: float = 16.0
+const SNAPSHOT_INTERVAL: float = 2.0
 
 var _layer: CanvasLayer
 var _panel: PanelContainer
+var _scroll: ScrollContainer
 var _badge: Label
 var _status_label: Label
 var _god_toggle: CheckButton
@@ -23,23 +41,61 @@ var _add_faith_btn: Button
 var _replay_entry_btn: Button
 var _replay_escape_btn: Button
 var _time_buttons: Dictionary = {}
+var _champion_toggle: CheckButton
+var _transition_buttons: Array[Button] = []
+var _transition_status: Label
+## Por hueco: un botón por cada arma de SLOT_WEAPONS.
+var _weapon_buttons: Array[Array] = []
+
+var _squeletor_scene: PackedScene
+var _horde_config: HordeConfig
+var _boss_entries: Array[Dictionary] = []
+var _slot_weapons: Array[Dictionary] = []
 
 var _is_open: bool = false
 var _previous_mouse_mode: Input.MouseMode = Input.MOUSE_MODE_CAPTURED
 var _previous_paused: bool = false
 var _player: Player
+var _snapshot_timer: float = 0.0
 
 
 func _ready() -> void:
 	if not OS.is_debug_build():
 		queue_free()
 		return
+	_load_debug_resources()
+	DebugLogger.start_session()
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_ui()
 	_refresh_ui()
 
 
+func _load_debug_resources() -> void:
+	_squeletor_scene = load(SQUELETOR_SCENE_PATH) as PackedScene
+	_horde_config = load(HORDE_CONFIG_PATH) as HordeConfig
+	_boss_entries.clear()
+	for def: Dictionary in BOSS_ENTRY_DEFS:
+		var scene := load(String(def["path"])) as PackedScene
+		if scene != null:
+			_boss_entries.append({"label": def["label"], "scene": scene})
+	_slot_weapons.clear()
+	for def: Dictionary in SLOT_WEAPON_DEFS:
+		var data := load(String(def["path"])) as WeaponData
+		if data != null:
+			_slot_weapons.append({"label": def["label"], "data": data})
+
+
+func _process(delta: float) -> void:
+	if get_tree().paused:
+		return
+	_snapshot_timer += delta
+	if _snapshot_timer >= SNAPSHOT_INTERVAL:
+		_snapshot_timer = 0.0
+		DebugLogger.log_enemy_snapshot(get_tree())
+
+
 func _exit_tree() -> void:
+	DebugLogger.stop_session()
 	if _is_open:
 		get_tree().paused = _previous_paused
 	Engine.time_scale = 1.0
@@ -70,7 +126,20 @@ func _toggle_menu() -> void:
 		else:
 			Input.mouse_mode = _previous_mouse_mode
 	_panel.visible = _is_open
+	if _is_open:
+		_fit_panel.call_deferred()
 	_update_badge()
+
+
+## Limita la altura del panel a la pantalla; si el contenido no cabe, aparece la barra de scroll.
+func _fit_panel() -> void:
+	if _scroll == null or _scroll.get_child_count() == 0:
+		return
+	var content: Control = _scroll.get_child(0) as Control
+	var max_height: float = get_viewport().get_visible_rect().size.y - PANEL_SCREEN_MARGIN * 2.0
+	_scroll.custom_minimum_size = Vector2(
+		PANEL_WIDTH, minf(content.get_combined_minimum_size().y, max_height)
+	)
 
 
 func _resolve_player() -> void:
@@ -96,7 +165,7 @@ func _build_ui() -> void:
 
 	_panel = PanelContainer.new()
 	_panel.position = Vector2(8.0, 8.0)
-	_panel.custom_minimum_size = Vector2(250.0, 0.0)
+	_panel.custom_minimum_size = Vector2(PANEL_WIDTH, 0.0)
 	_panel.theme = compact_theme
 	_panel.visible = false
 	_layer.add_child(_panel)
@@ -106,11 +175,26 @@ func _build_ui() -> void:
 	margin.add_theme_constant_override("margin_right", 8)
 	margin.add_theme_constant_override("margin_top", 6)
 	margin.add_theme_constant_override("margin_bottom", 6)
-	_panel.add_child(margin)
+	_scroll = ScrollContainer.new()
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_panel.add_child(_scroll)
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll.add_child(margin)
+
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override("separation", 12)
+	margin.add_child(columns)
 
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 3)
-	margin.add_child(vbox)
+	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	columns.add_child(vbox)
+
+	var right_box := VBoxContainer.new()
+	right_box.add_theme_constant_override("separation", 3)
+	right_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	columns.add_child(right_box)
 
 	var title := Label.new()
 	title.text = "DEBUG MENU (F1)"
@@ -150,10 +234,16 @@ func _build_ui() -> void:
 	vbox.add_child(spawn_row)
 	var spawn_one := _add_action_button(spawn_row, "Spawn +1", _on_spawn_enemies_pressed.bind(1))
 	spawn_one.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var spawn_five := _add_action_button(spawn_row, "x5", _on_spawn_enemies_pressed.bind(5))
-	spawn_five.custom_minimum_size = Vector2(36.0, 0.0)
+	for batch in [5, 10]:
+		var spawn_batch := _add_action_button(
+			spawn_row, "x%d" % batch, _on_spawn_random_pressed.bind(batch)
+		)
+		spawn_batch.custom_minimum_size = Vector2(36.0, 0.0)
+		spawn_batch.tooltip_text = "Tanda aleatoria de enemigos normales y variantes (sin jefes)"
 	var kill_btn := _add_action_button(spawn_row, "Matar todos", _on_kill_all_pressed)
 	kill_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	_build_summon_section(right_box)
 
 	var flow_row := HBoxContainer.new()
 	flow_row.add_theme_constant_override("separation", 3)
@@ -173,7 +263,58 @@ func _build_ui() -> void:
 	_add_shards_btn = _add_action_button(game_row, "+1000 Esq.", _on_add_shards_pressed)
 	_add_shards_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
+	_build_weapon_section(vbox)
+	_build_transition_section(vbox)
+
 	_add_action_button(vbox, "Cerrar (F1)", _toggle_menu)
+
+
+## Sección "Invocar": un botón por enemigo (normales, variantes y jefes) + interruptor de Campeón.
+## Los tipos y variantes salen de `HORDE_CONFIG`, así no se duplica la lista.
+func _build_summon_section(vbox: VBoxContainer) -> void:
+	var header := Label.new()
+	header.text = "Invocar enemigo"
+	vbox.add_child(header)
+
+	_champion_toggle = CheckButton.new()
+	_champion_toggle.text = "Como Campeón"
+	_champion_toggle.disabled = _horde_config == null or _horde_config.champion == null
+	vbox.add_child(_champion_toggle)
+
+	var grid := GridContainer.new()
+	grid.columns = SUMMON_COLUMNS
+	grid.add_theme_constant_override("h_separation", 3)
+	grid.add_theme_constant_override("v_separation", 3)
+	vbox.add_child(grid)
+	if _horde_config != null:
+		for entry in _horde_config.entries:
+			if entry == null or entry.scene == null:
+				continue
+			var base_name: String = _scene_label(entry.scene)
+			_add_summon_button(grid, base_name, entry.scene, null)
+			for variant in entry.variants:
+				if variant != null and variant.data != null:
+					_add_summon_button(grid, variant.data.display_name, entry.scene, variant.data)
+	for boss in _boss_entries:
+		_add_summon_button(grid, boss["label"], boss["scene"], null)
+
+
+func _scene_label(scene: PackedScene) -> String:
+	var state: SceneState = scene.get_state()
+	return String(state.get_node_name(0)) if state.get_node_count() > 0 else "Enemigo"
+
+
+func _add_summon_button(
+	parent: Control, label_text: String, scene: PackedScene, data: EnemyData
+) -> void:
+	var btn := _add_action_button(parent, label_text, _on_summon_pressed.bind(scene, data))
+	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn.clip_text = true
+	btn.tooltip_text = label_text
+
+
+func _on_summon_pressed(scene: PackedScene, data: EnemyData) -> void:
+	_spawn_enemies(scene, data, 1)
 
 
 func _add_action_button(parent: Control, label_text: String, handler: Callable) -> Button:
@@ -212,6 +353,19 @@ func _refresh_ui() -> void:
 	var game_flow: Node = get_tree().get_first_node_in_group("game_flow")
 	_replay_entry_btn.disabled = game_flow == null
 	_replay_escape_btn.disabled = game_flow == null
+
+	var weapon_manager := _find_weapon_manager()
+	for slot in range(_weapon_buttons.size()):
+		var slot_data: WeaponData = (
+			weapon_manager.get_slot_data(slot) if weapon_manager != null else null
+		)
+		var row: Array = _weapon_buttons[slot]
+		for i in range(row.size()):
+			(row[i] as Button).disabled = (
+				weapon_manager == null or _slot_weapons[i]["data"] == slot_data
+			)
+
+	_refresh_transition_section()
 
 	var enemy_count: int = get_tree().get_nodes_in_group("enemies").size()
 	_status_label.text = (
@@ -290,6 +444,43 @@ func _on_replay_escape_pressed() -> void:
 
 
 func _on_spawn_enemies_pressed(count: int) -> void:
+	if _squeletor_scene != null:
+		_spawn_enemies(_squeletor_scene, null, count)
+
+
+## Tanda aleatoria: cada enemigo se sortea entre todos los tipos y variantes de `_horde_config`
+## (los jefes no están ahí).
+func _on_spawn_random_pressed(count: int) -> void:
+	if _horde_config == null:
+		return
+	var pool: Array[Array] = []
+	for entry in _horde_config.entries:
+		if entry == null or entry.scene == null:
+			continue
+		pool.append([entry.scene, null])
+		for variant in entry.variants:
+			if variant != null and variant.data != null:
+				pool.append([entry.scene, variant.data])
+	if pool.is_empty():
+		return
+	var picks: Array[Array] = []
+	for _i in count:
+		picks.append(pool.pick_random())
+	_spawn_enemy_list(picks)
+
+
+## Instancia `count` enemigos delante del jugador. `data` (opcional) sustituye el EnemyData de la
+## escena (variantes); el interruptor "Como Campeón" les asigna `champion_data`.
+func _spawn_enemies(scene: PackedScene, data: EnemyData, count: int) -> void:
+	var picks: Array[Array] = []
+	for _i in count:
+		picks.append([scene, data])
+	_spawn_enemy_list(picks)
+
+
+## Instancia cada `[escena, EnemyData o null]` de `picks` en fila delante del jugador.
+func _spawn_enemy_list(picks: Array[Array]) -> void:
+	var count: int = picks.size()
 	var scene_root: Node = get_tree().current_scene
 	if scene_root == null:
 		return
@@ -312,18 +503,29 @@ func _on_spawn_enemies_pressed(count: int) -> void:
 		if existing is Node3D:
 			occupied.append((existing as Node3D).global_position)
 
+	var round_mgr := get_tree().get_first_node_in_group("round_manager") as RoundManager
+	var round_number: int = round_mgr.get_current_round() if round_mgr != null else 0
 	var half: float = float(count - 1) * 0.5
 	for i in count:
-		var enemy := SQUELETOR_SCENE.instantiate() as Enemy
+		var scene: PackedScene = picks[i][0]
+		var data: EnemyData = picks[i][1]
+		var enemy := scene.instantiate() as Enemy
 		if enemy == null:
-			push_error("DebugControls: no se pudo instanciar Squeletor.tscn")
+			push_error("DebugControls: la escena no es un Enemy")
 			return
+		if data != null:
+			enemy.data = data
+		if round_number > 0:
+			enemy.start_round = round_number
+		if _champion_toggle != null and _champion_toggle.button_pressed and _horde_config != null:
+			enemy.champion_data = _horde_config.champion
 		var lateral: float = (float(i) - half) * SPAWN_SPACING
 		var desired: Vector3 = origin + forward * SPAWN_DISTANCE + right * lateral
 		var spawn_pos: Vector3 = _find_free_spawn_position(desired, occupied)
 		occupied.append(spawn_pos)
 		scene_root.add_child(enemy)
-		enemy.global_position = spawn_pos
+		enemy.set_spawn_position(spawn_pos)
+		DebugLogger.log_spawn("DebugControls", enemy, spawn_pos, round_number)
 	_refresh_ui()
 
 
@@ -377,10 +579,116 @@ func _on_toggle_rest_pressed() -> void:
 	else:
 		if round_mgr.get_state() == RoundManager.State.IDLE:
 			round_mgr.start_game()
-		round_mgr.end_round(true, round_mgr.get_round_time_left())
+		round_mgr.end_round()
 
 
 func _on_add_shards_pressed() -> void:
 	var economy: Node = get_tree().get_first_node_in_group("economy")
 	if economy != null and economy.has_method("add_shards"):
 		economy.call("add_shards", DEBUG_SHARDS)
+
+
+## Reemplaza el arma de fuego por otra (la anterior se elimina), como en la tienda del descanso.
+## Cambia el arma de cada hueco por cualquier otra (la anterior se elimina), como en la tienda.
+func _build_weapon_section(vbox: VBoxContainer) -> void:
+	var header := Label.new()
+	header.text = "Armas (2 huecos, cualquier tipo)"
+	vbox.add_child(header)
+	for slot in range(WeaponManager.SLOT_COUNT):
+		var weapon_row := HBoxContainer.new()
+		weapon_row.add_theme_constant_override("separation", 3)
+		vbox.add_child(weapon_row)
+		var slot_label := Label.new()
+		slot_label.text = "%d:" % (slot + 1)
+		weapon_row.add_child(slot_label)
+		var row: Array[Button] = []
+		for i in range(_slot_weapons.size()):
+			var btn := _add_action_button(
+				weapon_row, _slot_weapons[i]["label"], _on_slot_weapon_pressed.bind(slot, i)
+			)
+			btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			btn.clip_text = true
+			btn.tooltip_text = "Hueco %d: %s" % [slot + 1, _slot_weapons[i]["label"]]
+			row.append(btn)
+		_weapon_buttons.append(row)
+
+
+func _find_weapon_manager() -> WeaponManager:
+	return get_tree().get_first_node_in_group("weapon_manager") as WeaponManager
+
+
+func _on_slot_weapon_pressed(slot: int, index: int) -> void:
+	var weapon_manager := _find_weapon_manager()
+	if weapon_manager != null and index < _slot_weapons.size():
+		weapon_manager.replace_weapon(_slot_weapons[index]["data"], slot)
+	_refresh_ui()
+
+
+## Transición de círculo (GDD §2.2): elegir opción, probarla ya o matar al jefe vivo.
+func _build_transition_section(vbox: VBoxContainer) -> void:
+	_transition_status = Label.new()
+	_transition_status.text = "Transición de círculo"
+	vbox.add_child(_transition_status)
+	var director := _find_transition_director()
+	var options_row := HFlowContainer.new()
+	options_row.add_theme_constant_override("h_separation", 3)
+	options_row.add_theme_constant_override("v_separation", 3)
+	vbox.add_child(options_row)
+	var config: CircleTransitionConfig = (
+		director.config if director != null else CircleTransitionDirector.DEFAULT_CONFIG
+	)
+	for data in config.options:
+		if data == null:
+			continue
+		var btn := _add_action_button(
+			options_row, data.display_name, _on_transition_option_pressed.bind(data)
+		)
+		btn.set_meta("transition_data", data)
+		_transition_buttons.append(btn)
+	var action_row := HBoxContainer.new()
+	action_row.add_theme_constant_override("separation", 3)
+	vbox.add_child(action_row)
+	var test_btn := _add_action_button(
+		action_row, "Probar transición ahora", _on_transition_test_pressed
+	)
+	test_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var kill_boss_btn := _add_action_button(action_row, "Matar jefe", _on_kill_boss_pressed)
+	kill_boss_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+
+func _refresh_transition_section() -> void:
+	var director := _find_transition_director()
+	var selected: CircleTransitionData = director.get_selected() if director != null else null
+	for btn in _transition_buttons:
+		btn.disabled = director == null or btn.get_meta("transition_data") == selected
+	if _transition_status != null:
+		var state: String = "en curso" if director != null and director.is_active() else "lista"
+		_transition_status.text = "Transición de círculo (%s)" % state
+
+
+func _find_transition_director() -> CircleTransitionDirector:
+	return (
+		get_tree().get_first_node_in_group("circle_transition_director") as CircleTransitionDirector
+	)
+
+
+func _on_transition_option_pressed(data: CircleTransitionData) -> void:
+	var director := _find_transition_director()
+	if director != null:
+		director.set_selected(data)
+	_refresh_ui()
+
+
+func _on_transition_test_pressed() -> void:
+	var director := _find_transition_director()
+	if director != null:
+		_toggle_menu()
+		director.debug_start_now()
+
+
+func _on_kill_boss_pressed() -> void:
+	for node in get_tree().get_nodes_in_group("enemies"):
+		var enemy := node as Enemy
+		if enemy != null and enemy.get_parent() is BossSpawner and not enemy.is_dead():
+			enemy.take_damage(999999.0, false, true)
+	_refresh_ui()

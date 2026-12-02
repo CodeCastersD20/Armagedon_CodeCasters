@@ -22,3 +22,5 @@ extends Resource
 ## Asignados por #85 cuando existan los assets SFX_Shard_Pickup y SFX_Divine_Restore.
 @export var shard_pickup_sfx: AudioStream
 @export var divine_restore_sfx: AudioStream
+## Volumen (dB) de los SFX de recogida antes del bus SFX, que aplica el slider del jugador.
+@export_range(-60.0, 6.0, 0.5) var pickup_sfx_volume_db: float = -12.0

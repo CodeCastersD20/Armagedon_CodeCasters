@@ -74,106 +74,106 @@ radius = 4.2
 [node name="MerchantNPC" type="Node3D"]
 script = ExtResource("1_merchant")
 
-[node name="ElevatorRoot" type="AnimatableBody3D" parent="."]
+[node name="PlataformaMercader" type="AnimatableBody3D" parent="."]
 collision_layer = 2
 collision_mask = 0
 sync_to_physics = true
 
-[node name="PlatformMesh" type="MeshInstance3D" parent="ElevatorRoot"]
+[node name="PlatformMesh" type="MeshInstance3D" parent="PlataformaMercader"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.3, 0)
 mesh = SubResource("CylinderMesh_base")
 surface_material_override/0 = SubResource("StandardMaterial3D_stone")
 
-[node name="BaseTrimRing" type="MeshInstance3D" parent="ElevatorRoot"]
+[node name="BaseTrimRing" type="MeshInstance3D" parent="PlataformaMercader"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
 mesh = SubResource("TorusMesh_trim")
 surface_material_override/0 = SubResource("StandardMaterial3D_glow")
 
-[node name="PillarFL" type="MeshInstance3D" parent="ElevatorRoot"]
+[node name="PillarFL" type="MeshInstance3D" parent="PlataformaMercader"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.65, 1.4, 1.45)
 mesh = SubResource("BoxMesh_pillar")
 surface_material_override/0 = SubResource("StandardMaterial3D_stone")
 
-[node name="PillarFR" type="MeshInstance3D" parent="ElevatorRoot"]
+[node name="PillarFR" type="MeshInstance3D" parent="PlataformaMercader"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.65, 1.4, 1.45)
 mesh = SubResource("BoxMesh_pillar")
 surface_material_override/0 = SubResource("StandardMaterial3D_stone")
 
-[node name="PillarBL" type="MeshInstance3D" parent="ElevatorRoot"]
+[node name="PillarBL" type="MeshInstance3D" parent="PlataformaMercader"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.65, 1.4, -1.45)
 mesh = SubResource("BoxMesh_pillar")
 surface_material_override/0 = SubResource("StandardMaterial3D_stone")
 
-[node name="PillarBR" type="MeshInstance3D" parent="ElevatorRoot"]
+[node name="PillarBR" type="MeshInstance3D" parent="PlataformaMercader"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.65, 1.4, -1.45)
 mesh = SubResource("BoxMesh_pillar")
 surface_material_override/0 = SubResource("StandardMaterial3D_stone")
 
-[node name="CounterMesh" type="MeshInstance3D" parent="ElevatorRoot"]
+[node name="CounterMesh" type="MeshInstance3D" parent="PlataformaMercader"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 1.35)
 mesh = SubResource("BoxMesh_counter")
 surface_material_override/0 = SubResource("StandardMaterial3D_wood")
 
-[node name="CounterTopMesh" type="MeshInstance3D" parent="ElevatorRoot"]
+[node name="CounterTopMesh" type="MeshInstance3D" parent="PlataformaMercader"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.02, 1.35)
 mesh = SubResource("BoxMesh_counter_top")
 surface_material_override/0 = SubResource("StandardMaterial3D_stone")
 
-[node name="CounterGlowStrip" type="MeshInstance3D" parent="ElevatorRoot"]
+[node name="CounterGlowStrip" type="MeshInstance3D" parent="PlataformaMercader"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.84, 1.72)
 mesh = SubResource("BoxMesh_counter_strip")
 surface_material_override/0 = SubResource("StandardMaterial3D_glow")
 
-[node name="BackWallMesh" type="MeshInstance3D" parent="ElevatorRoot"]
+[node name="BackWallMesh" type="MeshInstance3D" parent="PlataformaMercader"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.475, -1.45)
 mesh = SubResource("BoxMesh_backwall")
 surface_material_override/0 = SubResource("StandardMaterial3D_wood")
 
-[node name="RoofLidMesh" type="MeshInstance3D" parent="ElevatorRoot"]
+[node name="RoofLidMesh" type="MeshInstance3D" parent="PlataformaMercader"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.0, 0)
 mesh = SubResource("CylinderMesh_roof")
 surface_material_override/0 = SubResource("StandardMaterial3D_roof")
 
-[node name="RoofSealRing" type="MeshInstance3D" parent="ElevatorRoot"]
+[node name="RoofSealRing" type="MeshInstance3D" parent="PlataformaMercader"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.205, 0)
 mesh = SubResource("TorusMesh_trim")
 surface_material_override/0 = SubResource("StandardMaterial3D_glow")
 
-[node name="BaseCollision" type="CollisionShape3D" parent="ElevatorRoot"]
+[node name="BaseCollision" type="CollisionShape3D" parent="PlataformaMercader"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.3, 0)
 shape = SubResource("CylinderShape3D_base")
 
-[node name="RoofCollision" type="CollisionShape3D" parent="ElevatorRoot"]
+[node name="RoofCollision" type="CollisionShape3D" parent="PlataformaMercader"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.0, 0)
 shape = SubResource("CylinderShape3D_roof")
 
-[node name="PillarFLCollision" type="CollisionShape3D" parent="ElevatorRoot"]
+[node name="PillarFLCollision" type="CollisionShape3D" parent="PlataformaMercader"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.65, 1.4, 1.45)
 shape = SubResource("BoxShape3D_pillar")
 
-[node name="PillarFRCollision" type="CollisionShape3D" parent="ElevatorRoot"]
+[node name="PillarFRCollision" type="CollisionShape3D" parent="PlataformaMercader"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.65, 1.4, 1.45)
 shape = SubResource("BoxShape3D_pillar")
 
-[node name="PillarBLCollision" type="CollisionShape3D" parent="ElevatorRoot"]
+[node name="PillarBLCollision" type="CollisionShape3D" parent="PlataformaMercader"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.65, 1.4, -1.45)
 shape = SubResource("BoxShape3D_pillar")
 
-[node name="PillarBRCollision" type="CollisionShape3D" parent="ElevatorRoot"]
+[node name="PillarBRCollision" type="CollisionShape3D" parent="PlataformaMercader"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.65, 1.4, -1.45)
 shape = SubResource("BoxShape3D_pillar")
 
-[node name="CounterCollision" type="CollisionShape3D" parent="ElevatorRoot"]
+[node name="CounterCollision" type="CollisionShape3D" parent="PlataformaMercader"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.54, 1.35)
 shape = SubResource("BoxShape3D_counter")
 
-[node name="ModelPivot" type="Node3D" parent="ElevatorRoot"]
+[node name="ModelPivot" type="Node3D" parent="PlataformaMercader"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.25)
 
-[node name="MaleVillager" parent="ElevatorRoot/ModelPivot" instance=ExtResource("2_model")]
+[node name="MaleVillager" parent="PlataformaMercader/ModelPivot" instance=ExtResource("2_model")]
 transform = Transform3D(0.68, 0, 0, 0, 0.68, 0, 0, 0, 0.68, 0, 0, 0)
 
-[node name="MysticLight" type="OmniLight3D" parent="ElevatorRoot"]
+[node name="MysticLight" type="OmniLight3D" parent="PlataformaMercader"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.35, 1.05)
 light_color = Color(0.28, 0.66, 1, 1)
 light_energy = 3.0

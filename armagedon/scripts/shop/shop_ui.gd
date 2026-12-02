@@ -90,7 +90,7 @@ func _input(event: InputEvent) -> void:
 			close_shop()
 			get_viewport().set_input_as_handled()
 			return
-		if debug_shortcuts_enabled and OS.is_debug_build():
+		if debug_shortcuts_enabled and OS.is_debug_build() and not get_tree().paused:
 			if key_event.keycode == KEY_B:
 				if _is_open:
 					close_shop()

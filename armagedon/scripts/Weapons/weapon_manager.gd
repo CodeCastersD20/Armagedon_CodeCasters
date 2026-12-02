@@ -1,29 +1,38 @@
 class_name WeaponManager
 extends Node3D
-## Lleva un arma de fuego y una melee; solo una equipada. Q o rueda del mouse alternan.
+## Dos huecos de arma de cualquier tipo (fuego o melee: p. ej. dos armas de fuego, o espada y
+## escudo + pistola); solo una equipada. Q o rueda del mouse alternan. GDD §6.
 
 signal weapon_changed(weapon: Weapon)
 signal ammo_changed(current: int, magazine: int)
 signal reload_started(seconds: float)
 signal reload_finished
 
-@export var fire_data: WeaponData
-@export var melee_data: WeaponData
-## GDD §5: el arma inicial es espada + escudo.
-@export var start_with_melee: bool = true
+const SWITCH_DROP_SECONDS: float = 0.07
+const SWITCH_DRAW_SECONDS: float = 0.16
+const SWITCH_OFFSET: Vector3 = Vector3(0.06, -0.34, 0.08)
+const SWITCH_ROTATION_DEG: Vector3 = Vector3(-26.0, 8.0, -12.0)
+const SLOT_COUNT: int = 2
 
-var _fire: Weapon
-var _melee: Weapon
+## Armas iniciales de cada hueco (GDD §5: espada + escudo y pistola).
+@export var slot_1_data: WeaponData
+@export var slot_2_data: WeaponData
+## Hueco equipado al empezar (0 = primero). GDD §5: se empieza con espada + escudo.
+@export_range(0, 1) var start_slot: int = 0
+
+var _slots: Array[Weapon] = [null, null]
 var _current: Weapon
 var _player: Player
+var _switch_tween: Tween
+var _switch_id: int = 0
 
 
 func _ready() -> void:
 	add_to_group("weapon_manager")
-	_fire = _spawn(fire_data)
-	_melee = _spawn(melee_data)
-	var first: Weapon = _melee if start_with_melee else _fire
-	_equip(first if first != null else (_fire if _melee == null else _melee))
+	_slots[0] = _spawn(slot_1_data)
+	_slots[1] = _spawn(slot_2_data)
+	var first: Weapon = _slots[clampi(start_slot, 0, SLOT_COUNT - 1)]
+	_equip(first if first != null else (_slots[0] if _slots[0] != null else _slots[1]))
 	_prewarm_inactive.call_deferred()
 
 
@@ -34,6 +43,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		_current.try_reload()
 	elif event.is_action_pressed("attack") and _can_attack():
 		_current.try_attack()
+	elif event.is_action_pressed("ability") and _can_attack():
+		_current.try_ability()
+	elif event.is_action_released("ability") and _current != null:
+		_current.release_ability()
 
 
 func _process(_delta: float) -> void:
@@ -49,41 +62,119 @@ func _can_attack() -> bool:
 		return false
 	if _player == null:
 		_player = get_tree().get_first_node_in_group("player") as Player
-	return not (_player != null and _player.is_blocking())
+	return not (_player != null and (_player.is_blocking() or _player.is_stunned()))
 
 
 func get_current_weapon() -> Weapon:
 	return _current
 
 
-func get_fire_weapon() -> Weapon:
-	return _fire
+## WeaponData original del arma del hueco `slot` (0 o 1), o null si está vacío.
+func get_slot_data(slot: int) -> WeaponData:
+	if slot < 0 or slot >= SLOT_COUNT or _slots[slot] == null:
+		return null
+	return _slots[slot].get_base_data()
 
 
-func get_melee_weapon() -> Weapon:
-	return _melee
+## Hueco (0 o 1) del arma equipada, o -1 si no hay.
+func get_current_slot() -> int:
+	return _slots.find(_current) if _current != null else -1
+
+
+## Devuelve todas las armas instanciadas en los huecos (para sincronizar mejoras #79/#80).
+func get_weapons() -> Array[Weapon]:
+	var list: Array[Weapon] = []
+	for weapon: Weapon in _slots:
+		if weapon != null:
+			list.append(weapon)
+	return list
 
 
 func switch_weapon() -> void:
-	var other: Weapon = _melee if _current == _fire else _fire
-	if other != null:
-		_equip(other)
+	var order: Array[Weapon] = []
+	for weapon: Weapon in _slots:
+		if weapon != null:
+			order.append(weapon)
+	if order.size() < 2:
+		return
+	var idx: int = order.find(_current)
+	_play_switch_to(order[(idx + 1) % order.size()])
 
 
-## Reemplaza el arma del mismo tipo (tienda en el descanso).
-func replace_weapon(data: WeaponData) -> void:
+func _play_switch_to(target: Weapon) -> void:
+	_switch_id += 1
+	var req_id: int = _switch_id
+	if _switch_tween != null and _switch_tween.is_valid():
+		_switch_tween.kill()
+	if _current == null:
+		_equip(target)
+		_animate_draw()
+		return
+	_current.cancel_reload()
+	_switch_tween = create_tween()
+	_switch_tween.set_parallel(true)
+	(
+		_switch_tween
+		. tween_property(self, "position", SWITCH_OFFSET, SWITCH_DROP_SECONDS)
+		. set_ease(Tween.EASE_IN)
+		. set_trans(Tween.TRANS_QUAD)
+	)
+	(
+		_switch_tween
+		. tween_property(self, "rotation_degrees", SWITCH_ROTATION_DEG, SWITCH_DROP_SECONDS)
+		. set_ease(Tween.EASE_IN)
+		. set_trans(Tween.TRANS_QUAD)
+	)
+	_switch_tween.chain().tween_callback(
+		func() -> void:
+			if req_id != _switch_id or not is_inside_tree():
+				return
+			_equip(target)
+			_animate_draw()
+	)
+
+
+func _animate_draw() -> void:
+	if _switch_tween != null and _switch_tween.is_valid():
+		_switch_tween.kill()
+	position = SWITCH_OFFSET
+	rotation_degrees = SWITCH_ROTATION_DEG
+	_switch_tween = create_tween()
+	_switch_tween.set_parallel(true)
+	(
+		_switch_tween
+		. tween_property(self, "position", Vector3.ZERO, SWITCH_DRAW_SECONDS)
+		. set_ease(Tween.EASE_OUT)
+		. set_trans(Tween.TRANS_BACK)
+	)
+	(
+		_switch_tween
+		. tween_property(self, "rotation_degrees", Vector3.ZERO, SWITCH_DRAW_SECONDS)
+		. set_ease(Tween.EASE_OUT)
+		. set_trans(Tween.TRANS_BACK)
+	)
+
+
+## Reemplaza el arma de un hueco por otra de cualquier tipo (tienda en el descanso).
+## `slot` = -1 reemplaza la equipada. La anterior se elimina.
+func replace_weapon(data: WeaponData, slot: int = -1) -> void:
 	if data == null:
 		push_error("replace_weapon recibió WeaponData nulo")
 		return
-	var is_fire: bool = data.kind == WeaponData.Kind.FIRE
-	var old: Weapon = _fire if is_fire else _melee
+	if slot < 0:
+		slot = maxi(get_current_slot(), 0)
+	if slot >= SLOT_COUNT:
+		push_error("replace_weapon: hueco %d inválido" % slot)
+		return
+	_switch_id += 1
+	if _switch_tween != null and _switch_tween.is_valid():
+		_switch_tween.kill()
+	var old: Weapon = _slots[slot]
 	var new_weapon: Weapon = _spawn(data)
-	if is_fire:
-		_fire = new_weapon
-	else:
-		_melee = new_weapon
+	_slots[slot] = new_weapon
 	var was_equipped: bool = _current == null or _current == old
 	if old != null:
+		old.cancel_reload()
 		if old == _current:
 			_current = null
 		old.queue_free()
@@ -131,10 +222,12 @@ func _equip(weapon: Weapon) -> void:
 ## uso en pleno combate.
 func _prewarm_inactive() -> void:
 	DamageNumber.prewarm(get_tree())
-	for weapon: Weapon in [_fire, _melee]:
+	EnemyGib.prewarm(get_tree())
+	DropManager.prewarm(get_tree())
+	for weapon: Weapon in _slots:
 		if weapon != null:
 			weapon.prewarm()
-	var other: Weapon = _melee if _current == _fire else _fire
+	var other: Weapon = _slots[1] if _current == _slots[0] else _slots[0]
 	if other == null or other == _current:
 		return
 	other.visible = true

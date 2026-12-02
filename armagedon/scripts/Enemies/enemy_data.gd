@@ -20,7 +20,11 @@ enum DeathExplosionType { BLOOD, BONES }
 
 ## Tiempo mínimo entre golpes por contacto (segundos).
 # TODO(GDD): intervalo de daño por contacto no definido.
-@export var contact_cooldown: float = 1.0
+@export var contact_cooldown: float = 1.2
+
+## Tiempo desde que inicia el ataque hasta que conecta el golpe (segundos).
+# TODO(GDD): tiempo de preparación del ataque no definido.
+@export var contact_windup: float = 0.8
 
 ## Distancia máxima (metros) a la que aplica daño por contacto.
 # TODO(GDD): alcance de contacto no definido.
@@ -36,6 +40,22 @@ enum DeathExplosionType { BLOOD, BONES }
 
 ## Altura sobre el origen donde aparece el número de daño.
 @export var damage_number_height: float = 1.8
+
+@export_group("Variant")
+## Tinte multiplicado sobre la textura (blanco = sin tinte). Distingue la variante con habilidad.
+# TODO(GDD): colores por habilidad propuestos, pendientes de confirmación.
+@export var tint_color: Color = Color.WHITE
+## Escala del modelo y la colisión (1 = tamaño normal).
+@export var scale_multiplier: float = 1.0
+
+## Habilidad especial (nulo = enemigo normal). Script que extiende EnemyAbility + sus parámetros.
+@export var ability_script: Script
+@export var ability: AbilityData
+
+@export_group("Behavior")
+## Comportamientos de movimiento (GDD §7.2). Al aparecer se sortea uno según su `weight`.
+## Vacío = persigue directo al jugador.
+@export var behaviors: Array[BehaviorData] = []
 
 @export_group("Death Explosion")
 ## Tipo de explosión al morir (sangre para demonios, piezas óseas para esqueletos).
@@ -58,11 +78,18 @@ enum DeathExplosionType { BLOOD, BONES }
 @export var drops: DropData
 
 @export_group("Audio")
-## SFX del enemigo: suena al estar cerca del jugador y al atacar (GDD §14). Null = sin sonido.
+## SFX del enemigo: suena al azar mientras está cerca del jugador, no al golpear (GDD §14).
+## Null = sin sonido.
 @export var sfx_proximity: AudioStream
 
-## Distancia (metros) a la que empieza a sonar sfx_proximity.
-@export var sfx_proximity_range: float = 2.0
+## Distancia (metros) a la que puede sonar sfx_proximity.
+@export var sfx_proximity_range: float = 8.0
 
-## Segundos mínimos entre reproducciones de sfx_proximity (evita spam).
+## Probabilidad (0..1) de que suene en cada chequeo (cada 0,5 s) dentro del rango.
+@export_range(0.0, 1.0, 0.05) var sfx_proximity_chance: float = 0.3
+
+## Segundos mínimos entre reproducciones de sfx_proximity; la espera real es de 1x a 2x.
 @export var sfx_proximity_cooldown: float = 2.0
+
+## Volumen (dB) de sfx_proximity antes del bus SFX, que aplica el slider del jugador.
+@export_range(-60.0, 6.0, 0.5) var sfx_proximity_volume_db: float = -12.0

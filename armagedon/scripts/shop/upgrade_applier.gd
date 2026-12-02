@@ -228,25 +228,26 @@ func _sync_weapons(added_mag_bullets: int) -> void:
 	_resolve_refs()
 	if _weapon_manager == null:
 		return
-	var melee_weapon: Weapon = _weapon_manager.get_melee_weapon()
-	if melee_weapon != null:
-		melee_weapon.apply_upgrade_modifiers(
-			melee_flat_damage + temporary_damage_bonus,
-			melee_pct_damage,
-			melee_crit_chance,
-			melee_crit_damage
-		)
-	var fire_weapon: Weapon = _weapon_manager.get_fire_weapon()
-	if fire_weapon != null:
-		fire_weapon.apply_upgrade_modifiers(
-			fire_flat_damage + temporary_damage_bonus,
-			fire_pct_damage,
-			fire_crit_chance,
-			fire_crit_damage,
-			fire_rate_reduction,
-			fire_mag_bonus,
-			added_mag_bullets
-		)
+	for weapon: Weapon in _weapon_manager.get_weapons():
+		if weapon == null:
+			continue
+		if weapon.is_melee():
+			weapon.apply_upgrade_modifiers(
+				melee_flat_damage + temporary_damage_bonus,
+				melee_pct_damage,
+				melee_crit_chance,
+				melee_crit_damage
+			)
+		else:
+			weapon.apply_upgrade_modifiers(
+				fire_flat_damage + temporary_damage_bonus,
+				fire_pct_damage,
+				fire_crit_chance,
+				fire_crit_damage,
+				fire_rate_reduction,
+				fire_mag_bonus,
+				added_mag_bullets
+			)
 
 
 func _on_weapon_changed(_weapon: Weapon) -> void:

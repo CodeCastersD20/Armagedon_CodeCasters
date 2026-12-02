@@ -1,0 +1,33 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://dukg6hy0c83pl" path="res://scripts/Enemies/lucifer.gd" id="1_lucifer"]
+[ext_resource type="Resource" path="res://data/enemies/lucifer.tres" id="2_data"]
+[ext_resource type="PackedScene" uid="uid://dw1k3mra6eol8" path="res://assets/models/enemies/demon/maxdamage_zombie-low-poly.gltf" id="3_model"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_lucifer"]
+radius = 1.04
+height = 4.6
+
+[node name="Lucifer" type="CharacterBody3D"]
+collision_mask = 3
+script = ExtResource("1_lucifer")
+start_round = 100
+model_height = 4.6
+fit_to_visual_mesh = true
+attack_stop_distance = 2.1
+idle_animation = "Idle"
+walk_animation = "Walk"
+walk_animation_speed = 1.4
+attack_animation = "Attack1"
+data = ExtResource("2_data")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0)
+shape = SubResource("CapsuleShape3D_lucifer")
+
+[node name="Model" parent="." instance=ExtResource("3_model")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[node name="NavigationAgent3D" type="NavigationAgent3D" parent="."]
+path_desired_distance = 0.5
+target_desired_distance = 1.65

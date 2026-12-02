@@ -1,6 +1,7 @@
 class_name BossSpawner
 extends Node
-## Spawnea el jefe genérico en las rondas múltiplo de 10 (GDD §7, §9, §264-267).
+## Spawnea el jefe genérico en las rondas múltiplo de 10 y a Lucifer en la 100
+## (GDD §7, §9, §264-267).
 
 signal boss_spawned(enemy: Enemy)
 signal boss_health_changed(current: float, maximum: float)
@@ -11,6 +12,7 @@ const BOSS_SCENES: Array[PackedScene] = [
 	preload("res://scenes/Enemies/JefeDemonio.tscn"),
 	preload("res://scenes/Enemies/JefeWrapped.tscn"),
 ]
+const LUCIFER_SCENE: PackedScene = preload("res://scenes/Enemies/Lucifer.tscn")
 const SPAWN_DISTANCE: float = 8.0
 # TODO(GDD): puntos de aparición del arena y separación sin definir (§269).
 const MIN_CLEARANCE: float = 3.0
@@ -46,9 +48,12 @@ func _on_round_started(round_number: int, is_boss_round: bool) -> void:
 		_last_boss_index = -1
 	if not is_boss_round or _round_manager == null:
 		return
-	if round_number >= _round_manager.config.lucifer_round:
-		return
 	if is_instance_valid(_boss) and not _boss.is_dead():
+		return
+	if round_number == _round_manager.config.lucifer_round:
+		_spawn_boss(LUCIFER_SCENE, round_number)
+		return
+	if round_number > _round_manager.config.lucifer_round:
 		return
 	var boss_index: int = _pick_boss_index()
 	if boss_index < 0:
@@ -67,15 +72,15 @@ func _on_round_started(round_number: int, is_boss_round: bool) -> void:
 			or _round_manager.current_round != round_number
 		):
 			return
-	_spawn_boss(boss_index, round_number, is_circle_1)
+	_last_boss_index = boss_index
+	_spawn_boss(BOSS_SCENES[boss_index], round_number, is_circle_1)
 
 
-func _spawn_boss(boss_index: int, round_number: int, is_circle_1: bool) -> void:
-	var boss: Enemy = BOSS_SCENES[boss_index].instantiate() as Enemy
+func _spawn_boss(scene: PackedScene, round_number: int, is_circle_1: bool = false) -> void:
+	var boss: Enemy = scene.instantiate() as Enemy
 	if boss == null:
 		push_error("BossSpawner: escena de jefe inválida en la ronda %d" % round_number)
 		return
-	_last_boss_index = boss_index
 	boss.start_round = round_number
 	boss.health_changed.connect(_on_boss_health_changed)
 	boss.died.connect(_on_boss_died)

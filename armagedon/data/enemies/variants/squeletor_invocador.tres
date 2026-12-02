@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3 uid="uid://dwpgoj4sybfpr"]
+
+[ext_resource type="Script" uid="uid://c1fgbw3jtekfy" path="res://scripts/Enemies/enemy_data.gd" id="1_edata"]
+[ext_resource type="Script" uid="uid://m6k4wygx0ehg" path="res://scripts/Enemies/Abilities/ability_data.gd" id="2_abdata"]
+[ext_resource type="Script" uid="uid://chf1njj4jc4g5" path="res://scripts/Enemies/Abilities/summoner.gd" id="3_ability"]
+[ext_resource type="PackedScene" uid="uid://dx6klwqxgn31o" path="res://scenes/Enemies/Squeletor.tscn" id="4_summon"]
+[ext_resource type="Resource" path="res://data/enemies/drops/esqueletor.tres" id="5_drops"]
+[ext_resource type="Script" path="res://scripts/Enemies/Behaviors/behavior_data.gd" id="b_script"]
+[ext_resource type="Resource" path="res://data/enemies/behaviors/kite_invocador.tres" id="b_kite_invocador"]
+[ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/enemies/SFX_Skeleton_Rattle.wav" id="sfx_prox"]
+
+[sub_resource type="Resource" id="Resource_ability"]
+script = ExtResource("2_abdata")
+cooldown = 8.0
+max_range = 20.0
+color = Color(0.4, 1, 0.4, 1)
+summon_scene = ExtResource("4_summon")
+
+[resource]
+script = ExtResource("1_edata")
+display_name = "Esqueleto Invocador"
+tint_color = Color(0.5, 1.3, 0.5, 1)
+scale_multiplier = 1.1
+ability_script = ExtResource("3_ability")
+ability = SubResource("Resource_ability")
+death_explosion_type = 1
+drops = ExtResource("5_drops")
+behaviors = Array[ExtResource("b_script")]([ExtResource("b_kite_invocador")])
+sfx_proximity = ExtResource("sfx_prox")

@@ -21,11 +21,11 @@ Tablero de tarjetas: [Armagedon kanban](https://github.com/orgs/CodeCastersD20/p
 | Plataforma | PC |
 | Motor | Godot 4, GDScript |
 | Referencias | ULTRAKILL, DOOM, Dusk |
-| Partida | Rondas de 3:30, sin progreso entre partidas, rejugable |
+| Partida | Rondas sin límite de tiempo (cronómetro ascendente), sin progreso entre partidas, rejugable |
 
 **Pilares**
 1. **Movimiento constante** y combate rápido.
-2. **Una arma a la vez**, intercambiable en cada descanso.
+2. **Dos huecos de arma** (solo una equipada a la vez, reemplazables en cada descanso).
 3. **Builds distintas** por la oferta aleatoria de la tienda.
 4. **Estética PSX unificada** con un shader y resolución bajos.
 5. **Alcance mínimo**: pocos sistemas, bien hechos.
@@ -59,6 +59,37 @@ Cada 10 rondas es un círculo. Al iniciar cada tramo se muestra el nombre del c�
 
 **Nota de alcance:** los círculos con nombre son **[FUTURO]**. En la beta basta con numerar rondas y que cada 10 haya un jefe. Para la beta, un jefe es una versión más grande, con más vida y más daño; Lucifer sigue la misma regla.
 
+### 2.2 Transición entre círculos [EXPERIMENTO]
+
+Al vencer al jefe no se pasa de golpe al siguiente círculo; el jugador vive un momento de paso. Se diferencia de Ultrakill porque nunca se cae por un agujero: se baja o se viaja con ritmo y con el control del jugador.
+
+**Flujo:**
+1. El jefe muere: el cronómetro se para y la horda se limpia (estado `TRANSITION`).
+2. Respiro de 6 s sin enemigos para recoger los drops.
+3. Aparece el **Sello del Jefe** (un haz de luz marca dónde). El jugador lo rompe con **F**.
+4. Viaje de la opción elegida. El círculo cambia (niebla, cielo, luna y tinte de la arena) cuando el jugador no ve la arena.
+5. Llegada a la arena del nuevo círculo con el cartel del nombre, y luego descanso con el Mercader.
+
+**Opciones** (se elige una en `data/rounds/circle_transition_config.tres` → `selected`, o en el menú debug F1). Valores en `data/rounds/transitions/*.tres` (`TODO(GDD)`).
+
+| Opción | Estado | Qué pasa |
+|---|---|---|
+| **A. Elevador del Mercader** | Hecha | El sello aparece sobre la plataforma central (a ras del suelo). Bajan cadenas y la plataforma desciende por un pozo de **catacumba**: osario de huesos y cráneos, nichos, antorchas con fuego 2D, cráneos y brazos esqueléticos que se lanzan al pasar y almas que gritan. Todo se puede romper a tiros. En la plataforma se puede caminar pero no saltar ni esquivar (una pared invisible en el borde evita caer). Tras un fundido llega colgada de las cadenas sobre la arena nueva y encaja en el hueco. Se puede mirar y disparar. |
+| **E. Visión del arcángel** | Hecha | El alma del jefe entra en Zahariel y hay un destello. Visión en un vacío: el nombre del círculo, siluetas que esperan y una frase. Despierta en la arena levantándose del suelo. |
+| **B. Puerta y escalera** | Hecha | Se abre una reja en el muro sur y el jugador la cruza. Baja **a pie** por una escalera de caracol de catacumba (antorchas, cráneos que se lanzan, inscripción "Lasciate ogne speranza"). Al fondo, un umbral de luz lo devuelve a la arena nueva por la reja, que cae de golpe tras él. Si cae o se sale, vuelve al último punto seguro. Si no llega en `max_wait_seconds` (90 s), la transición sigue sola. |
+| **D. La arena se hunde** | Hecha | Con el jugador en la plataforma central, el suelo cae por anillos de fuera a dentro sobre un abismo rojo. El pilar baja por el pozo de catacumba y **emerge desde abajo** por el hueco central en la arena nueva. |
+| **C. Barca de Caronte** | Hecha | En el muro oeste se abre un paso de niebla con el farol de Caronte y el jugador lo cruza. Va de pie en la barca por un río negro entre columnas de roca: Caronte rema, salen brazos del agua, cruzan almas, hay cráneos en las rocas y el nombre del círculo asoma en la niebla. Se puede mirar y disparar. Un arco de luz en la orilla lo devuelve a la arena nueva por el mismo paso, que se cierra. |
+
+**Sonido** (sintetizado, `diseños/transition_sfx.py` → `assets/audio/sfx/transitions/*.ogg`):
+- Campana al llegar al círculo nuevo.
+- Retumbo y piedra que se agrieta.
+- Alma en pena.
+- Remo en el agua.
+
+Arte y valores de diseño editables:
+- `diseños/transition_sprites.py`: almas, sello, polvo, chispa, cadena y brazo.
+- `diseños/catacomb_art.py`: pared de osario con nichos y sprites de cráneos, brazo, antorcha, huesos y alma. Las capturas están en `diseños/out/transicion_*_preview.png`.
+
 ---
 
 ## 3. Bucle de juego
@@ -66,8 +97,8 @@ Cada 10 rondas es un círculo. Al iniciar cada tramo se muestra el nombre del c�
 ```
 Inicio → cinemática de caída (8 s, omitible)
    ↓
-┌→ RONDA (3:30): enemigos aparecen y siguen a Zahariel
-│     ↓ (fin de ronda)
+┌→ RONDA (cronómetro ascendente): enemigos aparecen y siguen a Zahariel
+│     ↓ (fin de ronda al derrotar a todos)
 │  DESCANSO (40 s): aparece el Mercante, tienda y cambio de arma
 │     ↓ ([F] o fin del tiempo)
 └─ siguiente ronda (más amenaza)
@@ -75,12 +106,10 @@ Inicio → cinemática de caída (8 s, omitible)
    Escape: aro de luz → Cielo → pantalla de Score
 ```
 
-- **Duración de ronda:** 3 min 30 s. La ronda termina con **lo que ocurra primero**:
-  - **Matar a todos antes de tiempo:** la ronda acaba y se otorgan **100 puntos de Score por cada segundo sobrante**. Empieza el descanso.
-  - **Se agota el tiempo:** dejan de aparecer enemigos nuevos (si aún no habían salido todos) y arranca la cuenta de **40 s del descanso**. El Mercante y la tienda quedan **activos** mientras se **sigue combatiendo**: matar es tiempo de tienda que no se pierde.
-  - **Deuda de enemigos:** los enemigos vivos al terminar el descanso **pasan a la siguiente ronda**. Esa ronda genera solo los que faltan para el tope de 30 (ej.: sobreviven 4 → salen 26) y, al morir cualquiera (de la ronda anterior o de la actual), aparece uno nuevo hasta completar la cuota de la ronda. La deuda se puede arrastrar durante varias rondas.
-  - **Ronda con jefe:** aparece el jefe **junto con todos los enemigos sobrantes**.
-  - Todos estos valores (3:30, 40 s, 100 pts/s) son provisionales y se ajustan durante el desarrollo y la fase de QA.
+- **Duración de ronda:** sin límite de tiempo; un **cronómetro ascendente** mide cuánto tardas desde `00:00`. La ronda termina únicamente al derrotar a todos los enemigos de la ronda, y entonces inicia el descanso de **40 s**.
+- **Recompensa por tiempo de ronda:** al superar la ronda se otorgan un **Score fijo** y **Esquirlas de Alma fijas** modulados por el cronómetro (**a menor tiempo, más puntos y esquirlas; a mayor tiempo, menos**, con un piso mínimo configurable).
+- **Ronda con jefe:** aparece el jefe junto con la oleada de la ronda.
+- Todos estos valores (`40 s` de descanso, recompensa base de Score/Esquirlas y curva de tiempo) son provisionales y se ajustan durante el desarrollo y la fase de QA.
 - **Ronda 10, 20, …:** ronda con jefe.
 - **Cuando HP llega a 0:** no es una muerte real. Un **aro de luz** protege a Zahariel y lo lleva de vuelta al Cielo "para que la siguiente vez vuelva mejor". La partida termina y se guarda el mayor Score.
 - **Ronda 100:** final contra Lucifer. Aun así el juego continúa en la **101+ (El Vacío)** con rondas infinitas.
@@ -96,7 +125,7 @@ Inicio → cinemática de caída (8 s, omitible)
 | Mirar | Mouse |
 | Atacar / disparar | Clic izquierdo |
 | Cubrirse con el escudo | Clic derecho (mantener) |
-| Cambiar arma equipada (fuego ↔ melee) | Q o rueda del mouse |
+| Cambiar arma equipada (hueco 1 ↔ hueco 2) | Q o rueda del mouse |
 | Saltar | Espacio |
 | Dash | Shift |
 | Recargar | R |
@@ -104,7 +133,8 @@ Inicio → cinemática de caída (8 s, omitible)
 | Saltar el descanso | F |
 | Omitir cinemática | Espacio |
 
-Cámara en primera persona, FOV 90°, balanceo ligero de arma.
+Cámara en primera persona, FOV 90°, balanceo ligero de arma y animación de desenfunde al cambiar de arma/escudo (`Q` o rueda).
+Slide omnidireccional (`C` en el suelo mientras te mueves, `1.15 s` en `data/player_stats.tres`) con líneas de velocidad PSX en los bordes.
 
 ---
 
@@ -116,7 +146,7 @@ Cámara en primera persona, FOV 90°, balanceo ligero de arma.
 | Regeneración | Tras varios segundos sin recibir daño, regenera **1 HP cada 1.2 s**. Espera de **5 s** sin recibir daño antes de empezar (ajustable en QA) |
 | Estamina | 3 cargas. Cada dash consume **1 carga**; cada carga se recupera en **3 s** (ajustable en QA) |
 | Dash | Shift |
-| Armas | Una de fuego y una melee; solo una equipada. Ambas se pueden **reemplazar por otra** en cada descanso |
+| Armas | Dos huecos de cualquier tipo; solo una equipada (Q/rueda). Ambas se pueden **reemplazar por otra** en cada descanso |
 | Arma inicial | Espada + escudo |
 
 ### 5.1 Fe
@@ -131,6 +161,8 @@ Los enemigos sueltan **esferas rojas** que restauran vida.
 
 Munición **infinita**: el número de munición es el tamaño del cargador antes de recargar.
 
+**Dos huecos de arma, cualquier tipo:** el jugador lleva dos armas y solo una equipada (Q o rueda alternan). Cada hueco acepta cualquier arma: espada + escudo y una de fuego, o dos armas de fuego. Al comprar un arma en la tienda reemplaza a la que esté equipada; la anterior se pierde.
+
 ### 6.1 Cuerpo a cuerpo
 
 | Arma | Daño | Velocidad de ataque | Notas |
@@ -142,7 +174,12 @@ Munición **infinita**: el número de munición es el tamaño del cargador antes
 - **Pasivo:** mientras se lleve **equipada** la combinación espada + escudo, el daño recibido se reduce un **30%** de forma permanente (no hace falta cubrirse). Cubrirse con clic derecho sigue bloqueando todo el daño frontal. Otras espadas futuras (p. ej. espada larga) no llevarán escudo y no tendrán este pasivo. El 30% es provisional y se ajusta en QA.
 - **[FUTURO] Parry de proyectiles:** algunos proyectiles de enemigos podrán ser desviados únicamente haciendo *parry* con el escudo. **[PENDIENTE]** ventana de *parry* y proyectiles reflejables.
 
-**Habilidad única de la espada:** *Tajo a distancia* — ataque a distancia hacia adelante. Cada arma tendrá una habilidad única; por ahora solo está pensada la de la espada.
+**Habilidad única de la espada:** *La Espada en Llamas* (tecla **E**). Cada arma tendrá una habilidad única; por ahora solo está pensada la de la espada.
+- **Cargar:** mientras se mantiene E, la espada sube y la hoja se prende en fuego (llamas 2D pixel art que crecen con la carga).
+- **Soltar:** lanza una media luna de fuego hacia adelante. Es un sprite 2D que siempre mira a la cámara, así se lee igual aunque el jugador se mueva.
+- **Escala con la carga:** a más carga, más daño, más enemigos atravesados (cada uno recibe daño una vez) y más alcance. Con poca carga atraviesa a pocos enemigos y se deshace antes.
+- **Carga completa:** el alcance es infinito hasta chocar con algo sólido (piso o pared).
+- Valores provisionales en `data/weapons/sword_slash_wave.tres` (`TODO(GDD)`): carga completa 1.2 s; daño 20 → 90; atraviesa 1 → 10 enemigos; alcance 6 → 30 m (infinito a carga completa); enfriamiento 4 s.
 
 ### 6.2 Armas de fuego
 
@@ -182,24 +219,73 @@ Ejemplo propuesto (ajustable):
 Los stats de la tabla son los de la ronda 1 y escalan con la ronda (§9).
 
 - **Tope de enemigos simultáneos:** 30.
-- **Jefe de beta:** un enemigo más grande, con más vida y más daño. Lucifer, igual.
+- **Jefe de beta:** un enemigo más grande (`1.5×` la altura del modelo base), con más vida (`3,534 HP`) y más daño (`40`). Lucifer, igual. En las rondas múltiplo de 10 (`BossSpawner`) sale al azar uno de estos 3 modelos (sin repetir el inmediatamente anterior):
+  - **Jefe Esqueleto** (`JefeSqueletor.tscn`): versión gigante (`2.7 m` de alto, radio `0.6 m`) del Esqueleto Condenado; `move_speed = 3.0 m/s`, `contact_range = 2.25 m`.
+  - **Jefe Demonio** (`JefeDemonio.tscn`): versión gigante (`3.45 m` de alto, radio `0.78 m`) del Demonio del Averno; `move_speed = 3.15 m/s`, `contact_range = 2.76 m`.
+  - **Jefe The Wrapped** (`JefeWrapped.tscn`): versión gigante (`3.9 m` de alto, radio `0.9 m`) de The Wrapped; `move_speed = 2.8 m/s`, `contact_range = 3.0 m`.
 - **Drops:** esferas azules (Fe), esferas rojas (vida) y Esquirlas de Alma (moneda); ver valores, comportamiento y probabilidades por tipo de enemigo en §11.
 - **[FUTURO]** Comportamientos distintos por enemigo, jefes secretos (Malenia, animatrónicos) y eventos especiales. **Por ahora no hay eventos especiales.**
 
-### 7.1 Variantes de enemigos con habilidades [FUTURO]
+### 7.1 Variantes de enemigos con habilidades [EXPERIMENTO]
 
-Para evitar que las armas automáticas vuelvan demasiado fácil el daño solo por contacto, estas variantes se implementarán en una base/rama separada **sin mezclar su lógica con los enemigos actuales de la beta**:
+Implementadas en `experiment/sandbox` (a validar con playtest antes de pasar a issue). Cada modelo tiene 3 variantes, distinguidas por un **tinte de color** sobre la textura y un modelo un 10 % más grande; todas las variantes con habilidad activa disparan su animación de ataque al ejecutarla. Los valores viven en `data/enemies/variants/*.tres` y son **propuestas** (`TODO(GDD)`).
 
-1. **Francotirador de rayo rojo:** se queda quieto, fija al jugador con un rayo rojo y, tras **2 s** de línea de visión continua, mantiene la posición y dispara un rayo de daño. Si un muro interrumpe la vista, el contador se reinicia a `0` hasta volver a verlo. **[PENDIENTE]** daño y cadencia.
-2. **Tirador de proyectiles (estilo Doom):** dispara proyectiles con velocidad y daño propios; su visual es un sprite/PNG *billboard* que cambia según la dirección desde la que lo ve el jugador. **[PENDIENTE]** velocidad, daño y cadencia.
-3. **Tirador de cono / aro de proyectiles:** variante del anterior que lanza un aro de proyectiles en un **cono bastante abierto**, apuntando hacia arriba o hacia abajo según la altura del jugador. **[PENDIENTE]** cantidad de proyectiles, ángulo del cono y daño.
-4. **Lanzallamas (daño en el tiempo):** ataca con una llamarada de corto/medio alcance que aplica efecto de quemadura durante **1.5 s** haciendo daño continuo. **[PENDIENTE]** alcance y daño por tick.
-5. **Invocador de mini esqueletos:** genera de **2 a 4 mini esqueletos** con menos vida y menos daño, pero que atacan más rápido. **[PENDIENTE]** cooldown de invocación y stats exactos.
-6. **Embestida / Cargador:** al detectar al jugador, hace una animación o sonido de carga claro durante **1 s** y sale disparado en línea recta a gran velocidad hasta chocar con el jugador o una pared. **[PENDIENTE]** velocidad y daño de impacto.
-7. **Artillero parabólico:** lanza proyectiles en arco afectados por gravedad. **[PENDIENTE]** cadencia, gravedad del proyectil y daño/área.
-8. **Lanzador de *creep*:** dispara un proyectil lento de corta distancia que deja una zona dañina/*creep* en el suelo al caer. **[PENDIENTE]** duración y daño del *creep*.
-9. **Kamikaze:** corre rápido hacia el jugador y explota al llegar, muriendo en el proceso. Se puede matar antes para hacerlo explotar lejos; su explosión también daña a enemigos cercanos con daño reducido (aprox. **50 %** del daño al jugador, ej. `10` al jugador / `5` a enemigos). **[PENDIENTE]** radio y daño definitivo.
-10. **Blindado frontal:** enemigo al que **solo se le puede hacer daño por la espalda**. **[PENDIENTE]** ángulo trasero vulnerable y feedback al golpear de frente.
+| Modelo | Variante | Color | Habilidad | Desde ronda |
+|---|---|---|---|---|
+| Esqueleto Condenado | Tirador | Azul | Proyectil recto (8 de daño, cada 2 s, aviso 0.4 s) | 3 |
+| | Invocador | Verde | 2-4 mini esqueletos (40 % vida, 50 % daño, atacan más rápido), cada 8 s | 3 |
+| | Kamikaze | Amarillo | Velocidad ×1.8; explota al llegar (radio 4 m, 50 % del daño a enemigos) | 3 |
+| Demonio del Averno | Lanzallamas | Rojo | Cono de 5 m; quemadura de 1.5 s, 3 de daño cada 0.5 s | 5 |
+| | Escupe-creep | Morado | Proyectil en arco que deja una zona dañina 4 s | 5 |
+| | Teletransportador | Cian | Parpadea 0.7 s y reaparece detrás del jugador, cada 6 s | 5 |
+| The Wrapped | Cargador | Negro | Aviso de 1 s con línea roja y grito (`Scream_lol`), embestida a `25 m/s` (`Run_Frantic`, 45 de daño); aturde al jugador `0.85 s` (bloquea movimiento, ataque y cámara) y lo empuja (`knockback_speed = 20`); si choca con pared queda aturdido `2.0 s` (`WallSlam_Recover`) | 7 |
+| | Blindado | Gris acero | Solo recibe daño por la espalda (arco de 150°); gira muy lento; vida 260 | 7 |
+| | Artillero | Naranja | 7 proyectiles rectos (sin gravedad, 12 de daño c/u) disparados uno tras otro cada 0.15 s en abanico de 60° que alterna entre horizontal y vertical; ráfaga cada 3 s | 7 |
+
+Ideas del GDD original sin asignar todavía: **Francotirador de rayo rojo** (2 s de línea de vista y rayo), **Tirador de cono / aro de proyectiles** y las nuevas **Curandero de aura** (cura/buffea enemigos cercanos).
+
+- **Aparición:** cada spawn de un modelo tiene 20 % de ser una variante (si hay alguna disponible esa ronda), con máximo 4 variantes vivas.
+- **Campeones:** sistema aparte, combinable con cualquier variante. Corona flotante y aura pequeña; vida ×2.5, daño ×1.5, velocidad ×1.1, tamaño ×1.25. 5 % por spawn desde la ronda 5, máximo 2 vivos. Al morir sueltan **10–20 Esquirlas extra** (en 3 pickups) además de las de su tipo. Valores en `data/champion.tres`.
+
+### 7.2 Comportamientos de enemigos (IA) [EXPERIMENTO]
+
+Los enemigos no persiguen todos en línea recta: cada tipo tiene una forma de acercarse, inspirada en los fantasmas de Pac-Man (uno persigue, otro embosca, otro flanquea, otro va y vuelve). Es IA **programada** (reglas simples por enemigo), configurable por datos y sin costo extra de pathfinding.
+
+- **Cómo funciona:** cada `EnemyData` lista uno o varios `BehaviorData` (`data/enemies/behaviors/*.tres`). Al aparecer, el enemigo **sortea uno según su peso**, así un grupo del mismo tipo se reparte en tácticas distintas. El comportamiento elige cada frame un **punto objetivo** y el enemigo navega hacia él con su `NavigationAgent3D` (mismo presupuesto de rutas de `EnemyManager`).
+- **Al alcance del golpe** el enemigo va directo y mira al jugador para atacar, salvo los que estén huyendo o retirándose.
+- **Las habilidades tienen prioridad:** mientras una habilidad controla el movimiento (aviso de disparo, embestida, teletransporte) el comportamiento se pausa.
+- **Programar uno nuevo:** crear un script que extienda `EnemyBehavior` (`scripts/Enemies/Behaviors/`) y sobrescriba `get_target_point()` (y opcionalmente `get_speed_multiplier()`, `faces_player()`, `keeps_target_when_close()` y `on_contact_attack()`); luego un `BehaviorData` que lo apunte con sus parámetros.
+
+| Patrón | Inspiración | Qué hace |
+|---|---|---|
+| **Perseguidor** | Blinky | Va directo al jugador. |
+| **Emboscador** | Pinky | Apunta a un punto por delante del jugador según hacia dónde se mueve, para cortarle el paso. Si el jugador está quieto, o el enemigo ya está a menos de esa distancia, va directo (nunca sigue la mira). |
+| **Flanqueador** | Inky | Se abre hacia un costado (lado al azar por enemigo) y entra por el lado; una vez comprometido, persigue. |
+| **Golpear y retirarse** | Clyde | Persigue; tras conectar un golpe se aleja ~1.6 s y vuelve a entrar. |
+| **Mantener distancia** | — | Si el jugador se acerca, huye en diagonal; si se aleja, se acerca; dentro de su banda se desplaza de lado mirando al jugador. |
+| **Órbita** | — | Rodea al jugador cerrando en espiral; al atacar vuelve a abrir el radio y cambia de sentido. |
+| **Zigzag** | — | Avanza serpenteando de lado a lado para ser difícil de apuntar. |
+
+| Enemigo | Comportamiento (propuesta, `TODO(GDD)`) |
+|---|---|
+| Esqueleto Condenado | 50 % Perseguidor · 50 % Flanqueador |
+| Demonio del Averno | 60 % Emboscador · 40 % Golpear y retirarse |
+| The Wrapped | 70 % Perseguidor · 30 % Emboscador (adelanta 6 m) |
+| Esqueleto Tirador | Mantener distancia (8–14 m) |
+| Esqueleto Invocador | Mantener distancia (12–18 m): se queda lejos invocando |
+| Esqueleto Kamikaze | Zigzag |
+| Demonio Lanzallamas | Emboscador (entra a menos de 4.5 m para su cono) |
+| Demonio Escupe-creep | Mantener distancia (8–12 m) |
+| Demonio Teletransportador | Órbita (radio 7 m) |
+| Wrapped Cargador | Mantener distancia (8–15 m): deja carril para la embestida |
+| Wrapped Blindado | Perseguidor (gira lento) |
+| Wrapped Artillero | Mantener distancia (10–16 m) |
+| Jefes y esqueletos invocados | Perseguidor |
+
+**Movimiento en grupo** (`data/enemies/crowd_config.tres`, `TODO(GDD)`), lo aplica `EnemyManager` a todos los enemigos a la vez, encima del comportamiento de cada uno:
+- **Separación:** dos enemigos a menos de 1.6 m se apartan; no se apilan aunque se atraviesen entre sí.
+- **No hacer fila:** si un enemigo queda detrás de otro visto desde el jugador (menos de 9°), se abre de lado para no compartir la línea de fuego. Así una ráfaga o un tajo no atraviesa a varios en hilera.
+- **Cerco:** los que van directo al jugador (perseguidor, emboscador cerca o con el jugador quieto, golpear y retirarse) reciben un ángulo repartido alrededor de él. Rodean por el arco hasta su lado y solo se cierran cuando están alineados; a menos de 3 m van directo a golpear. Mantener distancia, órbita y flanqueo ya tienen su ruta y no entran al cerco.
 
 ---
 
@@ -209,7 +295,7 @@ El Mercante aparece **40 segundos** entre rondas. Al entrar a la tienda:
 
 - **Siempre se ofrecen:** Vida y Fe.
 - **Además se sortean 4 opciones** entre armas, mejoras y habilidades.
-- Aquí también se puede **reemplazar el arma** equipada (fuego o melee).
+- Aquí también se puede **reemplazar el arma** equipada por cualquier otra (fuego o melee, en cualquiera de los dos huecos).
 
 Moneda: Esquirlas de Alma. **[PENDIENTE]** confirmar.
 
@@ -239,11 +325,11 @@ Valores base sincronizados con los recursos `.tres` de `armagedon/data/` (`upgra
 | Bola de fuego | Poder de Fe | Poder de Fe: lanza una bola de fuego que daña a los enemigos | 150 Esq. | +20 daño (costo: 25 Fe · CD: 4 s) | 3 |
 | Curación pasiva | Poder de Fe | Poder de Fe: aumenta la regeneración de vida | 150 Esq. | +2 HP/s (costo: 20 Fe · CD: 8 s) | 3 |
 | Daño extra al arma equipada | Poder de Fe | Poder de Fe: suma daño al arma que esté equipada | 150 Esq. | +15 daño (costo: 30 Fe · CD: 10 s) | 3 |
-| Tajo a distancia | Armas y Habilidades | Habilidad de espada: lanza un tajo hacia adelante que daña a distancia | 200 Esq. | Desbloqueo de habilidad | 1 |
-| Pistola | Armas y Habilidades | Reemplaza el arma de fuego equipada por la pistola | 150 Esq. | Reemplazo de arma (ver §6.2) | Reemplazable (sin límite) |
-| Escopeta | Armas y Habilidades | Reemplaza el arma de fuego equipada por la escopeta | 250 Esq. | Reemplazo de arma (ver §6.2) | Reemplazable (sin límite) |
-| Subfusil | Armas y Habilidades | Reemplaza el arma de fuego equipada por el subfusil | 250 Esq. | Reemplazo de arma (ver §6.2) | Reemplazable (sin límite) |
-| Rifle FX-05 | Armas y Habilidades | Reemplaza el arma de fuego equipada por el rifle | 350 Esq. | Reemplazo de arma (ver §6.2) | Reemplazable (sin límite) |
+| La Espada en Llamas | Armas y Habilidades | Habilidad de espada: se carga con E y lanza una media luna de fuego que atraviesa enemigos | 200 Esq. | Desbloqueo de habilidad | 1 |
+| Pistola | Armas y Habilidades | Reemplaza el arma equipada por la pistola | 150 Esq. | Reemplazo de arma (ver §6.2) | Reemplazable (sin límite) |
+| Escopeta | Armas y Habilidades | Reemplaza el arma equipada por la escopeta | 250 Esq. | Reemplazo de arma (ver §6.2) | Reemplazable (sin límite) |
+| Subfusil | Armas y Habilidades | Reemplaza el arma equipada por el subfusil | 250 Esq. | Reemplazo de arma (ver §6.2) | Reemplazable (sin límite) |
+| Rifle FX-05 | Armas y Habilidades | Reemplaza el arma equipada por el rifle | 350 Esq. | Reemplazo de arma (ver §6.2) | Reemplazable (sin límite) |
 | Habilidades de otras armas | Armas y Habilidades | Una habilidad única por arma **[FUTURO]** | **[PENDIENTE]** | Desbloqueo de habilidad **[PENDIENTE]** | 1 **[PENDIENTE]** |
 
 > **Notas de balance y economía:**
@@ -266,9 +352,11 @@ Valores base sincronizados con los recursos `.tres` de `armagedon/data/` (`upgra
   | 10+ (excepto la 100) | La horda anterior; en las rondas múltiplos de 10 se añade el jefe |
   | 100 | La horda anterior y Lucifer en lugar del jefe |
 
+Sobre la horda pueden salir variantes con habilidad y campeones (§7.1). Configuración en `data/horde_config.tres`.
+
 - **Ronda con jefe:** cada 10 rondas aparece el jefe junto a la horda, nunca solo.
 - **Eventos especiales:** ninguno por ahora.
-- **Arena y puntos de aparición:** **[PENDIENTE]** la arena aún no se ha diseñado.
+- **Arena y puntos de aparición:** coliseo circular (`coliseo.tscn`, radio `25 m`, ver §10) con 4 `SpawnPoints` en `(±16.5, 1, ±16.5)`, pilares en `(±14, 1.75, ±14)`, `HuecoCentral` (radio `5 m`) y `PlataformaMercader` central. En el cielo (`World.tscn`), la luna (`moon_glow.gdshader`) cambia entre 8 fases por ronda y en el círculo de Lucifer (`91–100`) se fuerza luna llena roja.
 
 ---
 
@@ -300,6 +388,7 @@ Diseñada para permitir *kiting* constante sin que el tope de 30 enemigos se tra
 - **Dimensiones:** Plataforma circular elevadora (`AnimatableBody3D`) de `5.0 m` de radio (`10.0 m` de diámetro).
 - **Comportamiento:**
   - *Durante la ronda:* A ras del suelo (`y = 0`) dejando el centro transitable.
+  - *En reposo* queda a ras del suelo (sin escalón).
   - *Durante el descanso (40 s):* Asciende `+0.5 m` revelando al Mercante Anónimo y su tienda.
 
 ## 11. Objetos y drops
@@ -326,6 +415,10 @@ Cada columna se evalúa de forma independiente al morir el enemigo (un mismo ene
 | **Jefe** (rondas 10, 20…) | `100%` · **100–150 Esq.** (agrupado en 3–5 pickups) | `100%` · **2–3 esferas** (+30 a +45 Fe) | `100%` · **2–3 esferas** (+30 a +45 HP) |
 | **Lucifer** (ronda 100) | `100%` · **300 Esq.** (agrupado en 5 pickups de 60 Esq.) | `100%` · **4 esferas** (+60 Fe) | `100%` · **4 esferas** (+60 HP) |
 
+- **Variantes con habilidad (§7.1):** sueltan lo mismo que su modelo base (p. ej. el Esqueleto Tirador, como el Esqueleto Condenado).
+- **Campeones:** además de lo de su tipo, **10–20 Esquirlas extra** repartidas en 3 pickups (`data/champion.tres`).
+- **Esqueletos invocados** por el Invocador: **no sueltan nada**, para que no se puedan farmear Esquirlas dejando vivo al Invocador.
+
 > **Coherencia económica y nota técnica:**
 > - **Rendimiento por ronda:** con una densidad típica de 15–20 bajas en rondas normales, una ronda rinde aprox. **150–300 Esq.** según la composición de enemigos (ronda 1 de solo Esqueletos ≈ 150–200 Esq.; rondas con Demonios y The Wrapped ≈ 220–300+ Esq.), alineado con los precios de `#22` (consumibles `50 Esq.`, mejoras `100–150 Esq.`, habilidades `200–250 Esq.` y armas `150–350 Esq.`). Las probabilidades moderadas de esferas de Vida y Fe sostienen el ritmo del combate sin volver innecesarios los consumibles de la tienda.
 > - **Implementación configurable (`#64` y `#95`):** todos estos valores (cantidades, probabilidades, montos de restauración, radio magnético `2.5 m` y tiempo de vida) se expondrán como constantes configurables en recursos `Resource` dentro de `armagedon/data/` (p. ej. `EnemyData`, `CurrencyData` y un recurso de configuración de drops) y usarán pooling de pickups (§17.5), sin valores hardcodeados en los scripts, para facilitar su implementación en **`#64`** (Drops) y el ajuste fino en **`#95`** (Pruebas de balance).
@@ -340,7 +433,7 @@ Cada columna se evalúa de forma independiente al morir el enemigo (un mismo ene
 - **Ranuras de poderes** (centro): íconos de ejemplo, solo boceto (no son necesariamente poderes de Fe).
 - **Munición:** cargador (la reserva es infinita).
 - **Mira** al centro.
-- **Ronda actual** y **cronómetro** (3:30). **[PENDIENTE]** Score y combo en pantalla.
+- **Ronda actual** y **cronómetro** (ascendente desde 00:00). **[PENDIENTE]** Score y combo en pantalla.
 
 **Menús:** splash ("Presiona ENTER para descender"), tienda del Mercante. **[PENDIENTE]** pausa, pantalla de escape con Score. **Opciones:** límite de FPS y V-Sync (ver §17.4); el resto de ajustes **[PENDIENTE]**.
 
@@ -429,7 +522,7 @@ Premia la agresividad en combate (combos sin recibir daño), la eficiencia al li
 | **Jefe** (rondas 10, 20…) | `2,500` | Sí (`× combo`) | Jefe cada 10 rondas |
 | **Lucifer** (ronda 100) | `15,000` | Sí (`× combo`) | Jefe final de la ronda 100 |
 | **Ronda superada** | `500 × n.º de ronda` | No | Escala linealmente (ej. R1 = `500`, R4 = `2,000`, R10 = `5,000`) |
-| **Bono por tiempo restante** | `100 / segundo` | No | Por cada segundo sobrante al limpiar la ronda antes de los 3:30 (alineado con §3 y `round_config.gd`); además otorga `+2 Esq.` extra por cada `10 s` sobrantes |
+| **Bono de ronda por tiempo** | `1,000 × factor` (Score) / `100 × factor` (Esq.) | No | Sin límite de tiempo (§3 y `round_config.gd`): `factor = max(0.25, 90 / (90 + t))` según los segundos `t` que tardó la ronda |
 | **Fe recuperada (esfera azul)** | `15 / esfera` | No | Equivalente a `1 pt` por punto de Fe restaurado (no aplica a la recarga comprada en tienda) |
 | **Poder de Fe recuperado** | `250 / nivel` | No | Al adquirir o subir de nivel un Poder de Fe en la tienda |
 | **Golpe recibido** | `0` (sin resta) | — | **Rompe el combo** (`bajas_en_combo = 0`, multiplicador `×1.0`). Se elimina la penalización previa de `−50` para evitar puntajes negativos y centrar el castigo en perder el multiplicador |
@@ -525,6 +618,8 @@ Principio: medir antes de optimizar (Profiler y Monitors de Godot, siempre sobre
 
 ### 17.7 Reglas de código de rendimiento
 
+**Regla de calidad (siempre):** todo error o aviso que aparezca en la consola de Godot, en el arranque headless o en `gdlint`/`gdformat` se soluciona; y antes de cada commit y push se comprueba en local que el CI pasará (`godot-ci.yml`: lint, formato, importación y carga del proyecto), y tras el push que los checks del PR estén en verde. El detalle operativo está en `AGENTS.md`.
+
 Reglas que se aplican desde el inicio (la lista operativa vive en `AGENTS.md`, «Rendimiento: reglas desde el inicio»):
 - Recursos (mallas, materiales, formas, consultas de física) se crean una vez y se reutilizan; no se crean por disparo, golpe o frame.
 - Referencias a nodos (jugador, manager, cámara) se resuelven una vez y se guardan; no se buscan por grupo en cada frame ni en cada ataque.
@@ -532,12 +627,12 @@ Reglas que se aplican desde el inicio (la lista operativa vive en `AGENTS.md`, �
 - Al guardar un arma se cancelan sus animaciones, tweens y golpes pendientes.
 - Los datos de los Resources y los nodos opcionales se validan antes de usarse (divisores en 0, `null`).
 - Las ayudas de depuración no corren en el juego exportado.
-- Hallazgo conocido: el renderer Forward+ es el más pesado para este estilo; evaluar Mobile o Compatibility si el QA de rendimiento (#94) lo pide. **[PENDIENTE]**
+- Renderer activo: **Compatibility (`gl_compatibility`)** en `project.godot` (ligero para el estilo PSX y compatible con GPUs modestas; pendiente validar QA final #94).
 
 ### 17.8 Compatibilidad y costo del shader PSX
 
-- **Multiplataforma:** el shader (`assets/shaders/psx.gdshader`) es shader estándar de Godot 4 (`.gdshader`), sin código específico de plataforma. Godot lo compila para Vulkan (Linux), Direct3D 12 (Windows, ver `project.godot`) y Compatibility. No usa extensiones ni texturas especiales.
-- **Estado de la verificación:** probado solo en Linux (AMD RX 7600, Vulkan, Forward+). **[PENDIENTE]** probarlo en Windows y en la PC más modesta (iGPU) antes de cerrar #37.
+- **Multiplataforma:** el shader (`assets/shaders/psx.gdshader`) es shader estándar de Godot 4 (`.gdshader`), sin código específico de plataforma. Godot lo compila para Compatibility (OpenGL/GLES3), Vulkan (Linux) y Direct3D 12 (Windows, ver `project.godot`). No usa extensiones ni texturas especiales.
+- **Estado de la verificación:** probado en Linux (AMD RX 7600, OpenGL Compatibility). **[PENDIENTE]** probarlo en Windows y en la PC más modesta (iGPU) antes de cerrar #37.
 - **Costo:** el vertex snapping es una multiplicación de matriz, una división y un `floor` por vértice; con modelos de 300–1,200 triángulos es despreciable. El fragment shader (`lambert`, sin especular) es más barato que el material estándar. El costo real en una iGPU está en los píxeles (resolución, sombras, glow, luces), no en el shader.
 - **Cómo medirlo:** ejecutar `scenes/Test/psx_test.tscn` (F6) y anotar FPS y tiempo de frame (Debugger → Monitors) con y sin el shader en cada PC. Meta: 60 FPS (16.6 ms por frame).
 
@@ -565,11 +660,8 @@ Reglas que se aplican desde el inicio (la lista operativa vive en `AGENTS.md`, �
 3. ~~Estamina, espera de regeneración~~ (resuelto, §5).
 4. ~~Cadencias de pistola, escopeta y subfusil~~ (resuelto, §6.2; valores provisionales).
 5. Stats de jefes y Lucifer.
-6. Tabla de mejoras (precios y valores) — §8.1.
-7. ~~Multiplicador de combo, puntos de jefe/ronda/Fe, golpe recibido, rangos~~ (resuelto, §16; parámetros configurables en `armagedon/data/` para `#101–#106` y `#95`).
-8. Drops: cantidad y probabilidad.
 6. ~~Tabla de mejoras (precios y valores) — §8.1~~ (resuelto, §8.1; valores base sincronizados con `armagedon/data/`, sujetos a ajuste en QA).
-7. Multiplicador de combo, puntos de jefe/ronda/Fe, golpe recibido, rangos.
+7. ~~Multiplicador de combo, puntos de jefe/ronda/Fe, golpe recibido, rangos~~ (resuelto, §16; parámetros configurables en `armagedon/data/` para `#101–#106` y `#95`).
 8. ~~Drops: cantidad y probabilidad~~ (resuelto, §11; valores base configurables en `armagedon/data/`, sujetos a ajuste en `#64` y `#95`).
 9. Arena, boceto y storyboard.
 10. Menús (pausa, opciones, pantalla de escape).

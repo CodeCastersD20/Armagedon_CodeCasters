@@ -12,12 +12,15 @@ on:
       - "armagedon/**"
       - ".github/workflows/godot-ci.yml"
 
+permissions:
+  contents: read
+
 concurrency:
   group: godot-ci-${{ github.ref }}
   cancel-in-progress: true
 
 env:
-  GODOT_VERSION: "4.7.0"   # Debe coincidir con config/features de armagedon/project.godot
+  GODOT_VERSION: "4.7.2"   # Debe coincidir con config/features de armagedon/project.godot y godot-release.yml
   PROJECT_PATH: armagedon
 
 jobs:
@@ -25,11 +28,11 @@ jobs:
     name: Lint y formato (gdtoolkit)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
-      - run: pip install "gdtoolkit==4.*"
+      - run: pip install "gdtoolkit==4.3.3" "setuptools<81"
       - name: gdlint
         run: |
           if find "$PROJECT_PATH" -name '*.gd' | grep -q .; then gdlint "$PROJECT_PATH"; else echo "Sin scripts .gd todavía"; fi
@@ -38,39 +41,55 @@ jobs:
           if find "$PROJECT_PATH" -name '*.gd' | grep -q .; then gdformat --check "$PROJECT_PATH"; else echo "Sin scripts .gd todavía"; fi
 
   validate:
-    name: Importar y validar proyecto
+    name: Importar, validar y auditar higiene
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: chickensoft-games/setup-godot@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: chickensoft-games/setup-godot@ac93246ea68518a384c1c280a496e5989341f2f6 # v2
         with:
           version: ${{ env.GODOT_VERSION }}
           use-dotnet: false
           include-templates: false
+      - name: Chequeo de seguridad e higiene
+        run: |
+          if grep -rnE "str_to_var|OS\.execute|OS\.create_process|Expression\.new|JavaScriptBridge" "$PROJECT_PATH/scripts"; then
+            echo "::error::Se detectó una API insegura en scripts/"; exit 1
+          fi
+          if grep -rnE '(^|[^[:alnum:]_])print\(' "$PROJECT_PATH/scripts" --exclude-dir=Debug; then
+            echo "::error::Se detectó print() fuera de scripts/Debug/"; exit 1
+          fi
+          if ! grep -q "logs/\*" "$PROJECT_PATH/export_presets.cfg" || ! grep -q "scenes/Test/\*" "$PROJECT_PATH/export_presets.cfg"; then
+            echo "::error::export_presets.cfg debe excluir logs/* y scenes/Test/*"; exit 1
+          fi
       - name: Importar recursos
         run: godot --headless --path "$PROJECT_PATH" --import --quit
-      - name: Cargar el proyecto sin errores
+      - name: Cargar el proyecto sin errores ni fugas
         run: |
-          godot --headless --path "$PROJECT_PATH" --quit 2>&1 | tee godot.log
-          if grep -E "SCRIPT ERROR|Parse Error|ERROR: Failed to load" godot.log; then
-            echo "::error::Errores de script o recursos en el proyecto"; exit 1
+          godot --headless --verbose --path "$PROJECT_PATH" --quit 2>&1 | tee godot.log
+          if grep -E "SCRIPT ERROR|Parse Error|ERROR: Failed to load|ObjectDB instances were leaked|resources still in use" godot.log; then
+            echo "::error::Errores de script, recursos o fugas de memoria en el proyecto"; exit 1
           fi
 
   test:
-    name: Pruebas (GUT, si existen)
+    name: Pruebas automatizadas
     runs-on: ubuntu-latest
     needs: validate
     steps:
-      - uses: actions/checkout@v4
-      - uses: chickensoft-games/setup-godot@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: chickensoft-games/setup-godot@ac93246ea68518a384c1c280a496e5989341f2f6 # v2
         with:
           version: ${{ env.GODOT_VERSION }}
           use-dotnet: false
-      - name: Ejecutar GUT
+      - name: Ejecutar pruebas de seguridad y persistencia
+        run: |
+          if [ -f "$PROJECT_PATH/test/test_security_persistence.gd" ]; then
+            godot --headless --path "$PROJECT_PATH" --import --quit
+            godot --headless --path "$PROJECT_PATH" -s res://test/test_security_persistence.gd
+          fi
+      - name: Ejecutar GUT (si está instalado)
         run: |
           if [ -d "$PROJECT_PATH/addons/gut" ] && [ -d "$PROJECT_PATH/test" ]; then
-            godot --headless --path "$PROJECT_PATH" --import --quit
             godot --headless --path "$PROJECT_PATH" -s addons/gut/gut_cmdln.gd -gdir=res://test -gexit
           else
-            echo "GUT o carpeta test/ no existen todavía; se omite."
+            echo "GUT no instalado; se omite."
           fi

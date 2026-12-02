@@ -30,14 +30,16 @@ const COLOR: Color = Color(0.45, 0.27, 0.12)
 @export var grip_offset: Vector3 = Vector3(0.02, 0.06, 0.0)
 ## Pon true si el frente del escudo queda hacia ti en vez de hacia afuera.
 @export var grip_flip_front: bool = false
-## Escala del modelo en la mano. Shield.glb mide 1.55 m de alto; con 0.35 queda de ~0.55 m.
+## Escala del modelo en la mano. AngelShield.glb mide ~1.55 m de alto; con 0.35 queda de ~0.55 m.
 @export_range(0.05, 1.0, 0.01) var model_scale: float = 0.35
-## Centro del modelo Shield.glb (dónde queda el asa).
+## Centro del modelo AngelShield.glb (dónde queda el asa).
 @export var model_grip_center: Vector3 = Vector3(-0.031, 0.378, 0.0)
 
 var _player: Player
 var _bob_time: float = 0.0
 var _impact_recoil: float = 0.0
+var _hide_tween: Tween
+var _vis_id: int = 0
 
 @onready var _model: Node3D = get_node_or_null("Shield2")
 
@@ -54,7 +56,7 @@ func _ready() -> void:
 	var manager := get_tree().get_first_node_in_group("weapon_manager") as WeaponManager
 	if manager != null:
 		manager.weapon_changed.connect(_on_weapon_changed)
-		_on_weapon_changed(manager.get_current_weapon())
+		_apply_weapon_visibility(manager.get_current_weapon(), false)
 	else:
 		visible = false
 
@@ -101,7 +103,35 @@ func _build_mesh() -> void:
 
 
 func _on_weapon_changed(weapon: Weapon) -> void:
-	visible = weapon != null and weapon.is_melee()
+	_apply_weapon_visibility(weapon, true)
+
+
+func _apply_weapon_visibility(weapon: Weapon, animate: bool) -> void:
+	var show_shield: bool = weapon != null and weapon.is_melee()
+	_vis_id += 1
+	var req_id: int = _vis_id
+	if _hide_tween != null and _hide_tween.is_valid():
+		_hide_tween.kill()
+	if show_shield:
+		if animate and not visible:
+			position = rest_position + Vector3(-0.08, -0.35, 0.08)
+			rotation_degrees = rest_rotation_degrees + Vector3(-24.0, -10.0, 12.0)
+		visible = true
+		return
+	if not animate or not visible:
+		visible = false
+		return
+	var drop_pos: Vector3 = rest_position + Vector3(-0.08, -0.35, 0.08)
+	var drop_rot: Vector3 = rest_rotation_degrees + Vector3(-24.0, -10.0, 12.0)
+	_hide_tween = create_tween()
+	_hide_tween.set_parallel(true)
+	_hide_tween.tween_property(self, "position", drop_pos, 0.08).set_ease(Tween.EASE_IN)
+	_hide_tween.tween_property(self, "rotation_degrees", drop_rot, 0.08).set_ease(Tween.EASE_IN)
+	_hide_tween.chain().tween_callback(
+		func() -> void:
+			if req_id == _vis_id:
+				visible = false
+	)
 
 
 ## Retroceso visual rápido del escudo al absorber un golpe frontal.

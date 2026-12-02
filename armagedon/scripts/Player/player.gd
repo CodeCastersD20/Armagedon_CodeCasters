@@ -15,6 +15,8 @@ signal attack_blocked(damage_blocked: float)
 signal player_escaped
 ## Emite al impactar contra el suelo tras un ground slam (Ctrl en el aire).
 signal slam_landed(impact_pos: Vector3)
+## Emite al realizar un doble salto en el aire (para partículas/plumas).
+signal double_jumped(origin: Vector3)
 
 @export var stats: PlayerStats
 
@@ -45,17 +47,20 @@ var _coyote_timer: float = 0.0
 var _god_mode: bool = false
 var _invuln_timer: float = 0.0
 var _knockback_velocity: Vector3 = Vector3.ZERO
-var _base_fov: float = 90.0
-var _dynamic_fov_offset: float = 0.0
-var _heartbeat_fov_offset: float = 0.0
-var _hit_punch: float = 0.0
-var _slam_shake_strength: float = 0.0
-var _slam_shake_time_left: float = 0.0
+## Transiciones de círculo: sin moverse (sí mirar y disparar) y sin reaparecer al caer.
+var _movement_locked: bool = false
+## Elevador: se puede caminar, pero no saltar ni esquivar (no salir de la plataforma).
+var _jump_locked: bool = false
+var _fall_respawn_suspended: bool = false
+var _stun_time_left: float = 0.0
 var _weapon_manager: WeaponManager
+var _camera_feel: PlayerCameraFeel = PlayerCameraFeel.new()
 
 @onready var _head: Node3D = $Head
 @onready var _camera: Camera3D = $Head/Camera3D
 @onready var _collision: CollisionShape3D = $Colison
+@onready var _slide_lines: ColorRect = get_node_or_null("SlideOverlay/SpeedLines")
+@onready var _stun_rect: ColorRect = get_node_or_null("StunOverlay/StunRect")
 
 
 func _ready() -> void:
@@ -69,8 +74,7 @@ func _ready() -> void:
 	assert(_collision.shape is CapsuleShape3D, "El jugador necesita una CapsuleShape3D")
 	_stand_height = (_collision.shape as CapsuleShape3D).height
 	_head_stand_y = _head.position.y
-	if _camera != null:
-		_base_fov = _camera.fov
+	_camera_feel.setup(_head, _camera, stats, _stun_rect, _slide_lines)
 	_charges = stats.stamina
 	stamina_changed.emit(_charges, stats.stamina)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -82,10 +86,13 @@ func _ready() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		if _stun_time_left > 0.0:
+			return
 		rotate_y(-event.relative.x * stats.mouse_sensitivity)
-		_head.rotate_x(-event.relative.y * stats.mouse_sensitivity)
 		var limit: float = deg_to_rad(stats.max_pitch_degrees)
-		_head.rotation.x = clampf(_head.rotation.x, -limit, limit)
+		_head.rotation.x = clampf(
+			_head.rotation.x - event.relative.y * stats.mouse_sensitivity, -limit, limit
+		)
 	elif event.is_action_pressed("ui_cancel"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event is InputEventMouseButton and event.pressed:
@@ -94,10 +101,13 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	_invuln_timer = maxf(_invuln_timer - delta, 0.0)
+	_stun_time_left = maxf(_stun_time_left - delta, 0.0)
 	_recharge_dash(delta)
 	_respawn_if_fallen()
 
 	var on_floor: bool = is_on_floor()
+	# El bloqueo de movimiento (transiciones) se trata como un aturdimiento sin efecto visual.
+	var stunned: bool = _stun_time_left > 0.0 or _movement_locked
 	_slide_cooldown_left = maxf(_slide_cooldown_left - delta, 0.0)
 	_slam_cooldown_left = maxf(_slam_cooldown_left - delta, 0.0)
 	if on_floor:
@@ -111,7 +121,7 @@ func _physics_process(delta: float) -> void:
 		if _dash_time_left <= 0.0 and not _slamming:
 			velocity.y -= _gravity * delta
 
-	if Input.is_action_just_pressed("jump"):
+	if not stunned and not _jump_locked and Input.is_action_just_pressed("jump"):
 		if on_floor or _coyote_timer > 0.0:
 			if _slide_time_left > 0.0:
 				velocity.y = stats.jump_velocity * stats.slide_jump_vertical_multiplier
@@ -129,37 +139,46 @@ func _physics_process(delta: float) -> void:
 			_air_jumps_left -= 1
 			velocity.y = stats.air_jump_velocity
 			_slide_time_left = 0.0
+			double_jumped.emit(global_position)
 			if _crouching or Input.is_action_pressed("crouch"):
 				_crouch_release_required = true
 				_crouching = false
 				_stand_up_immediately()
 
-	var input_dir: Vector2 = Input.get_vector(
-		"move_left", "move_right", "move_forward", "move_back"
+	var input_dir: Vector2 = (
+		Vector2.ZERO
+		if stunned
+		else Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	)
 	var direction: Vector3 = (transform.basis * Vector3(input_dir.x, 0.0, input_dir.y)).normalized()
 
 	if not Input.is_action_pressed("crouch"):
 		_crouch_release_required = false
 
-	if Input.is_action_just_pressed("crouch"):
+	if not stunned and Input.is_action_just_pressed("crouch"):
 		if on_floor:
 			_try_slide(direction, input_dir, on_floor)
 		elif not _slamming:
 			_start_ground_slam()
-	elif not Input.is_action_pressed("crouch") or not on_floor:
+	elif stunned or not Input.is_action_pressed("crouch") or not on_floor:
 		_slide_time_left = 0.0
 
 	_update_crouch(delta)
 	_update_running(input_dir)
-	_update_shield_block()
+	if not stunned:
+		_update_shield_block()
+	else:
+		_is_blocking = false
 
-	if Input.is_action_just_pressed("dash"):
+	if not stunned and not _jump_locked and Input.is_action_just_pressed("dash"):
 		_slide_time_left = 0.0
 		_slamming = false
 		_try_dash(direction)
 
-	if _slamming:
+	if stunned:
+		velocity.x = 0.0
+		velocity.z = 0.0
+	elif _slamming:
 		velocity.x = 0.0
 		velocity.z = 0.0
 		velocity.y = -stats.slam_speed
@@ -263,10 +282,10 @@ func _apply_slam_impact() -> void:
 				enemy_3d.call("take_damage", stats.slam_damage, false)
 
 
-func _try_slide(direction: Vector3, input_dir: Vector2, on_floor: bool) -> void:
+func _try_slide(direction: Vector3, _input_dir: Vector2, on_floor: bool) -> void:
 	if not on_floor or _slide_cooldown_left > 0.0 or _dash_time_left > 0.0:
 		return
-	if input_dir.y >= -0.1 or direction == Vector3.ZERO:
+	if direction == Vector3.ZERO:
 		return
 	var current_horiz: float = Vector2(velocity.x, velocity.z).length()
 	if current_horiz < stats.move_speed * 0.5:
@@ -324,69 +343,56 @@ func _apply_horizontal_movement(delta: float, direction: Vector3, on_floor: bool
 
 
 func _update_camera_feel(delta: float, input_dir: Vector2) -> void:
-	var target_tilt: float = (
-		-input_dir.x * deg_to_rad(stats.camera_tilt_degrees) if stats.camera_tilt_enabled else 0.0
-	)
-	_head.rotation.z = lerpf(_head.rotation.z, target_tilt, 10.0 * delta)
-	if _camera == null:
-		return
 	var horiz_speed: float = Vector2(velocity.x, velocity.z).length()
-	var target_fov_boost: float = 0.0
-	if _dash_time_left > 0.0:
-		target_fov_boost = stats.dash_fov_boost
-	elif horiz_speed > stats.move_speed * 1.15:
-		var t: float = clampf(
-			(horiz_speed - stats.move_speed) / maxf(stats.dash_residual_speed, 1.0), 0.0, 1.0
-		)
-		target_fov_boost = stats.speed_fov_boost * t
-	var fov_rate: float = 18.0 if target_fov_boost > _dynamic_fov_offset else 7.5
-	_dynamic_fov_offset = lerpf(_dynamic_fov_offset, target_fov_boost, fov_rate * delta)
-	if _hit_punch > 0.001:
-		_hit_punch = move_toward(_hit_punch, 0.0, delta * 12.0)
-	var envelope: float = 0.0
-	if _slam_shake_time_left > 0.0:
-		envelope = clampf(_slam_shake_time_left / maxf(stats.slam_shake_duration, 0.01), 0.0, 1.0)
-		_slam_shake_time_left = maxf(_slam_shake_time_left - delta, 0.0)
-		if _slam_shake_time_left <= 0.0:
-			_slam_shake_strength = 0.0
-	var shake: float = _slam_shake_strength * envelope
-	var rotation_shake: float = deg_to_rad(stats.slam_shake_rotation_degrees) * envelope
-	var impact: float = _hit_punch + shake
-	if impact > 0.001:
-		_camera.position = Vector3(
-			randf_range(-0.06, 0.06) * impact,
-			randf_range(-0.06, 0.06) * impact - 0.04 * shake,
-			0.045 * impact
-		)
-	elif _camera.position != Vector3.ZERO:
-		_camera.position = Vector3.ZERO
-	if rotation_shake > 0.0001:
-		_camera.rotation = Vector3(
-			randf_range(-rotation_shake, rotation_shake),
-			randf_range(-rotation_shake, rotation_shake),
-			randf_range(-rotation_shake, rotation_shake) * 0.5
-		)
-	elif _camera.rotation != Vector3.ZERO:
-		_camera.rotation = Vector3.ZERO
-	_camera.fov = _base_fov + _dynamic_fov_offset + _heartbeat_fov_offset + (_hit_punch * 4.5)
+	_camera_feel.update(
+		delta,
+		input_dir,
+		horiz_speed,
+		_slide_time_left > 0.0,
+		_dash_time_left > 0.0,
+		_stun_time_left > 0.0
+	)
 
 
 ## Golpe seco de cámara estilo ULTRAKILL al conectar un hit-stop.
 func add_camera_punch(strength: float = 1.0) -> void:
-	_hit_punch = clampf(maxf(_hit_punch, strength), 0.0, 1.5)
+	_camera_feel.add_punch(strength)
 
 
 ## Sacudida breve con decaimiento lineal al impactar el ground slam.
 func _start_slam_camera_shake() -> void:
-	_slam_shake_strength = maxf(_slam_shake_strength, stats.slam_shake_strength)
-	_slam_shake_time_left = maxf(_slam_shake_time_left, stats.slam_shake_duration)
+	_camera_feel.add_shake(stats.slam_shake_strength, stats.slam_shake_duration)
+
+
+## Sacudida de cámara externa (explosiones): `strength` como la del slam (1.0), `duration` en s.
+func add_camera_shake(strength: float, duration: float) -> void:
+	_camera_feel.add_shake(strength, duration)
+
+
+## Empuje horizontal externo que decae solo (explosiones).
+func apply_knockback(impulse: Vector3) -> void:
+	_knockback_velocity = Vector3(impulse.x, 0.0, impulse.z)
+
+
+## Aturde brevemente al jugador (ej. impacto de embestida del cargador).
+func apply_stun(duration: float) -> void:
+	if duration <= 0.0:
+		return
+	_stun_time_left = maxf(_stun_time_left, duration)
+	_slide_time_left = 0.0
+	_dash_time_left = 0.0
+	_slamming = false
+	_is_blocking = false
+	add_camera_shake(0.65, 0.25)
+
+
+func is_stunned() -> bool:
+	return _stun_time_left > 0.0
 
 
 ## Suma un desplazamiento temporal al FOV (p. ej. latido con poca vida en GameFlow).
 func set_heartbeat_fov_offset(offset: float) -> void:
-	_heartbeat_fov_offset = offset
-	if _camera != null:
-		_camera.fov = _base_fov + _dynamic_fov_offset + _heartbeat_fov_offset
+	_camera_feel.set_heartbeat_fov_offset(offset)
 
 
 func _recharge_dash(delta: float) -> void:
@@ -401,6 +407,8 @@ func get_health() -> float:
 
 
 func set_god_mode(enabled: bool) -> void:
+	if not OS.is_debug_build():
+		return
 	_god_mode = enabled
 
 
@@ -500,12 +508,32 @@ func is_blocking() -> bool:
 
 ## Si caes fuera del mapa, vuelves al punto de inicio sin perder vida.
 func _respawn_if_fallen() -> void:
-	if global_position.y >= stats.fall_limit_y:
+	if _fall_respawn_suspended or global_position.y >= stats.fall_limit_y:
 		return
 	global_transform = _spawn_transform
 	velocity = Vector3.ZERO
 	_dash_time_left = 0.0
 	_head.rotation.x = 0.0
+
+
+## Transiciones de círculo: bloquea moverse, saltar y esquivar, pero deja mirar y disparar.
+func set_movement_locked(locked: bool) -> void:
+	_movement_locked = locked
+	if locked:
+		velocity.x = 0.0
+		velocity.z = 0.0
+		_dash_time_left = 0.0
+		_slide_time_left = 0.0
+
+
+## Elevador: caminar sí, saltar y esquivar no.
+func set_jump_locked(locked: bool) -> void:
+	_jump_locked = locked
+
+
+## Transiciones de círculo: no reaparecer en el spawn al bajar de `fall_limit_y`.
+func set_fall_respawn_suspended(suspended: bool) -> void:
+	_fall_respawn_suspended = suspended
 
 
 ## Activa o desactiva el control del jugador durante menús y cinemáticas.
@@ -523,17 +551,10 @@ func set_cinematic_mode(enabled: bool) -> void:
 		_crouch_release_required = false
 		_slamming = false
 		_slam_cooldown_left = 0.0
-		_slam_shake_strength = 0.0
-		_slam_shake_time_left = 0.0
 		_coyote_timer = 0.0
 		_is_blocking = false
 		_head.rotation.z = 0.0
-		_dynamic_fov_offset = 0.0
-		_heartbeat_fov_offset = 0.0
-		if _camera != null:
-			_camera.fov = _base_fov
-			_camera.position = Vector3.ZERO
-			_camera.rotation = Vector3.ZERO
+		_camera_feel.reset()
 	else:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -550,22 +571,23 @@ func reset_for_new_run() -> void:
 	_crouch_release_required = false
 	_slamming = false
 	_slam_cooldown_left = 0.0
-	_slam_shake_strength = 0.0
-	_slam_shake_time_left = 0.0
 	_coyote_timer = 0.0
 	_is_blocking = false
 	_invuln_timer = 0.0
 	_knockback_velocity = Vector3.ZERO
-	_dynamic_fov_offset = 0.0
-	_heartbeat_fov_offset = 0.0
+	_stun_time_left = 0.0
+	_crouching = false
+	_running = false
+	_air_jumps_left = stats.max_air_jumps
+	_movement_locked = false
+	_jump_locked = false
+	_fall_respawn_suspended = false
+	_stand_up_immediately()
 	velocity = Vector3.ZERO
 	global_transform = _spawn_transform
 	_head.position.y = _head_stand_y
 	_head.rotation = Vector3.ZERO
-	if _camera != null:
-		_camera.fov = _base_fov
-		_camera.position = Vector3.ZERO
-		_camera.rotation = Vector3.ZERO
+	_camera_feel.reset()
 	health_changed.emit(_health, stats.max_health)
 	faith_changed.emit(_faith, stats.max_faith)
 	stamina_changed.emit(_charges, stats.stamina)

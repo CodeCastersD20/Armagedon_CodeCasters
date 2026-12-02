@@ -5,10 +5,13 @@
 [ext_resource type="Script" path="res://scripts/Enemies/Behaviors/behavior_data.gd" id="b_script"]
 [ext_resource type="Resource" path="res://data/enemies/behaviors/esqueleto_chase.tres" id="b_esqueleto_chase"]
 [ext_resource type="Resource" path="res://data/enemies/behaviors/esqueleto_flank.tres" id="b_esqueleto_flank"]
+[ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/enemies/SFX_Skeleton_Rattle.wav" id="3_sfx"]
 
 [resource]
 script = ExtResource("1_edata")
 display_name = "Esqueleto Condenado"
+enemy_type = &"squeletor"
 death_explosion_type = 1
 drops = ExtResource("2_drops")
 behaviors = Array[ExtResource("b_script")]([ExtResource("b_esqueleto_chase"), ExtResource("b_esqueleto_flank")])
+sfx_proximity = ExtResource("3_sfx")

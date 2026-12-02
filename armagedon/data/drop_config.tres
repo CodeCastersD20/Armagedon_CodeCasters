@@ -1,6 +1,8 @@
 [gd_resource type="Resource" script_class="DropConfig" format=3]
 
 [ext_resource type="Script" path="res://scripts/Enemies/drop_config.gd" id="1_cfg"]
+[ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/ui/SFX_Shard_Pickup.wav" id="2_shard"]
+[ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/ui/SFX_Divine_Restore.wav" id="3_heal"]
 
 [resource]
 script = ExtResource("1_cfg")
@@ -12,3 +14,5 @@ blink_seconds = 5.0
 faith_per_sphere = 15.0
 health_per_sphere = 15.0
 max_pickups_per_type = 48
+shard_pickup_sfx = ExtResource("2_shard")
+divine_restore_sfx = ExtResource("3_heal")

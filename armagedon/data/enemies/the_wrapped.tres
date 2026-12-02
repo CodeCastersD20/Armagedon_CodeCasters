@@ -5,10 +5,12 @@
 [ext_resource type="Script" path="res://scripts/Enemies/Behaviors/behavior_data.gd" id="b_script"]
 [ext_resource type="Resource" path="res://data/enemies/behaviors/wrapped_chase.tres" id="b_wrapped_chase"]
 [ext_resource type="Resource" path="res://data/enemies/behaviors/wrapped_ambush.tres" id="b_wrapped_ambush"]
+[ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/enemies/SFX_Wrapped_Scream.wav" id="3_sfx"]
 
 [resource]
 script = ExtResource("1_edata")
 display_name = "The Wrapped"
+enemy_type = &"the_wrapped"
 max_health = 325.0
 contact_damage = 30.0
 move_speed = 2.8
@@ -17,3 +19,4 @@ contact_hit_delay_seconds = 0.45
 damage_number_height = 2.4
 drops = ExtResource("2_drops")
 behaviors = Array[ExtResource("b_script")]([ExtResource("b_wrapped_chase"), ExtResource("b_wrapped_ambush")])
+sfx_proximity = ExtResource("3_sfx")

@@ -22,6 +22,7 @@ DisplayConfig="*res://scripts/Settings/display_config.gd"
 LocalizationManager="*res://scripts/Settings/localization_manager.gd"
 SaveManager="*res://scripts/Settings/save_manager.gd"
 DebugControls="*res://scripts/Debug/debug_controls.gd"
+EnemyEvents="*res://scripts/Enemies/enemy_events.gd"
 
 [display]
 

@@ -14,6 +14,9 @@
 [ext_resource type="Resource" path="res://data/drop_config.tres" id="10_dropcfg"]
 [ext_resource type="Script" path="res://scripts/Shop/shard_wallet.gd" id="11_wallet"]
 [ext_resource type="Script" path="res://scripts/Rounds/circle_transition_director.gd" id="12_transition"]
+[ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/ui/SFX_Fall_Impact.wav" id="12_fall"]
+[ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/ui/SFX_Grace_Shatter.wav" id="13_grace"]
+[ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/ui/SFX_Bell_Truce.wav" id="14_bell"]
 
 [node name="Main" type="Node3D" unique_id=499188323]
 
@@ -28,6 +31,8 @@
 [node name="GameFlow" type="Node" parent="." unique_id=29286581]
 script = ExtResource("5_tefeu")
 metadata/_custom_type_script = "uid://c1s7x1rhggewt"
+sfx_fall_impact = ExtResource("12_fall")
+sfx_grace_shatter = ExtResource("13_grace")
 
 [node name="BossSpawner" type="Node" parent="." unique_id=962088603]
 script = ExtResource("7_bosspawner")
@@ -35,6 +40,7 @@ script = ExtResource("7_bosspawner")
 [node name="RoundManager" type="Node" parent="." unique_id=1843836750]
 script = ExtResource("6_roundmgr")
 config = ExtResource("8_roundcfg")
+sfx_bell_truce = ExtResource("14_bell")
 
 [node name="HordeSpawner" type="Node" parent="." unique_id=561283717]
 script = ExtResource("9_horde")

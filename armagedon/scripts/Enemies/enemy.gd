@@ -9,6 +9,7 @@ const MIN_SPAWN_SEPARATION: float = 0.85
 const NAV_UPDATE_INTERVAL: float = 0.15
 const FALL_LIMIT_Y: float = -20.0
 const CENTER_HOLE_RADIUS: float = 5.4
+const SFX_REROLL_SECONDS: float = 0.5
 const HIT_STOP_SCALE: float = 0.0
 const HIT_STOP_CRIT_SECONDS: float = 0.045
 const HIT_STOP_KILL_SECONDS: float = 0.06
@@ -190,8 +191,6 @@ func step_physics(delta: float, player_node: Node3D, allow_nav: bool = true) -> 
 			)
 			if _crowd_separation != Vector3.ZERO and move_dir != Vector3.ZERO:
 				move_dir = (move_dir + _crowd_separation).normalized()
-			if _avoid_center_hole:
-				move_dir = _steer_around_center_hole(move_dir)
 			var speed: float = _move_speed
 			if _behavior != null:
 				speed *= _behavior.get_speed_multiplier()
@@ -580,28 +579,6 @@ func _get_navigation_direction(
 	return fallback_dir
 
 
-func _steer_around_center_hole(move_dir: Vector3) -> Vector3:
-	if move_dir.length_squared() < 0.0001:
-		return move_dir
-	var flat_pos := Vector2(global_position.x, global_position.z)
-	var dist_center: float = flat_pos.length()
-	var radial_out := flat_pos.normalized() if dist_center > 0.001 else Vector2.RIGHT
-	if dist_center < CENTER_HOLE_RADIUS - 0.15:
-		return Vector3(radial_out.x, 0.0, radial_out.y)
-	var flat_dir := Vector2(move_dir.x, move_dir.z).normalized()
-	var next_pos: Vector2 = flat_pos + flat_dir * 1.4
-	if dist_center > CENTER_HOLE_RADIUS + 1.5 and next_pos.length() >= CENTER_HOLE_RADIUS:
-		return move_dir
-	if flat_dir.dot(radial_out) >= 0.0 and dist_center >= CENTER_HOLE_RADIUS:
-		return move_dir
-	var tangent_a := Vector2(-radial_out.y, radial_out.x)
-	var tangent_b := -tangent_a
-	var chosen: Vector2 = (
-		tangent_a if tangent_a.dot(flat_dir) >= tangent_b.dot(flat_dir) else tangent_b
-	)
-	return Vector3(chosen.x, 0.0, chosen.y)
-
-
 func _can_apply_contact_damage() -> bool:
 	return true
 
@@ -618,23 +595,21 @@ func _try_contact_damage(distance: float) -> void:
 		_contact_timer = data.contact_cooldown * maxf(contact_cooldown_scale, 0.01)
 		if _behavior != null:
 			_behavior.on_contact_attack()
-		_play_sfx()
 
 
-## Reproduce el SFX del enemigo si está dentro del rango de proximidad (GDD §14).
+## Reproduce el SFX del enemigo al azar mientras está cerca del jugador (GDD §14).
+## No suena al golpear: cada chequeo tira `sfx_proximity_chance` y, si suena, el siguiente
+## llega tras un tiempo aleatorio entre 1x y 2x `sfx_proximity_cooldown`.
 func _try_proximity_sfx(distance: float) -> void:
-	if data == null or data.sfx_proximity == null:
+	if data == null or data.sfx_proximity == null or _sfx_timer > 0.0:
 		return
 	if distance > data.sfx_proximity_range:
 		return
-	_play_sfx()
-
-
-func _play_sfx() -> void:
-	if data == null or data.sfx_proximity == null or _sfx_timer > 0.0:
+	if randf() > data.sfx_proximity_chance:
+		_sfx_timer = SFX_REROLL_SECONDS
 		return
-	_sfx_timer = data.sfx_proximity_cooldown
-	AudioManager.play_sfx(data.sfx_proximity)
+	_sfx_timer = randf_range(data.sfx_proximity_cooldown, data.sfx_proximity_cooldown * 2.0)
+	AudioManager.play_sfx(data.sfx_proximity, data.sfx_proximity_volume_db)
 
 
 func _look_toward_direction(direction: Vector3) -> void:

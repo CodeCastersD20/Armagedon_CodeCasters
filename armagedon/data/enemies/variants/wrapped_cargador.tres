@@ -6,6 +6,7 @@
 [ext_resource type="Resource" path="res://data/enemies/drops/the_wrapped.tres" id="4_drops"]
 [ext_resource type="Script" path="res://scripts/Enemies/Behaviors/behavior_data.gd" id="b_script"]
 [ext_resource type="Resource" path="res://data/enemies/behaviors/kite_cargador.tres" id="b_kite_cargador"]
+[ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/enemies/SFX_Wrapped_Scream.wav" id="sfx_prox"]
 
 [sub_resource type="Resource" id="Resource_ability"]
 script = ExtResource("2_abdata")
@@ -36,3 +37,5 @@ ability_script = ExtResource("3_ability")
 ability = SubResource("Resource_ability")
 drops = ExtResource("4_drops")
 behaviors = Array[ExtResource("b_script")]([ExtResource("b_kite_cargador")])
+sfx_proximity = ExtResource("sfx_prox")
+sfx_proximity_volume_db = -24.0

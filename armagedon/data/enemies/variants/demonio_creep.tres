@@ -6,6 +6,7 @@
 [ext_resource type="Resource" path="res://data/enemies/drops/demonio.tres" id="4_drops"]
 [ext_resource type="Script" path="res://scripts/Enemies/Behaviors/behavior_data.gd" id="b_script"]
 [ext_resource type="Resource" path="res://data/enemies/behaviors/kite_creep.tres" id="b_kite_creep"]
+[ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/enemies/SFX_Demon_Roar.wav" id="sfx_prox"]
 
 [sub_resource type="Resource" id="Resource_ability"]
 script = ExtResource("2_abdata")
@@ -35,3 +36,4 @@ ability_script = ExtResource("3_ability")
 ability = SubResource("Resource_ability")
 drops = ExtResource("4_drops")
 behaviors = Array[ExtResource("b_script")]([ExtResource("b_kite_creep")])
+sfx_proximity = ExtResource("sfx_prox")

@@ -3,8 +3,10 @@ extends RefCounted
 ## Logger de depuración a archivo (solo builds de desarrollo, gitignorado en `armagedon/logs/`).
 ## Permite inspeccionar coordenadas de spawn y posiciones en tiempo real sin usar `print()`.
 
-const LOG_DIR: String = "res://logs"
-const LOG_FILE: String = "res://logs/debug.log"
+const EDITOR_LOG_DIR: String = "res://logs"
+const EDITOR_LOG_FILE: String = "res://logs/debug.log"
+const EXPORT_LOG_DIR: String = "user://logs"
+const EXPORT_LOG_FILE: String = "user://logs/debug.log"
 
 static var _initialized: bool = false
 static var _abs_path: String = ""
@@ -50,9 +52,12 @@ class _EngineLogBridge:
 static func start_session() -> void:
 	if not OS.is_debug_build():
 		return
-	var dir_abs: String = ProjectSettings.globalize_path(LOG_DIR)
+	var use_editor_path: bool = OS.has_feature("editor")
+	var dir_path: String = EDITOR_LOG_DIR if use_editor_path else EXPORT_LOG_DIR
+	var file_path: String = EDITOR_LOG_FILE if use_editor_path else EXPORT_LOG_FILE
+	var dir_abs: String = ProjectSettings.globalize_path(dir_path)
 	DirAccess.make_dir_recursive_absolute(dir_abs)
-	_abs_path = ProjectSettings.globalize_path(LOG_FILE)
+	_abs_path = ProjectSettings.globalize_path(file_path)
 	var file: FileAccess = FileAccess.open(_abs_path, FileAccess.WRITE)
 	if file == null:
 		return

@@ -18,6 +18,9 @@ msgstr "Partida %d - Vacía"
 msgid "menu.slot_filled"
 msgstr "Partida %d - Score: %d | Ronda: %d"
 
+msgid "menu.slot_corrupted"
+msgstr "Partida %d - Archivo dañado (borrar para reiniciar)"
+
 msgid "menu.delete"
 msgstr "Borrar"
 

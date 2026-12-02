@@ -56,7 +56,22 @@ func _ready() -> void:
 	_voice = _new_player(BUS_VOICE)
 	for _i in SFX_POOL_SIZE:
 		_sfx_pool.append(_new_player(BUS_SFX))
-	_bus_linear = {BUS_MUSIC: 1.0, BUS_SFX: 1.0, BUS_VOICE: 1.0}
+	_bus_linear = {"Master": 1.0, BUS_MUSIC: 1.0, BUS_SFX: 1.0, BUS_VOICE: 1.0}
+
+
+func _exit_tree() -> void:
+	_kill_music_fade()
+	_kill_duck()
+	if _music != null:
+		_music.stop()
+		_music.stream = null
+	if _voice != null:
+		_voice.stop()
+		_voice.stream = null
+	for player: AudioStreamPlayer in _sfx_pool:
+		if player != null:
+			player.stop()
+			player.stream = null
 
 
 ## Pone una pista de música (bus Music).
@@ -67,14 +82,14 @@ func play_music(stream: AudioStream) -> void:
 	_kill_music_fade()
 	_set_music_fade_factor(1.0)
 	_music.stream = stream
-	_music.play()
-	var bus_idx: int = AudioServer.get_bus_index(BUS_MUSIC)
-	var bus_db: float = AudioServer.get_bus_volume_db(bus_idx) if bus_idx != -1 else -999.0
-	var master_db: float = AudioServer.get_bus_volume_db(0)
-	var master_mute: bool = AudioServer.is_bus_mute(0)
-	(
-		DebugLogger
-		. write(
+	if AudioServer.get_driver_name() != "Dummy":
+		_music.play()
+	if OS.is_debug_build():
+		var bus_idx: int = AudioServer.get_bus_index(BUS_MUSIC)
+		var bus_db: float = AudioServer.get_bus_volume_db(bus_idx) if bus_idx != -1 else -999.0
+		var master_db: float = AudioServer.get_bus_volume_db(0)
+		var master_mute: bool = AudioServer.is_bus_mute(0)
+		DebugLogger.write(
 			"AUDIO",
 			(
 				(
@@ -94,14 +109,14 @@ func play_music(stream: AudioStream) -> void:
 					AudioServer.output_device,
 					_music_mode,
 				]
-			)
+			),
 		)
-	)
 
 
 ## Detiene la pista que esté sonando.
 func stop_music() -> void:
-	DebugLogger.write("AUDIO", "stop_music()")
+	if OS.is_debug_build():
+		DebugLogger.write("AUDIO", "stop_music()")
 	_kill_music_fade()
 	_music.stop()
 	_set_music_fade_factor(1.0)
@@ -140,9 +155,10 @@ func play_boss_limbo_music() -> void:
 
 ## Baja poco a poco el volumen de la música actual hasta detenerla.
 func fade_out_music(duration: float = 1.8) -> void:
-	DebugLogger.write(
-		"AUDIO", "fade_out_music(duration=%.2f, playing=%s)" % [duration, str(_music.playing)]
-	)
+	if OS.is_debug_build():
+		DebugLogger.write(
+			"AUDIO", "fade_out_music(duration=%.2f, playing=%s)" % [duration, str(_music.playing)]
+		)
 	_kill_music_fade()
 	if not _music.playing:
 		_set_music_fade_factor(1.0)
@@ -164,7 +180,8 @@ func play_sfx(stream: AudioStream, volume_db: float = 0.0) -> void:
 	_sfx_cursor = (_sfx_cursor + 1) % _sfx_pool.size()
 	player.stream = stream
 	player.volume_db = volume_db
-	player.play()
+	if AudioServer.get_driver_name() != "Dummy":
+		player.play()
 
 
 ## Reproduce una línea en el bus Voice y atenúa la música mientras suena
@@ -174,7 +191,8 @@ func play_voice(stream: AudioStream) -> void:
 		push_error("AudioManager.play_voice: stream nulo")
 		return
 	_voice.stream = stream
-	_voice.play()
+	if AudioServer.get_driver_name() != "Dummy":
+		_voice.play()
 	duck_music()
 
 

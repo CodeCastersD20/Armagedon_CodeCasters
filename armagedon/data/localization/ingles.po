@@ -18,6 +18,9 @@ msgstr "Slot %d - Empty"
 msgid "menu.slot_filled"
 msgstr "Slot %d - Score: %d | Round: %d"
 
+msgid "menu.slot_corrupted"
+msgstr "Slot %d - Corrupted file (delete to reset)"
+
 msgid "menu.delete"
 msgstr "Delete"
 

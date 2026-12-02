@@ -77,14 +77,20 @@ func _refresh_slots() -> void:
 		var slot: int = i + 1
 		var summary: Dictionary = SaveManager.get_slot_summary(slot)
 		var exists: bool = bool(summary.get("exists", false))
-		if exists:
+		var corrupted: bool = bool(summary.get("corrupted", false))
+		if corrupted:
+			_slot_play_buttons[i].text = LocalizationManager.tf("menu.slot_corrupted", [slot])
+			_slot_play_buttons[i].disabled = true
+		elif exists:
 			var best_score: int = int(summary.get("best_score", 0))
 			var best_round: int = int(summary.get("best_round", 0))
 			_slot_play_buttons[i].text = LocalizationManager.tf(
 				"menu.slot_filled", [slot, best_score, best_round]
 			)
+			_slot_play_buttons[i].disabled = false
 		else:
 			_slot_play_buttons[i].text = LocalizationManager.tf("menu.slot_empty", [slot])
+			_slot_play_buttons[i].disabled = false
 		_slot_delete_buttons[i].disabled = not exists
 
 

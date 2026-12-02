@@ -8,19 +8,19 @@ const FULL_HEAL: float = 9999.0
 const DEBUG_SHARDS: int = 1000
 const SPAWN_DISTANCE: float = 6.0
 const SPAWN_SPACING: float = 1.6
-const SQUELETOR_SCENE: PackedScene = preload("res://scenes/Enemies/Squeletor.tscn")
-const HORDE_CONFIG: HordeConfig = preload("res://data/horde_config.tres")
-const BOSS_ENTRIES: Array[Dictionary] = [
-	{"label": "Jefe Esqueleto", "scene": preload("res://scenes/Enemies/JefeSqueletor.tscn")},
-	{"label": "Jefe Demonio", "scene": preload("res://scenes/Enemies/JefeDemonio.tscn")},
-	{"label": "Jefe Wrapped", "scene": preload("res://scenes/Enemies/JefeWrapped.tscn")},
+const SQUELETOR_SCENE_PATH: String = "res://scenes/Enemies/Squeletor.tscn"
+const HORDE_CONFIG_PATH: String = "res://data/horde_config.tres"
+const BOSS_ENTRY_DEFS: Array[Dictionary] = [
+	{"label": "Jefe Esqueleto", "path": "res://scenes/Enemies/JefeSqueletor.tscn"},
+	{"label": "Jefe Demonio", "path": "res://scenes/Enemies/JefeDemonio.tscn"},
+	{"label": "Jefe Wrapped", "path": "res://scenes/Enemies/JefeWrapped.tscn"},
 ]
 ## Armas para los dos huecos (cualquier tipo en cualquier hueco; solo una equipada).
-const SLOT_WEAPONS: Array[Dictionary] = [
-	{"label": "Espada+Escudo", "data": preload("res://data/weapons/sword.tres")},
-	{"label": "Pistola", "data": preload("res://data/weapons/pistol.tres")},
-	{"label": "Escopeta", "data": preload("res://data/weapons/shotgun.tres")},
-	{"label": "Rifle FX-05", "data": preload("res://data/weapons/rifle_fx05.tres")},
+const SLOT_WEAPON_DEFS: Array[Dictionary] = [
+	{"label": "Espada+Escudo", "path": "res://data/weapons/sword.tres"},
+	{"label": "Pistola", "path": "res://data/weapons/pistol.tres"},
+	{"label": "Escopeta", "path": "res://data/weapons/shotgun.tres"},
+	{"label": "Rifle FX-05", "path": "res://data/weapons/rifle_fx05.tres"},
 ]
 const PICKUP_VISUALS: Array[Dictionary] = [
 	{"label": "Drops Clásicos", "visual": DropConfig.PickupVisual.CLASSIC},
@@ -50,6 +50,11 @@ var _transition_status: Label
 ## Por hueco: un botón por cada arma de SLOT_WEAPONS.
 var _weapon_buttons: Array[Array] = []
 
+var _squeletor_scene: PackedScene
+var _horde_config: HordeConfig
+var _boss_entries: Array[Dictionary] = []
+var _slot_weapons: Array[Dictionary] = []
+
 var _is_open: bool = false
 var _previous_mouse_mode: Input.MouseMode = Input.MOUSE_MODE_CAPTURED
 var _previous_paused: bool = false
@@ -61,10 +66,26 @@ func _ready() -> void:
 	if not OS.is_debug_build():
 		queue_free()
 		return
+	_load_debug_resources()
 	DebugLogger.start_session()
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_ui()
 	_refresh_ui()
+
+
+func _load_debug_resources() -> void:
+	_squeletor_scene = load(SQUELETOR_SCENE_PATH) as PackedScene
+	_horde_config = load(HORDE_CONFIG_PATH) as HordeConfig
+	_boss_entries.clear()
+	for def: Dictionary in BOSS_ENTRY_DEFS:
+		var scene := load(String(def["path"])) as PackedScene
+		if scene != null:
+			_boss_entries.append({"label": def["label"], "scene": scene})
+	_slot_weapons.clear()
+	for def: Dictionary in SLOT_WEAPON_DEFS:
+		var data := load(String(def["path"])) as WeaponData
+		if data != null:
+			_slot_weapons.append({"label": def["label"], "data": data})
 
 
 func _process(delta: float) -> void:
@@ -257,7 +278,7 @@ func _build_summon_section(vbox: VBoxContainer) -> void:
 
 	_champion_toggle = CheckButton.new()
 	_champion_toggle.text = "Como Campeón"
-	_champion_toggle.disabled = HORDE_CONFIG.champion == null
+	_champion_toggle.disabled = _horde_config == null or _horde_config.champion == null
 	vbox.add_child(_champion_toggle)
 
 	var grid := GridContainer.new()
@@ -265,15 +286,16 @@ func _build_summon_section(vbox: VBoxContainer) -> void:
 	grid.add_theme_constant_override("h_separation", 3)
 	grid.add_theme_constant_override("v_separation", 3)
 	vbox.add_child(grid)
-	for entry in HORDE_CONFIG.entries:
-		if entry == null or entry.scene == null:
-			continue
-		var base_name: String = _scene_label(entry.scene)
-		_add_summon_button(grid, base_name, entry.scene, null)
-		for variant in entry.variants:
-			if variant != null and variant.data != null:
-				_add_summon_button(grid, variant.data.display_name, entry.scene, variant.data)
-	for boss in BOSS_ENTRIES:
+	if _horde_config != null:
+		for entry in _horde_config.entries:
+			if entry == null or entry.scene == null:
+				continue
+			var base_name: String = _scene_label(entry.scene)
+			_add_summon_button(grid, base_name, entry.scene, null)
+			for variant in entry.variants:
+				if variant != null and variant.data != null:
+					_add_summon_button(grid, variant.data.display_name, entry.scene, variant.data)
+	for boss in _boss_entries:
 		_add_summon_button(grid, boss["label"], boss["scene"], null)
 
 
@@ -336,7 +358,7 @@ func _refresh_ui() -> void:
 		var row: Array = _weapon_buttons[slot]
 		for i in range(row.size()):
 			(row[i] as Button).disabled = (
-				weapon_manager == null or SLOT_WEAPONS[i]["data"] == slot_data
+				weapon_manager == null or _slot_weapons[i]["data"] == slot_data
 			)
 
 	_refresh_transition_section()
@@ -416,14 +438,17 @@ func _on_replay_escape_pressed() -> void:
 
 
 func _on_spawn_enemies_pressed(count: int) -> void:
-	_spawn_enemies(SQUELETOR_SCENE, null, count)
+	if _squeletor_scene != null:
+		_spawn_enemies(_squeletor_scene, null, count)
 
 
-## Tanda aleatoria: cada enemigo se sortea entre todos los tipos y variantes de `HORDE_CONFIG`
+## Tanda aleatoria: cada enemigo se sortea entre todos los tipos y variantes de `_horde_config`
 ## (los jefes no están ahí).
 func _on_spawn_random_pressed(count: int) -> void:
+	if _horde_config == null:
+		return
 	var pool: Array[Array] = []
-	for entry in HORDE_CONFIG.entries:
+	for entry in _horde_config.entries:
 		if entry == null or entry.scene == null:
 			continue
 		pool.append([entry.scene, null])
@@ -486,8 +511,8 @@ func _spawn_enemy_list(picks: Array[Array]) -> void:
 			enemy.data = data
 		if round_number > 0:
 			enemy.start_round = round_number
-		if _champion_toggle != null and _champion_toggle.button_pressed:
-			enemy.champion_data = HORDE_CONFIG.champion
+		if _champion_toggle != null and _champion_toggle.button_pressed and _horde_config != null:
+			enemy.champion_data = _horde_config.champion
 		var lateral: float = (float(i) - half) * SPAWN_SPACING
 		var desired: Vector3 = origin + forward * SPAWN_DISTANCE + right * lateral
 		var spawn_pos: Vector3 = _find_free_spawn_position(desired, occupied)
@@ -574,13 +599,13 @@ func _build_weapon_section(vbox: VBoxContainer) -> void:
 		slot_label.text = "%d:" % (slot + 1)
 		weapon_row.add_child(slot_label)
 		var row: Array[Button] = []
-		for i in range(SLOT_WEAPONS.size()):
+		for i in range(_slot_weapons.size()):
 			var btn := _add_action_button(
-				weapon_row, SLOT_WEAPONS[i]["label"], _on_slot_weapon_pressed.bind(slot, i)
+				weapon_row, _slot_weapons[i]["label"], _on_slot_weapon_pressed.bind(slot, i)
 			)
 			btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			btn.clip_text = true
-			btn.tooltip_text = "Hueco %d: %s" % [slot + 1, SLOT_WEAPONS[i]["label"]]
+			btn.tooltip_text = "Hueco %d: %s" % [slot + 1, _slot_weapons[i]["label"]]
 			row.append(btn)
 		_weapon_buttons.append(row)
 
@@ -591,8 +616,8 @@ func _find_weapon_manager() -> WeaponManager:
 
 func _on_slot_weapon_pressed(slot: int, index: int) -> void:
 	var weapon_manager := _find_weapon_manager()
-	if weapon_manager != null:
-		weapon_manager.replace_weapon(SLOT_WEAPONS[index]["data"], slot)
+	if weapon_manager != null and index < _slot_weapons.size():
+		weapon_manager.replace_weapon(_slot_weapons[index]["data"], slot)
 	_refresh_ui()
 
 

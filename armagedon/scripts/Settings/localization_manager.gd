@@ -39,6 +39,30 @@ func t(key: String, fallback: String = "") -> String:
 	return translated
 
 
-## Traduce `key` y formatea con `% args`.
+## Traduce `key` y formatea con `% args` de forma segura ante desajustes de placeholders.
 func tf(key: String, args: Array) -> String:
-	return tr(key) % args
+	var template: String = tr(key)
+	var expected: int = _count_format_specifiers(template)
+	if expected == 0:
+		return template.replace("%%", "%")
+	if expected != args.size():
+		push_warning(
+			"LocalizationManager.tf: clave '%s' espera %d args, recibió %d"
+			% [key, expected, args.size()]
+		)
+		return template
+	return template % args
+
+
+func _count_format_specifiers(template: String) -> int:
+	var count: int = 0
+	var i: int = 0
+	var length: int = template.length()
+	while i < length:
+		if template[i] == "%":
+			if i + 1 < length and template[i + 1] == "%":
+				i += 2
+				continue
+			count += 1
+		i += 1
+	return count

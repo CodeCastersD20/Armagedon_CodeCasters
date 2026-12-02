@@ -1,6 +1,8 @@
 [gd_resource type="Resource" script_class="ShopWeaponData" format=3]
 
 [ext_resource type="Script" uid="uid://c2rts67pangi" path="res://scripts/shop/shop_weapon_data.gd" id="1_5udat"]
+[ext_resource type="Resource" path="res://data/weapons/rifle_fx05.tres" id="2_wdata"]
+[ext_resource type="PackedScene" path="res://assets/models/weapons/heavy_mg/HeavyMG.glb" id="3_dmodel"]
 
 [resource]
 script = ExtResource("1_5udat")
@@ -8,3 +10,5 @@ id = &"rifle_fx05"
 nombre = "Rifle FX-05"
 efecto = "Reemplaza el arma de fuego equipada por el rifle"
 precio_tienda = 350
+weapon_data = ExtResource("2_wdata")
+display_model = ExtResource("3_dmodel")

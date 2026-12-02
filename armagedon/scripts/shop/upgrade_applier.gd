@@ -129,11 +129,41 @@ func _sync_existing_purchases() -> void:
 
 
 func _on_item_purchased(item: Resource, new_level: int) -> void:
+	if item is ShopWeaponData:
+		_resolve_refs()
+		_apply_weapon_purchase(item as ShopWeaponData)
+		return
 	var upgrade := item as UpgradeData
 	if upgrade == null:
 		return
 	_resolve_refs()
 	_apply_upgrade(upgrade, new_level)
+
+
+func _apply_weapon_purchase(shop_weapon: ShopWeaponData) -> void:
+	if shop_weapon == null or shop_weapon.weapon_data == null:
+		return
+	if _weapon_manager == null:
+		return
+	var target_slot: int = _resolve_weapon_replace_slot(shop_weapon)
+	_weapon_manager.replace_weapon(shop_weapon.weapon_data, target_slot)
+	_sync_weapons(0)
+
+
+func _resolve_weapon_replace_slot(shop_weapon: ShopWeaponData) -> int:
+	var wants_melee: bool = shop_weapon.slot == ShopWeaponData.WeaponSlot.MELEE
+	var current_weapon: Weapon = _weapon_manager.get_current_weapon()
+	var current_slot: int = _weapon_manager.get_current_slot()
+	if current_weapon != null and current_weapon.is_melee() == wants_melee and current_slot >= 0:
+		return current_slot
+	for slot: int in range(WeaponManager.SLOT_COUNT):
+		var slot_data: WeaponData = _weapon_manager.get_slot_data(slot)
+		if slot_data == null:
+			continue
+		var slot_is_melee: bool = slot_data.kind == WeaponData.Kind.MELEE
+		if slot_is_melee == wants_melee:
+			return slot
+	return -1
 
 
 func _apply_upgrade(upgrade: UpgradeData, new_level: int) -> void:

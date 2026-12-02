@@ -650,6 +650,8 @@ func apply_upgrade_modifiers(
 		_charges = minf(_charges, stats.stamina)
 	if is_on_floor():
 		_air_jumps_left = stats.max_air_jumps
+	else:
+		_air_jumps_left = mini(_air_jumps_left, stats.max_air_jumps)
 	health_changed.emit(_health, stats.max_health)
 	stamina_changed.emit(_charges, stats.stamina)
 

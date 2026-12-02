@@ -7,7 +7,6 @@ signal shop_closed
 signal purchase_completed(item: Resource, new_level: int)
 
 const RANDOM_OFFER_COUNT: int = 4
-const DEBUG_SHARDS_AMOUNT: int = 250
 const PANEL_WIDTH: float = 596.0
 const ALWAYS_CARD_HEIGHT: float = 46.0
 const RANDOM_CARD_HEIGHT: float = 58.0
@@ -39,11 +38,12 @@ const COLOR_BTN_PRESSED_BG := Color(0.32, 0.09, 0.11, 1.0)
 const COLOR_BTN_FOCUS_BG := Color(0.22, 0.07, 0.09, 0.98)
 const COLOR_BTN_DISABLED_BG := Color(0.09, 0.05, 0.06, 0.78)
 const COLOR_BTN_DISABLED_BORDER := Color(0.24, 0.12, 0.14, 0.75)
+const COLOR_NEXT_BTN_BG := Color(0.08, 0.16, 0.25, 0.96)
+const COLOR_NEXT_BTN_BORDER := Color(0.34, 0.70, 0.96, 1.0)
+const COLOR_NEXT_BTN_HOVER_BG := Color(0.13, 0.25, 0.38, 0.98)
 
 # TODO(GDD §12): asignar SFX_Upgrade_Buy
 @export var sfx_upgrade_buy: AudioStream
-# TODO(#81): desactivar al integrar NPC
-@export var debug_shortcuts_enabled: bool = true
 
 var _is_open: bool = false
 var _purchased_random_ids: Dictionary = {}
@@ -53,6 +53,7 @@ var _balance_label: Label
 var _dialogue_label: Label
 var _always_container: HBoxContainer
 var _random_grid: GridContainer
+var _next_round_button: Button
 var _close_button: Button
 var _round_manager: RoundManager
 var _style_btn_normal: StyleBoxFlat
@@ -60,6 +61,8 @@ var _style_btn_hover: StyleBoxFlat
 var _style_btn_pressed: StyleBoxFlat
 var _style_btn_focus: StyleBoxFlat
 var _style_btn_disabled: StyleBoxFlat
+var _style_next_normal: StyleBoxFlat
+var _style_next_hover: StyleBoxFlat
 
 
 func _ready() -> void:
@@ -70,6 +73,8 @@ func _ready() -> void:
 	_build_ui()
 	if not CurrencyManager.balance_changed.is_connected(_on_balance_changed):
 		CurrencyManager.balance_changed.connect(_on_balance_changed)
+	if not ShopManager.offer_generated.is_connected(_on_offer_generated):
+		ShopManager.offer_generated.connect(_on_offer_generated)
 	_update_balance_label()
 	_connect_round_manager.call_deferred()
 
@@ -77,32 +82,22 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if CurrencyManager.balance_changed.is_connected(_on_balance_changed):
 		CurrencyManager.balance_changed.disconnect(_on_balance_changed)
+	if ShopManager.offer_generated.is_connected(_on_offer_generated):
+		ShopManager.offer_generated.disconnect(_on_offer_generated)
 	if is_instance_valid(_round_manager) and _round_manager.rest_ended.is_connected(on_rest_ended):
 		_round_manager.rest_ended.disconnect(on_rest_ended)
 
 
 func _input(event: InputEvent) -> void:
+	if not _is_open:
+		return
 	if event is InputEventKey:
 		var key_event := event as InputEventKey
-		if not key_event.pressed or key_event.echo:
-			return
-		if _is_open and key_event.keycode == KEY_ESCAPE:
+		if key_event.pressed and not key_event.echo and key_event.keycode == KEY_ESCAPE:
 			close_shop()
 			get_viewport().set_input_as_handled()
 			return
-		if debug_shortcuts_enabled and OS.is_debug_build() and not get_tree().paused:
-			if key_event.keycode == KEY_B:
-				if _is_open:
-					close_shop()
-				else:
-					open_shop(true)
-				get_viewport().set_input_as_handled()
-				return
-			if key_event.keycode == KEY_F8 or key_event.keycode == KEY_G:
-				CurrencyManager.add(DEBUG_SHARDS_AMOUNT)
-				get_viewport().set_input_as_handled()
-				return
-	if _is_open and event.is_action_pressed("ui_cancel"):
+	if event.is_action_pressed("ui_cancel"):
 		close_shop()
 		get_viewport().set_input_as_handled()
 
@@ -123,6 +118,7 @@ func open_shop(roll_new: bool = true) -> void:
 		_dialogue_label.text = MERCHANT_DIALOGUE
 	# TODO(#85): reproducir SFX/voz del Mercante al abrir la tienda
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_update_next_round_button()
 	_populate_offers()
 	_update_balance_label()
 	_focus_initial_button.call_deferred()
@@ -165,6 +161,8 @@ func _init_styles() -> void:
 	_style_btn_pressed = _make_box(COLOR_BTN_PRESSED_BG, COLOR_TITLE, 1, 3)
 	_style_btn_focus = _make_box(COLOR_BTN_FOCUS_BG, COLOR_TITLE, 2, 3)
 	_style_btn_disabled = _make_box(COLOR_BTN_DISABLED_BG, COLOR_BTN_DISABLED_BORDER, 1, 3)
+	_style_next_normal = _make_box(COLOR_NEXT_BTN_BG, COLOR_NEXT_BTN_BORDER, 1, 3)
+	_style_next_hover = _make_box(COLOR_NEXT_BTN_HOVER_BG, COLOR_TITLE, 1, 3)
 
 
 func _make_box(bg: Color, border: Color, border_width: int, radius: int) -> StyleBoxFlat:
@@ -269,30 +267,29 @@ func _build_ui() -> void:
 	root_vbox.add_child(footer)
 
 	var hint := Label.new()
-	hint.text = "Flechas/Tab: Navegar · Enter/Clic: Comprar · Esc: Cerrar"
+	hint.text = "Flechas/Tab: Navegar · Enter: Comprar · Esc: Cerrar"
 	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	hint.add_theme_font_size_override("font_size", 9)
 	hint.add_theme_color_override("font_color", COLOR_TEXT_MUTED)
 	footer.add_child(hint)
 
-	if debug_shortcuts_enabled and OS.is_debug_build():
-		var debug_shards_btn := Button.new()
-		debug_shards_btn.name = "DebugShardsButton"
-		debug_shards_btn.text = "+%d Esq. [G]" % DEBUG_SHARDS_AMOUNT
-		debug_shards_btn.focus_mode = Control.FOCUS_NONE
-		debug_shards_btn.custom_minimum_size = Vector2(96.0, 22.0)
-		debug_shards_btn.add_theme_font_size_override("font_size", 10)
-		debug_shards_btn.add_theme_color_override("font_color", COLOR_BALANCE)
-		_apply_button_styles(debug_shards_btn)
-		debug_shards_btn.pressed.connect(_on_debug_add_shards)
-		footer.add_child(debug_shards_btn)
+	_next_round_button = Button.new()
+	_next_round_button.name = "StartNextRoundButton"
+	_next_round_button.text = "Iniciar siguiente ronda"
+	_next_round_button.focus_mode = Control.FOCUS_ALL
+	_next_round_button.custom_minimum_size = Vector2(138.0, 22.0)
+	_next_round_button.add_theme_font_size_override("font_size", 10)
+	_next_round_button.add_theme_color_override("font_color", COLOR_TITLE)
+	_apply_next_button_styles(_next_round_button)
+	_next_round_button.pressed.connect(_on_start_next_round_pressed)
+	footer.add_child(_next_round_button)
 
 	_close_button = Button.new()
 	_close_button.name = "CloseButton"
 	_close_button.text = "Cerrar [Esc]"
 	_close_button.focus_mode = Control.FOCUS_ALL
-	_close_button.custom_minimum_size = Vector2(92.0, 22.0)
+	_close_button.custom_minimum_size = Vector2(88.0, 22.0)
 	_close_button.add_theme_font_size_override("font_size", 10)
 	_close_button.add_theme_color_override("font_color", COLOR_TEXT_PRIMARY)
 	_apply_button_styles(_close_button)
@@ -321,6 +318,14 @@ func _create_section_label(heading: String) -> Label:
 func _apply_button_styles(btn: Button) -> void:
 	btn.add_theme_stylebox_override("normal", _style_btn_normal)
 	btn.add_theme_stylebox_override("hover", _style_btn_hover)
+	btn.add_theme_stylebox_override("pressed", _style_btn_pressed)
+	btn.add_theme_stylebox_override("focus", _style_btn_focus)
+	btn.add_theme_stylebox_override("disabled", _style_btn_disabled)
+
+
+func _apply_next_button_styles(btn: Button) -> void:
+	btn.add_theme_stylebox_override("normal", _style_next_normal)
+	btn.add_theme_stylebox_override("hover", _style_next_hover)
 	btn.add_theme_stylebox_override("pressed", _style_btn_pressed)
 	btn.add_theme_stylebox_override("focus", _style_btn_focus)
 	btn.add_theme_stylebox_override("disabled", _style_btn_disabled)
@@ -494,8 +499,27 @@ func _on_balance_changed(_new_balance: int, _delta: int) -> void:
 		_refresh_all_cards()
 
 
-func _on_debug_add_shards() -> void:
-	CurrencyManager.add(DEBUG_SHARDS_AMOUNT)
+func _on_offer_generated(_always: Array[Resource], _random: Array[Resource]) -> void:
+	_purchased_random_ids.clear()
+
+
+func _on_start_next_round_pressed() -> void:
+	if _round_manager == null or not is_instance_valid(_round_manager):
+		_round_manager = get_tree().get_first_node_in_group("round_manager") as RoundManager
+	close_shop()
+	if _round_manager != null and _round_manager.get_state() == RoundManager.State.REST:
+		_round_manager.start_next_round()
+
+
+func _update_next_round_button() -> void:
+	if _next_round_button == null:
+		return
+	if _round_manager == null or not is_instance_valid(_round_manager):
+		_round_manager = get_tree().get_first_node_in_group("round_manager") as RoundManager
+	var in_rest: bool = false
+	if _round_manager != null:
+		in_rest = _round_manager.get_state() == RoundManager.State.REST
+	_next_round_button.disabled = not in_rest
 
 
 func _update_balance_label() -> void:
@@ -527,9 +551,15 @@ func _wire_focus_navigation() -> void:
 	if not current_row.is_empty():
 		rows.append(current_row)
 
+	var footer_row: Array[Button] = []
+	if _next_round_button != null:
+		footer_row.append(_next_round_button)
+		all_buttons.append(_next_round_button)
 	if _close_button != null:
-		rows.append([_close_button])
+		footer_row.append(_close_button)
 		all_buttons.append(_close_button)
+	if not footer_row.is_empty():
+		rows.append(footer_row)
 
 	var row_count: int = rows.size()
 	for r: int in row_count:

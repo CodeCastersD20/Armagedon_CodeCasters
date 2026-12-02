@@ -1,15 +1,20 @@
 extends Node
+## Autoload de la tienda del Mercante Anónimo: carga pools, sortea ofertas y registra compras.
 
 signal offer_generated(always_items: Array[Resource], random_items: Array[Resource])
 signal item_purchased(item: Resource, new_level: int)
 signal shop_state_reset
 
-const UPGRADES_DIR := "res://data/upgrades/"
-const FAITH_POWERS_DIR := "res://data/faith_powers/"
-const WEAPONS_DIR := "res://data/weapons/"
+const UPGRADES_DIR: String = "res://data/upgrades/"
+const FAITH_POWERS_DIR: String = "res://data/faith_powers/"
+const WEAPONS_DIR: String = "res://data/weapons/"
+const MIN_REST_FOR_WEAPONS: int = 2
 
 var always_pool: Array[UpgradeData] = []
 var random_pool: Array[Resource] = []
+
+## Cantidad de descansos transcurridos en la partida actual (armas a partir del 2.º).
+var rest_count: int = 0
 
 ## Registro de niveles comprados en la partida actual: { id: nivel_actual }
 var purchased_levels: Dictionary = {}
@@ -18,115 +23,156 @@ var purchased_levels: Dictionary = {}
 var current_always_offers: Array[Resource] = []
 var current_random_offers: Array[Resource] = []
 
+
 func _ready() -> void:
 	_load_all_shop_data()
 
-	# PRUEBA TEMPORAL #77 (borrar antes de commit)
-	var oferta := roll_offers(4)
-	print("--- SIEMPRE ---")
-	for a in oferta["always"]:
-		print("  * ", a.nombre)
-	print("--- 4 SORTEADAS ---")
-	for r in oferta["random"]:
-		print("  * ", r.nombre)
 
 func _load_all_shop_data() -> void:
 	always_pool.clear()
 	random_pool.clear()
 
 	# 1. Cargar Upgrades (filtrando currency_config.tres)
-	for res in _load_resources_from_dir(UPGRADES_DIR):
+	for res: Resource in _load_resources_from_dir(UPGRADES_DIR):
 		if res is UpgradeData:
-			if res.categoria == UpgradeData.Category.SIEMPRE:
-				always_pool.append(res)
+			var upgrade := res as UpgradeData
+			if upgrade.categoria == UpgradeData.Category.SIEMPRE:
+				always_pool.append(upgrade)
 			else:
-				random_pool.append(res)
+				random_pool.append(upgrade)
 
 	# 2. Cargar Poderes de Fe
-	for res in _load_resources_from_dir(FAITH_POWERS_DIR):
+	for res: Resource in _load_resources_from_dir(FAITH_POWERS_DIR):
 		if res is FaithPowerData:
 			random_pool.append(res)
 
 	# 3. Cargar Armas de tienda
-	for res in _load_resources_from_dir(WEAPONS_DIR):
+	for res: Resource in _load_resources_from_dir(WEAPONS_DIR):
 		if res is ShopWeaponData:
 			random_pool.append(res)
 
+
 func _load_resources_from_dir(dir_path: String) -> Array[Resource]:
 	var result: Array[Resource] = []
-	var dir := DirAccess.open(dir_path)
+	var dir: DirAccess = DirAccess.open(dir_path)
 	if dir == null:
 		push_warning("ShopManager: no se pudo abrir %s" % dir_path)
 		return result
 
 	dir.list_dir_begin()
-	var file_name := dir.get_next()
+	var file_name: String = dir.get_next()
 	while file_name != "":
 		if not dir.current_is_dir() and file_name.ends_with(".tres"):
-			var res := load(dir_path + file_name)
+			var res: Resource = load(dir_path + file_name)
 			if res != null:
 				result.append(res)
 		file_name = dir.get_next()
 	dir.list_dir_end()
 	return result
 
-## Genera la oferta de la tienda: siempre Vida y Fe + 4 opciones aleatorias válidas
+
+## Inicia un descanso, incrementa el contador de descansos y sortea la oferta del turno.
+func begin_rest(random_count: int = 4) -> Dictionary:
+	rest_count += 1
+	return roll_offers(random_count)
+
+
+func can_offer_weapons() -> bool:
+	return rest_count >= MIN_REST_FOR_WEAPONS
+
+
+## Genera la oferta de la tienda: siempre Vida y Fe + 4 opciones aleatorias válidas.
 func roll_offers(random_count: int = 4) -> Dictionary:
 	current_always_offers.clear()
 	current_random_offers.clear()
 
-	# Siempre Vida y Fe
-	for item in always_pool:
+	for item: UpgradeData in always_pool:
 		current_always_offers.append(item)
 
-	# Filtrar pool aleatorio excluyendo los que ya llegaron a nivel máximo
 	var eligible: Array[Resource] = []
-	for item in random_pool:
-		if not is_max_level(item):
+	for item: Resource in random_pool:
+		if _is_item_eligible(item):
 			eligible.append(item)
 
-	# Barajar y tomar hasta 4 sin repetir
 	eligible.shuffle()
-	var count := mini(random_count, eligible.size())
-	for i in range(count):
+	var count: int = mini(random_count, eligible.size())
+	for i: int in range(count):
 		current_random_offers.append(eligible[i])
 
 	offer_generated.emit(current_always_offers, current_random_offers)
 	return {
 		"always": current_always_offers,
-		"random": current_random_offers
+		"random": current_random_offers,
 	}
 
+
 func get_item_id(item: Resource) -> StringName:
-	if item is UpgradeData or item is FaithPowerData or item is ShopWeaponData:
-		return item.id
+	if item is UpgradeData:
+		return (item as UpgradeData).id
+	if item is FaithPowerData:
+		return (item as FaithPowerData).id
+	if item is ShopWeaponData:
+		return (item as ShopWeaponData).id
 	return &""
 
+
 func get_item_level(item: Resource) -> int:
-	var id := get_item_id(item)
-	return int(purchased_levels.get(id, 0))
+	var item_id: StringName = get_item_id(item)
+	return int(purchased_levels.get(item_id, 0))
+
 
 func is_max_level(item: Resource) -> bool:
-	var current := get_item_level(item)
+	var current: int = get_item_level(item)
 	if item is UpgradeData:
-		return item.nivel_maximo > 0 and current >= item.nivel_maximo
+		var upgrade := item as UpgradeData
+		return upgrade.nivel_maximo > 0 and current >= upgrade.nivel_maximo
 	if item is FaithPowerData:
-		return item.nivel_maximo > 0 and current >= item.nivel_maximo
-	# Las armas se pueden volver a ofrecer para reemplazar la equipada
+		var power := item as FaithPowerData
+		return power.nivel_maximo > 0 and current >= power.nivel_maximo
+	# Las armas se pueden volver a ofrecer cuando el jugador no las lleva equipadas.
 	return false
 
+
 func register_purchase(item: Resource) -> int:
-	var id := get_item_id(item)
-	if id == &"":
+	var item_id: StringName = get_item_id(item)
+	if item_id == &"":
 		return 0
-	var new_level := get_item_level(item) + 1
-	purchased_levels[id] = new_level
+	var new_level: int = get_item_level(item) + 1
+	purchased_levels[item_id] = new_level
 	item_purchased.emit(item, new_level)
 	return new_level
 
-## Llamar al iniciar una nueva partida
+
+## Llamar al iniciar una nueva partida.
 func reset_shop_state() -> void:
+	rest_count = 0
 	purchased_levels.clear()
 	current_always_offers.clear()
 	current_random_offers.clear()
 	shop_state_reset.emit()
+
+
+func _is_item_eligible(item: Resource) -> bool:
+	if is_max_level(item):
+		return false
+	if item is ShopWeaponData:
+		if not can_offer_weapons():
+			return false
+		var shop_weapon := item as ShopWeaponData
+		if shop_weapon.weapon_data == null:
+			return false
+		if _is_weapon_owned(shop_weapon.weapon_data):
+			return false
+	return true
+
+
+func _is_weapon_owned(weapon_data: WeaponData) -> bool:
+	if weapon_data == null or not is_inside_tree():
+		return false
+	var weapon_manager := get_tree().get_first_node_in_group("weapon_manager") as WeaponManager
+	if weapon_manager == null:
+		return false
+	for slot: int in range(WeaponManager.SLOT_COUNT):
+		if weapon_manager.get_slot_data(slot) == weapon_data:
+			return true
+	return false

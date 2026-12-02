@@ -6,8 +6,16 @@ const MERCHANT_TEXTURE: Texture2D = preload(
 	"res://assets/models/merchant/MaleVillagerTexture.png"
 )
 const IDLE_ANIM_NAME: StringName = &"Armature|Idle"
-const PROMPT_TEXT: String = "[E] Hablar con el Mercante Anónimo"
+const PROMPT_TEXT: String = "[F] Hablar con el Mercante Anónimo"
+const SKIP_REST_TEXT: String = "[N] Iniciar siguiente ronda"
+const RANDOM_OFFER_COUNT: int = 4
 const LIGHT_ENERGY_ACTIVE: float = 3.0
+const WEAPON_LIGHT_ENERGY: float = 1.8
+const WEAPON_SPIN_SPEED: float = 1.35
+const WEAPON_BOB_AMPLITUDE: float = 0.08
+const WEAPON_BOB_SPEED: float = 2.4
+const WEAPON_ANCHOR_BASE_Y: float = 0.98
+const WEAPON_DISPLAY_TARGET_SIZE: float = 0.92
 const LOOK_RANGE_SQ: float = 256.0
 const MAX_TURN_RADIANS: float = 1.05
 const ROOF_TOP_LOCAL_Y: float = 3.2
@@ -30,21 +38,28 @@ var _player_in_range: bool = false
 var _rolled_this_rest: bool = false
 var _has_idle_anim: bool = false
 var _fallback_bob_time: float = 0.0
+var _display_anim_time: float = 0.0
 var _model_base_y: float = 0.0
+var _display_slots: Array[Dictionary] = []
+var _weapon_display_cache: Dictionary = {}
+var _displayed_weapons: Dictionary = {}
 
 var _tween: Tween
 var _anim_player: AnimationPlayer
 var _player: Player
 var _shop_ui: ShopUI
 var _round_manager: RoundManager
+var _weapon_cache_root: Node3D
 var _prompt_layer: CanvasLayer
 var _prompt_panel: PanelContainer
 var _prompt_label: Label
+var _skip_rest_panel: PanelContainer
 
 @onready var _elevator_root: AnimatableBody3D = $PlataformaMercader
 @onready var _model_pivot: Node3D = $PlataformaMercader/ModelPivot
 @onready var _model_root: Node3D = $PlataformaMercader/ModelPivot/MaleVillager
 @onready var _mystic_light: OmniLight3D = $PlataformaMercader/MysticLight
+@onready var _weapon_displays: Node3D = $PlataformaMercader/WeaponDisplays
 @onready var _interaction_area: Area3D = $InteractionArea
 @onready var _interaction_shape: CollisionShape3D = $InteractionArea/InteractionShape
 
@@ -54,9 +69,14 @@ func _ready() -> void:
 	_model_base_y = _model_root.position.y
 	_apply_psx_blue_style()
 	_setup_idle_animation()
+	_setup_weapon_displays()
 	_setup_interaction_area()
 	_build_prompt_ui()
 	_set_lowered_immediate()
+	if not ShopManager.offer_generated.is_connected(_on_offer_generated):
+		ShopManager.offer_generated.connect(_on_offer_generated)
+	if not ShopManager.item_purchased.is_connected(_on_item_purchased):
+		ShopManager.item_purchased.connect(_on_item_purchased)
 	if not ShopManager.shop_state_reset.is_connected(_on_shop_state_reset):
 		ShopManager.shop_state_reset.connect(_on_shop_state_reset)
 	_bind_scene_refs.call_deferred()
@@ -64,6 +84,10 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_kill_tween()
+	if ShopManager.offer_generated.is_connected(_on_offer_generated):
+		ShopManager.offer_generated.disconnect(_on_offer_generated)
+	if ShopManager.item_purchased.is_connected(_on_item_purchased):
+		ShopManager.item_purchased.disconnect(_on_item_purchased)
 	if ShopManager.shop_state_reset.is_connected(_on_shop_state_reset):
 		ShopManager.shop_state_reset.disconnect(_on_shop_state_reset)
 	if is_instance_valid(_round_manager):
@@ -73,6 +97,10 @@ func _exit_tree() -> void:
 			_round_manager.rest_ended.disconnect(retreat)
 		if _round_manager.round_started.is_connected(retreat):
 			_round_manager.round_started.disconnect(retreat)
+		if _round_manager.round_started.is_connected(_on_round_started):
+			_round_manager.round_started.disconnect(_on_round_started)
+		if _round_manager.escape_started.is_connected(_on_escape_started):
+			_round_manager.escape_started.disconnect(_on_escape_started)
 	if is_instance_valid(_shop_ui):
 		if _shop_ui.shop_opened.is_connected(on_shop_opened):
 			_shop_ui.shop_opened.disconnect(on_shop_opened)
@@ -92,18 +120,20 @@ func _process(delta: float) -> void:
 		_model_root.position.y = (
 			_model_base_y + sin(_fallback_bob_time * FALLBACK_BOB_SPEED) * FALLBACK_BOB_AMPLITUDE
 		)
+	_animate_weapon_displays(delta)
 	_rotate_toward_player(delta)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not _is_active or not _player_in_range:
+	if not _is_active or get_tree().paused or _is_shop_open():
 		return
-	if not (event is InputEventKey):
-		return
-	var key_event := event as InputEventKey
-	if not key_event.pressed or key_event.echo or key_event.keycode != KEY_E:
-		return
-	if get_tree().paused or _is_shop_open():
+	if event is InputEventKey:
+		var key_event := event as InputEventKey
+		if key_event.pressed and not key_event.echo and key_event.keycode == KEY_N:
+			_request_next_round()
+			get_viewport().set_input_as_handled()
+			return
+	if not _player_in_range or not event.is_action_pressed("interact"):
 		return
 	_resolve_refs()
 	if _shop_ui == null:
@@ -120,11 +150,16 @@ func emerge(_round_number: int = 0) -> void:
 	_kill_tween()
 	_is_retreating = false
 	_is_active = true
-	_rolled_this_rest = false
+	if not _rolled_this_rest:
+		_rolled_this_rest = true
+		ShopManager.begin_rest(RANDOM_OFFER_COUNT)
+	else:
+		_sync_weapon_displays(ShopManager.current_random_offers)
 	_model_pivot.visible = true
 	_interaction_area.set_deferred("monitoring", true)
 	_mystic_light.visible = true
 	_play_idle_animation()
+	_update_prompt_visibility()
 	set_process(true)
 
 	var duration: float = maxf(transition_seconds, 0.05)
@@ -141,6 +176,17 @@ func emerge(_round_number: int = 0) -> void:
 		. set_trans(Tween.TRANS_SINE)
 		. set_ease(Tween.EASE_OUT)
 	)
+	for slot: Dictionary in _display_slots:
+		var slot_root := slot["root"] as Node3D
+		var slot_light := slot["light"] as OmniLight3D
+		if slot_root.visible and slot_light != null:
+			slot_light.light_energy = 0.0
+			(
+				_tween
+				. tween_property(slot_light, "light_energy", WEAPON_LIGHT_ENERGY, duration)
+				. set_trans(Tween.TRANS_SINE)
+				. set_ease(Tween.EASE_OUT)
+			)
 	_check_overlapping_player.call_deferred()
 
 
@@ -175,6 +221,15 @@ func retreat(_arg1: Variant = null, _arg2: Variant = null) -> void:
 		. set_trans(Tween.TRANS_SINE)
 		. set_ease(Tween.EASE_IN)
 	)
+	for slot: Dictionary in _display_slots:
+		var slot_light := slot["light"] as OmniLight3D
+		if slot_light != null and slot_light.visible:
+			(
+				_tween
+				. tween_property(slot_light, "light_energy", 0.0, duration * 0.8)
+				. set_trans(Tween.TRANS_SINE)
+				. set_ease(Tween.EASE_IN)
+			)
 	_tween.finished.connect(_on_retreat_finished, CONNECT_ONE_SHOT)
 
 
@@ -190,6 +245,13 @@ func is_active() -> bool:
 	return _is_active
 
 
+func get_displayed_weapon_ids() -> Array[StringName]:
+	var ids: Array[StringName] = []
+	for weapon_id: StringName in _displayed_weapons.keys():
+		ids.append(weapon_id)
+	return ids
+
+
 func _on_retreat_finished() -> void:
 	if not _is_active:
 		_push_player_out_of_shaft(0.0, true)
@@ -197,7 +259,39 @@ func _on_retreat_finished() -> void:
 
 
 func _on_shop_state_reset() -> void:
+	_hide_all_weapon_displays()
 	retreat()
+
+
+func _on_round_started(round_number: int, _is_boss: bool) -> void:
+	if round_number != 1:
+		return
+	if ShopManager.rest_count > 0 or not ShopManager.purchased_levels.is_empty():
+		ShopManager.reset_shop_state()
+		CurrencyManager.reset_balance()
+
+
+func _on_escape_started(_round_number: int) -> void:
+	ShopManager.reset_shop_state()
+	CurrencyManager.reset_balance()
+
+
+func _on_offer_generated(_always: Array[Resource], random_items: Array[Resource]) -> void:
+	if _is_active:
+		_sync_weapon_displays(random_items)
+
+
+func _on_item_purchased(item: Resource, _new_level: int) -> void:
+	var shop_weapon := item as ShopWeaponData
+	if shop_weapon == null:
+		return
+	_hide_weapon_display_by_id(shop_weapon.id)
+
+
+func _request_next_round() -> void:
+	_resolve_refs()
+	if _round_manager != null and _round_manager.get_state() == RoundManager.State.REST:
+		_round_manager.start_next_round()
 
 
 func _set_lowered_immediate() -> void:
@@ -210,6 +304,7 @@ func _set_lowered_immediate() -> void:
 	_interaction_area.set_deferred("monitoring", false)
 	_mystic_light.light_energy = 0.0
 	_mystic_light.visible = false
+	_hide_all_weapon_displays()
 	_stop_idle_animation()
 	_update_prompt_visibility()
 	set_process(false)
@@ -253,6 +348,10 @@ func _bind_scene_refs() -> void:
 			_round_manager.rest_ended.connect(retreat)
 		if not _round_manager.round_started.is_connected(retreat):
 			_round_manager.round_started.connect(retreat)
+		if not _round_manager.round_started.is_connected(_on_round_started):
+			_round_manager.round_started.connect(_on_round_started)
+		if not _round_manager.escape_started.is_connected(_on_escape_started):
+			_round_manager.escape_started.connect(_on_escape_started)
 		if _round_manager.get_state() == RoundManager.State.REST:
 			emerge(_round_manager.get_current_round())
 	if _shop_ui != null:
@@ -443,11 +542,222 @@ func _build_prompt_ui() -> void:
 	_prompt_label.add_theme_color_override("font_color", Color(0.76, 0.92, 1.0, 1.0))
 	_prompt_panel.add_child(_prompt_label)
 
+	_skip_rest_panel = PanelContainer.new()
+	_skip_rest_panel.name = "SkipRestHintPanel"
+	_skip_rest_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_skip_rest_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_skip_rest_panel.offset_left = -105.0
+	_skip_rest_panel.offset_right = 105.0
+	_skip_rest_panel.offset_top = 12.0
+	_skip_rest_panel.offset_bottom = 34.0
+	_skip_rest_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+
+	var skip_style := StyleBoxFlat.new()
+	skip_style.bg_color = Color(0.06, 0.05, 0.11, 0.86)
+	skip_style.border_color = Color(0.95, 0.78, 0.42, 0.9)
+	skip_style.set_border_width_all(1)
+	skip_style.set_corner_radius_all(3)
+	skip_style.content_margin_left = 10.0
+	skip_style.content_margin_right = 10.0
+	skip_style.content_margin_top = 2.0
+	skip_style.content_margin_bottom = 2.0
+	_skip_rest_panel.add_theme_stylebox_override("panel", skip_style)
+	_skip_rest_panel.visible = false
+	anchor.add_child(_skip_rest_panel)
+
+	var skip_label := Label.new()
+	skip_label.text = SKIP_REST_TEXT
+	skip_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	skip_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	skip_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	skip_label.add_theme_font_size_override("font_size", 10)
+	skip_label.add_theme_color_override("font_color", Color(0.96, 0.84, 0.52, 1.0))
+	_skip_rest_panel.add_child(skip_label)
+
 
 func _update_prompt_visibility() -> void:
-	if _prompt_panel == null:
+	var shop_open: bool = _is_shop_open()
+	if _prompt_panel != null:
+		_prompt_panel.visible = _is_active and _player_in_range and not shop_open
+	if _skip_rest_panel != null:
+		_skip_rest_panel.visible = _is_active and not shop_open
+
+
+func _setup_weapon_displays() -> void:
+	_display_slots.clear()
+	if _weapon_displays == null:
 		return
-	_prompt_panel.visible = _is_active and _player_in_range and not _is_shop_open()
+	_weapon_cache_root = Node3D.new()
+	_weapon_cache_root.name = "WeaponModelCache"
+	_weapon_cache_root.visible = false
+	_weapon_displays.add_child(_weapon_cache_root)
+	for child: Node in _weapon_displays.get_children():
+		if child == _weapon_cache_root or not (child is Node3D):
+			continue
+		var slot_root := child as Node3D
+		var anchor := slot_root.get_node_or_null("ModelAnchor") as Node3D
+		var light := slot_root.get_node_or_null("DisplayLight") as OmniLight3D
+		if anchor == null:
+			continue
+		var slot_entry: Dictionary = {
+			"root": slot_root,
+			"anchor": anchor,
+			"light": light,
+			"weapon_id": &"",
+			"model": null,
+		}
+		_display_slots.append(slot_entry)
+
+
+func _sync_weapon_displays(offers: Array[Resource]) -> void:
+	_hide_all_weapon_displays()
+	if not _is_active or not ShopManager.can_offer_weapons() or _display_slots.is_empty():
+		return
+	var slot_idx: int = 0
+	for item: Resource in offers:
+		if slot_idx >= _display_slots.size():
+			break
+		var shop_weapon := item as ShopWeaponData
+		if shop_weapon == null or shop_weapon.display_model == null:
+			continue
+		var model: Node3D = _get_or_create_weapon_display_model(shop_weapon)
+		if model == null:
+			continue
+		var slot: Dictionary = _display_slots[slot_idx]
+		var slot_root := slot["root"] as Node3D
+		var anchor := slot["anchor"] as Node3D
+		var light := slot["light"] as OmniLight3D
+		_attach_display_model(model, anchor)
+		anchor.position.y = WEAPON_ANCHOR_BASE_Y
+		slot_root.visible = true
+		if light != null:
+			light.visible = true
+			var is_tweening: bool = _tween != null and _tween.is_running()
+			light.light_energy = 0.0 if is_tweening else WEAPON_LIGHT_ENERGY
+		slot["weapon_id"] = shop_weapon.id
+		slot["model"] = model
+		_displayed_weapons[shop_weapon.id] = slot_idx
+		slot_idx += 1
+
+
+func _hide_weapon_display_by_id(weapon_id: StringName) -> void:
+	if not _displayed_weapons.has(weapon_id):
+		return
+	var slot_idx: int = int(_displayed_weapons[weapon_id])
+	_displayed_weapons.erase(weapon_id)
+	if slot_idx < 0 or slot_idx >= _display_slots.size():
+		return
+	_clear_display_slot(_display_slots[slot_idx])
+
+
+func _hide_all_weapon_displays() -> void:
+	_displayed_weapons.clear()
+	for slot: Dictionary in _display_slots:
+		_clear_display_slot(slot)
+
+
+func _clear_display_slot(slot: Dictionary) -> void:
+	var slot_root := slot["root"] as Node3D
+	var light := slot["light"] as OmniLight3D
+	var model := slot["model"] as Node3D
+	if model != null and is_instance_valid(model):
+		model.visible = false
+		if _weapon_cache_root != null and model.get_parent() != _weapon_cache_root:
+			_attach_display_model(model, _weapon_cache_root)
+	if slot_root != null:
+		slot_root.visible = false
+	if light != null:
+		light.light_energy = 0.0
+		light.visible = false
+	slot["weapon_id"] = &""
+	slot["model"] = null
+
+
+func _attach_display_model(model: Node3D, target_parent: Node3D) -> void:
+	var current_parent: Node = model.get_parent()
+	if current_parent != null and current_parent != target_parent:
+		current_parent.remove_child(model)
+	if model.get_parent() != target_parent:
+		target_parent.add_child(model)
+	model.position = Vector3.ZERO
+	model.visible = target_parent != _weapon_cache_root
+
+
+func _get_or_create_weapon_display_model(shop_weapon: ShopWeaponData) -> Node3D:
+	if _weapon_display_cache.has(shop_weapon.id):
+		var cached_raw: Variant = _weapon_display_cache[shop_weapon.id]
+		if is_instance_valid(cached_raw):
+			return cached_raw as Node3D
+		_weapon_display_cache.erase(shop_weapon.id)
+	var wrapper := Node3D.new()
+	wrapper.name = "Display_%s" % String(shop_weapon.id)
+	var instance := shop_weapon.display_model.instantiate() as Node3D
+	if instance == null:
+		wrapper.queue_free()
+		return null
+	var bullet := instance.find_child("Bullet", true, false) as Node3D
+	if bullet != null:
+		bullet.visible = false
+	PsxStyle.apply(instance)
+	wrapper.add_child(instance)
+	var bounds: AABB = _compute_local_aabb(instance)
+	if bounds.size.length_squared() > 0.0001:
+		var max_axis: float = maxf(bounds.size.x, maxf(bounds.size.y, bounds.size.z))
+		var scale_factor: float = WEAPON_DISPLAY_TARGET_SIZE / maxf(max_axis, 0.01)
+		instance.scale = Vector3.ONE * scale_factor
+		instance.position = -bounds.get_center() * scale_factor
+	else:
+		instance.scale = Vector3.ONE * 0.65
+	wrapper.rotation_degrees = Vector3(0.0, 0.0, 12.0)
+	if _weapon_cache_root != null:
+		_weapon_cache_root.add_child(wrapper)
+	_weapon_display_cache[shop_weapon.id] = wrapper
+	return wrapper
+
+
+func _compute_local_aabb(root: Node3D) -> AABB:
+	var result := AABB()
+	var has_bounds: bool = false
+	var stack: Array[Array] = [[root, Transform3D.IDENTITY]]
+	while not stack.is_empty():
+		var pair: Array = stack.pop_back()
+		var node := pair[0] as Node3D
+		var xform: Transform3D = pair[1] as Transform3D
+		if not node.visible:
+			continue
+		if node is MeshInstance3D:
+			var mi := node as MeshInstance3D
+			if mi.mesh != null:
+				var transformed: AABB = xform * mi.get_aabb()
+				if not has_bounds:
+					result = transformed
+					has_bounds = true
+				else:
+					result = result.merge(transformed)
+		for child: Node in node.get_children():
+			if child is Node3D:
+				var child_3d := child as Node3D
+				stack.append([child_3d, xform * child_3d.transform])
+	return result
+
+
+func _animate_weapon_displays(delta: float) -> void:
+	if _displayed_weapons.is_empty():
+		return
+	_display_anim_time += delta
+	for i: int in _display_slots.size():
+		var slot: Dictionary = _display_slots[i]
+		var slot_root := slot["root"] as Node3D
+		if slot_root == null or not slot_root.visible:
+			continue
+		var anchor := slot["anchor"] as Node3D
+		if anchor == null:
+			continue
+		anchor.rotation.y = _display_anim_time * WEAPON_SPIN_SPEED + float(i) * 1.1
+		anchor.position.y = (
+			WEAPON_ANCHOR_BASE_Y
+			+ sin(_display_anim_time * WEAPON_BOB_SPEED + float(i)) * WEAPON_BOB_AMPLITUDE
+		)
 
 
 func _kill_tween() -> void:

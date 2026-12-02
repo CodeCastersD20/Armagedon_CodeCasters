@@ -1,9 +1,10 @@
 class_name ShopWeaponData
 extends Resource
+## Datos de un arma ofrecida en la tienda del Mercante Anónimo (#75, #81).
 
 enum WeaponSlot {
 	FUEGO,
-	MELEE
+	MELEE,
 }
 
 @export var id: StringName = &""
@@ -11,7 +12,8 @@ enum WeaponSlot {
 @export var slot: WeaponSlot = WeaponSlot.FUEGO
 @export_multiline var efecto: String = ""
 
-# TODO(GDD #22): Ajustar precio en tienda y vincular escena/recurso del arma cuando esté listo
 @export var precio_tienda: int = 200
+@export var weapon_data: WeaponData
 @export var weapon_scene: PackedScene
+@export var display_model: PackedScene
 @export var icono: Texture2D

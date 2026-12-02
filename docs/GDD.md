@@ -361,7 +361,6 @@ Cada columna se evalúa de forma independiente al morir el enemigo (un mismo ene
 | Demonio del Averno | Max Damage — Zombie low-poly | Requiere atribución |
 | The Wrapped | Codyanka — THE WRAPPED | Verificar |
 | `SFX_Sword_Slash` | CogFireStudios — Hit Swing Sword Small 3 (freesound 547041) | CC0 |
-| `SFX_Shield_Block` | JustInvoke — Shield Hit 2 (freesound 138489) | CC0 |
 | `SFX_Pistol_Fire` | Kodack — Pistol Shot (freesound 253736) | CC0 |
 | `SFX_Shotgun_Pump` | Dentrabert — Shotgun Pump (freesound 673320) | CC0 |
 | `SFX_Rifle_FX05` | Rijam — Rifle Shot M1 Garand (freesound 385785) | CC0 |
@@ -389,7 +388,7 @@ Efectos a 22.05 kHz / 16 bits.
 | "Santuario de Azufre" | Descanso con el Mercante | Campanas, viento, clavecín, 80 BPM |
 | "Heraldo del Abismo" | Rondas de jefe | Orquesta barroca + breakcore, 165 BPM |
 
-**Efectos:** `SFX_Sword_Slash`, `SFX_Shield_Block`, `SFX_Pistol_Fire`, `SFX_Shotgun_Pump`, `SFX_Rifle_FX05`, `SFX_Mag_Reload`, `SFX_Skeleton_Rattle`, `SFX_Demon_Roar`, `SFX_Wrapped_Scream`, `SFX_Shard_Pickup`, `SFX_Divine_Restore`, `SFX_Bell_Truce`, `SFX_Upgrade_Buy`, `SFX_Fall_Impact`, `SFX_Grace_Shatter`.
+**Efectos:** `SFX_Sword_Slash`, `SFX_Pistol_Fire`, `SFX_Shotgun_Pump`, `SFX_Rifle_FX05`, `SFX_Mag_Reload`, `SFX_Skeleton_Rattle`, `SFX_Demon_Roar`, `SFX_Wrapped_Scream`, `SFX_Shard_Pickup`, `SFX_Divine_Restore`, `SFX_Bell_Truce`, `SFX_Upgrade_Buy`, `SFX_Fall_Impact`, `SFX_Grace_Shatter`.
 
 **Voz de Lucifer:** sin cuerpo; líneas procesadas (grave, reverb, lo-fi). Baja la música 30% durante 3 s al hablar. Se burla al inicio, anuncia jefes y ríe cuando HP < 20%.
 

@@ -58,11 +58,18 @@ enum DeathExplosionType { BLOOD, BONES }
 @export var drops: DropData
 
 @export_group("Audio")
-## SFX del enemigo: suena al estar cerca del jugador y al atacar (GDD §14). Null = sin sonido.
+## SFX del enemigo: suena al azar mientras está cerca del jugador, no al golpear (GDD §14).
+## Null = sin sonido.
 @export var sfx_proximity: AudioStream
 
-## Distancia (metros) a la que empieza a sonar sfx_proximity.
-@export var sfx_proximity_range: float = 2.0
+## Distancia (metros) a la que puede sonar sfx_proximity.
+@export var sfx_proximity_range: float = 8.0
 
-## Segundos mínimos entre reproducciones de sfx_proximity (evita spam).
+## Probabilidad (0..1) de que suene en cada chequeo (cada 0,5 s) dentro del rango.
+@export_range(0.0, 1.0, 0.05) var sfx_proximity_chance: float = 0.3
+
+## Segundos mínimos entre reproducciones de sfx_proximity; la espera real es de 1x a 2x.
 @export var sfx_proximity_cooldown: float = 2.0
+
+## Volumen (dB) de sfx_proximity antes del bus SFX, que aplica el slider del jugador.
+@export_range(-60.0, 6.0, 0.5) var sfx_proximity_volume_db: float = -12.0

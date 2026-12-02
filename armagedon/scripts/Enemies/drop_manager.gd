@@ -172,7 +172,7 @@ func _on_pickup_collected(type: int, amount: float) -> void:
 
 func _play_sfx(stream: AudioStream) -> void:
 	if stream != null and AudioManager != null:
-		AudioManager.play_sfx(stream)
+		AudioManager.play_sfx(stream, config.pickup_sfx_volume_db)
 
 
 func _on_round_started(_round_number: int, _is_boss_round: bool) -> void:

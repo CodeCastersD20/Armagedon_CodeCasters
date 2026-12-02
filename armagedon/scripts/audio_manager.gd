@@ -54,12 +54,13 @@ func stop_music() -> void:
 
 
 ## Reproduce un efecto desde el pool: el siguiente SFX no corta al anterior.
-func play_sfx(stream: AudioStream) -> void:
+func play_sfx(stream: AudioStream, volume_db: float = 0.0) -> void:
 	if stream == null:
 		push_error("AudioManager.play_sfx: stream nulo")
 		return
 	var player: AudioStreamPlayer = _acquire_sfx_player()
 	player.stream = stream
+	player.volume_db = volume_db
 	player.play()
 
 

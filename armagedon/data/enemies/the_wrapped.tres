@@ -16,3 +16,4 @@ contact_hit_delay_seconds = 0.45
 damage_number_height = 2.4
 drops = ExtResource("2_drops")
 sfx_proximity = ExtResource("3_sfx")
+sfx_proximity_volume_db = -24.0

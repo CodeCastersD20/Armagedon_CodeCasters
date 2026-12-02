@@ -5,6 +5,7 @@ extends CharacterBody3D
 signal died(enemy: Node)
 signal health_changed(current: float, maximum: float)
 
+const SFX_REROLL_SECONDS: float = 0.5
 const MIN_SPAWN_SEPARATION: float = 0.85
 const NAV_UPDATE_INTERVAL: float = 0.15
 const HIT_STOP_SCALE: float = 0.0
@@ -230,23 +231,21 @@ func _try_contact_damage(distance: float) -> void:
 	if _player.has_method("take_damage"):
 		_player.call("take_damage", _contact_damage, global_position)
 		_contact_timer = data.contact_cooldown
-		_play_sfx()
 
 
-## Reproduce el SFX del enemigo si está dentro del rango de proximidad (GDD §14).
+## Reproduce el SFX del enemigo al azar mientras está cerca del jugador (GDD §14).
+## No suena al golpear: cada chequeo tira `sfx_proximity_chance` y, si suena, el siguiente
+## llega tras un tiempo aleatorio entre 1x y 2x `sfx_proximity_cooldown`.
 func _try_proximity_sfx(distance: float) -> void:
-	if data == null or data.sfx_proximity == null:
+	if data == null or data.sfx_proximity == null or _sfx_timer > 0.0:
 		return
 	if distance > data.sfx_proximity_range:
 		return
-	_play_sfx()
-
-
-func _play_sfx() -> void:
-	if data == null or data.sfx_proximity == null or _sfx_timer > 0.0:
+	if randf() > data.sfx_proximity_chance:
+		_sfx_timer = SFX_REROLL_SECONDS
 		return
-	_sfx_timer = data.sfx_proximity_cooldown
-	AudioManager.play_sfx(data.sfx_proximity)
+	_sfx_timer = randf_range(data.sfx_proximity_cooldown, data.sfx_proximity_cooldown * 2.0)
+	AudioManager.play_sfx(data.sfx_proximity, data.sfx_proximity_volume_db)
 
 
 func _look_toward_direction(direction: Vector3) -> void:

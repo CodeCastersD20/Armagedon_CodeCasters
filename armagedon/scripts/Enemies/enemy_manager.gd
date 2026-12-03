@@ -13,6 +13,9 @@ const FAR_PHYSICS_DIST_SQ: float = 256.0
 const _CROWD_CONFIG: CrowdConfig = preload("res://data/enemies/crowd_config.tres")
 
 static var _instance: EnemyManager
+## Caché del HuecoCentral por escena: evita `find_child()` en cada spawn de enemigo.
+static var _arena_scene_id: int = 0
+static var _arena_has_center_hole: bool = false
 
 var _enemies: Array[Node] = []
 var _player: Node3D
@@ -24,6 +27,8 @@ var _surround_timer: float = 0.0
 var _crowd_alive: Array[Enemy] = []
 var _crowd_positions: PackedVector3Array = PackedVector3Array()
 var _crowd_push: PackedVector3Array = PackedVector3Array()
+var _crowd_angles: PackedFloat32Array = PackedFloat32Array()
+var _crowd_dist_sq: PackedFloat32Array = PackedFloat32Array()
 
 
 static func register(enemy: Node) -> void:
@@ -34,15 +39,30 @@ static func register(enemy: Node) -> void:
 		mgr._enemies.append(enemy)
 
 
-static func unregister(enemy: Node) -> void:
+static func unregister(enemy: Node) -> bool:
 	if _instance == null or enemy == null:
-		return
+		return false
 	var idx: int = _instance._enemies.find(enemy)
-	if idx >= 0:
-		var last: int = _instance._enemies.size() - 1
-		if idx != last:
-			_instance._enemies[idx] = _instance._enemies[last]
-		_instance._enemies.pop_back()
+	if idx < 0:
+		return false
+	var last: int = _instance._enemies.size() - 1
+	if idx != last:
+		_instance._enemies[idx] = _instance._enemies[last]
+	_instance._enemies.pop_back()
+	return true
+
+
+## Indica si la escena actual tiene HuecoCentral, cacheado una vez por escena.
+static func arena_has_center_hole(tree: SceneTree) -> bool:
+	if tree == null or tree.current_scene == null:
+		return false
+	var scene_id: int = tree.current_scene.get_instance_id()
+	if scene_id != _arena_scene_id:
+		_arena_scene_id = scene_id
+		_arena_has_center_hole = (
+			tree.current_scene.find_child("HuecoCentral", true, false) != null
+		)
+	return _arena_has_center_hole
 
 
 static func _get_or_create(tree: SceneTree) -> EnemyManager:
@@ -61,6 +81,8 @@ func _exit_tree() -> void:
 	_enemies.clear()
 	_player = null
 	_camera = null
+	_arena_scene_id = 0
+	_arena_has_center_hole = false
 	if _instance == self:
 		_instance = null
 
@@ -82,21 +104,25 @@ func _physics_process(delta: float) -> void:
 
 	var i: int = count - 1
 	while i >= 0:
-		var enemy: Node = _enemies[i]
-		if (
-			enemy == null
-			or not is_instance_valid(enemy)
-			or not enemy.is_inside_tree()
-			or enemy.call("is_dead")
-		):
-			unregister(enemy)
-			i -= 1
+		var raw: Node = _enemies[i]
+		if raw == null or not is_instance_valid(raw) or not raw.is_inside_tree():
+			# El swap-remove mueve el último enemigo a este índice: no lo saltamos.
+			if unregister(raw):
+				i = mini(i, _enemies.size() - 1)
+			else:
+				i -= 1
+			continue
+		var enemy := raw as Enemy
+		if enemy == null or enemy.is_dead():
+			if unregister(raw):
+				i = mini(i, _enemies.size() - 1)
+			else:
+				i -= 1
 			continue
 
 		var is_far: bool = false
 		if has_player:
-			var dist_sq: float = (enemy as Node3D).global_position.distance_squared_to(player_pos)
-			is_far = dist_sq > FAR_PHYSICS_DIST_SQ
+			is_far = enemy.global_position.distance_squared_to(player_pos) > FAR_PHYSICS_DIST_SQ
 
 		if is_far and ((i + _physics_tick) & 1) != 0:
 			i -= 1
@@ -108,7 +134,7 @@ func _physics_process(delta: float) -> void:
 			allow_nav = true
 			nav_budget -= 1
 
-		enemy.call("step_physics", step_delta, _player, allow_nav)
+		enemy.step_physics(step_delta, _player, allow_nav)
 		i -= 1
 
 	if count > 0:
@@ -175,22 +201,25 @@ func _apply_line_avoidance(player_pos: Vector3) -> void:
 	if weight <= 0.0:
 		return
 	var count: int = _crowd_positions.size()
+	_crowd_angles.resize(count)
+	_crowd_dist_sq.resize(count)
 	for a in count:
-		var rel_a: Vector3 = _crowd_positions[a] - player_pos
-		rel_a.y = 0.0
-		var dist_a_sq: float = rel_a.length_squared()
+		var rel: Vector3 = _crowd_positions[a] - player_pos
+		rel.y = 0.0
+		_crowd_dist_sq[a] = rel.length_squared()
+		_crowd_angles[a] = atan2(rel.z, rel.x)
+	for a in count:
+		var dist_a_sq: float = _crowd_dist_sq[a]
 		if dist_a_sq > range_sq or dist_a_sq < 0.25:
 			continue
-		var angle_a: float = atan2(rel_a.z, rel_a.x)
+		var rel_a: Vector3 = _crowd_positions[a] - player_pos
+		rel_a.y = 0.0
+		var angle_a: float = _crowd_angles[a]
 		for b in count:
-			if b == a:
-				continue
-			var rel_b: Vector3 = _crowd_positions[b] - player_pos
-			rel_b.y = 0.0
 			# Solo el de atrás (a) se aparta del de delante (b).
-			if rel_b.length_squared() >= dist_a_sq:
+			if b == a or _crowd_dist_sq[b] >= dist_a_sq:
 				continue
-			var diff: float = angle_difference(atan2(rel_b.z, rel_b.x), angle_a)
+			var diff: float = angle_difference(_crowd_angles[b], angle_a)
 			if absf(diff) >= limit:
 				continue
 			var side: float = 1.0 if diff >= 0.0 else -1.0
@@ -250,7 +279,9 @@ func _process(delta: float) -> void:
 
 	var i: int = _enemies.size() - 1
 	while i >= 0:
-		var enemy: Node = _enemies[i]
-		if enemy != null and is_instance_valid(enemy) and not enemy.call("is_dead"):
-			enemy.call("step_process", delta, cam_pos, cam_forward, has_cam)
+		var raw: Node = _enemies[i]
+		if raw != null and is_instance_valid(raw) and raw.is_inside_tree():
+			var enemy := raw as Enemy
+			if enemy != null and not enemy.is_dead():
+				enemy.step_process(delta, cam_pos, cam_forward, has_cam)
 		i -= 1

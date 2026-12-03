@@ -17,5 +17,6 @@ assets/animations/universal/UAL1_Standard.glb.import
 *~
 
 # Logs de depuración locales
-logs/
+logs/*
+!logs/.gdignore
 *.log

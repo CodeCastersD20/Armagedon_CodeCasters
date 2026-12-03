@@ -64,6 +64,9 @@ var _player: Node3D
 var _dead: bool = false
 var _spawn_position: Vector3 = Vector3.ZERO
 var _avoid_center_hole: bool = false
+## Textura de respaldo y resolución de snapping de PsxStyle (los define AnimatedEnemy).
+var _psx_fallback_texture: Texture2D
+var _psx_snap_resolution: float = 0.0
 var _abilities: Array[EnemyAbility] = []
 var _behavior: EnemyBehavior
 var _flash_meshes: Array[MeshInstance3D] = []
@@ -87,10 +90,9 @@ func _ready() -> void:
 	set_physics_process(false)
 	set_process(false)
 	_spawn_position = global_position
-	var scene := get_tree().current_scene
-	_avoid_center_hole = scene != null and scene.find_child("HuecoCentral", true, false) != null
+	_avoid_center_hole = _ENEMY_MANAGER.arena_has_center_hole(get_tree())
 	if use_psx_style:
-		PsxStyle.apply(self)
+		PsxStyle.apply(self, _psx_fallback_texture, _psx_snap_resolution)
 		if data != null:
 			PsxStyle.apply_tint(self, data.tint_color)
 	_apply_variant_visuals()
@@ -214,8 +216,8 @@ func step_physics(delta: float, player_node: Node3D, allow_nav: bool = true) -> 
 	move_and_slide()
 	if OS.is_debug_build():
 		_move_log_timer -= delta
-		if _move_log_timer <= 0.0 or is_on_wall():
-			_move_log_timer = 0.25
+		if _move_log_timer <= 0.0:
+			_move_log_timer = 0.5
 			var nav_next: Vector3 = (
 				_nav_agent.get_next_path_position() if _nav_agent != null else Vector3.ZERO
 			)

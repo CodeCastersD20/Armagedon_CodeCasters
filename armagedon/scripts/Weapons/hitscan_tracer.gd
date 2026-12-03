@@ -10,7 +10,6 @@ const TAIL_SPEED: float = 45.0
 static var _pool: Array = []
 static var _mesh: BoxMesh
 static var _material: StandardMaterial3D
-static var _self_script: GDScript
 
 var _from: Vector3 = Vector3.ZERO
 var _to: Vector3 = Vector3.ZERO
@@ -64,9 +63,7 @@ static func _take_from_pool(scene: Node) -> MeshInstance3D:
 			_mesh = BoxMesh.new()
 			_mesh.size = Vector3(WIDTH, WIDTH, 1.0)
 			_mesh.material = _material
-		if _self_script == null:
-			_self_script = load("res://scripts/Weapons/hitscan_tracer.gd") as GDScript
-		tracer = _self_script.new() as MeshInstance3D
+		tracer = HitscanTracer.new()
 		tracer.top_level = true
 		tracer.mesh = _mesh
 		scene.add_child(tracer)

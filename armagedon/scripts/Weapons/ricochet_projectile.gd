@@ -17,7 +17,6 @@ static var _pool: Array = []
 static var _mesh: BoxMesh
 static var _material: StandardMaterial3D
 static var _ray: PhysicsRayQueryParameters3D
-static var _self_script: GDScript
 
 var _velocity: Vector3 = Vector3.ZERO
 var _bounces_left: int = 5
@@ -81,9 +80,7 @@ static func _take_from_pool(scene: Node) -> Node3D:
 			if candidate != null and candidate.is_inside_tree():
 				proj = candidate
 	if proj == null:
-		if _self_script == null:
-			_self_script = load("res://scripts/Weapons/ricochet_projectile.gd") as GDScript
-		proj = _self_script.new() as Node3D
+		proj = RicochetProjectile.new()
 		proj.call("_build_visual")
 		scene.add_child(proj)
 	proj.visible = true

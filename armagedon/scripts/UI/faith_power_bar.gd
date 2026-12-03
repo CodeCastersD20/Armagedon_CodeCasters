@@ -354,9 +354,7 @@ func _on_weapon_changed(weapon: Weapon) -> void:
 	_refresh_sword_slot()
 
 
-func _on_sword_ability_state_changed(
-	unlocked: bool, charging: bool, cooldown_left: float
-) -> void:
+func _on_sword_ability_state_changed(unlocked: bool, charging: bool, cooldown_left: float) -> void:
 	_sword_unlocked = unlocked
 	_sword_charging = charging
 	_sword_cooldown = cooldown_left

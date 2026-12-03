@@ -33,7 +33,9 @@ func _ready() -> void:
 	layer = 10
 	visible = false
 	_builder = ShopCardBuilder.new()
-	var refs: Dictionary = _builder.build_altar_shell(self, close_shop, _on_start_next_round_pressed)
+	var refs: Dictionary = _builder.build_altar_shell(
+		self, close_shop, _on_start_next_round_pressed
+	)
 	_subtitle_label = refs["subtitle_label"] as Label
 	_health_label = refs["health_label"] as Label
 	_faith_label = refs["faith_label"] as Label

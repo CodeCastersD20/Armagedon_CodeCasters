@@ -2,9 +2,7 @@ class_name MerchantNPC
 extends Node3D
 ## Puesto elevador del Mercante Anónimo: sella el hoyo central en ronda y sube en descanso (#81).
 
-const MERCHANT_TEXTURE: Texture2D = preload(
-	"res://assets/models/merchant/MaleVillagerTexture.png"
-)
+const MERCHANT_TEXTURE: Texture2D = preload("res://assets/models/merchant/MaleVillagerTexture.png")
 const IDLE_ANIM_NAME: StringName = &"Armature|Idle"
 const PROMPT_TEXT: String = "HABLAR CON EL MERCANTE"
 const SKIP_REST_TEXT: String = "INICIAR SIGUIENTE RONDA"

@@ -6,11 +6,13 @@ extends Area3D
 
 var _target: Node3D = null
 
+
 func _ready() -> void:
 	# El Player está en Collision Layer 1
 	collision_layer = 0
 	collision_mask = 1
 	body_entered.connect(_on_body_entered)
+
 
 func _physics_process(delta: float) -> void:
 	if is_instance_valid(_target):
@@ -18,9 +20,11 @@ func _physics_process(delta: float) -> void:
 		if global_position.distance_to(_target.global_position) < 0.8:
 			_collect()
 
+
 func _on_body_entered(body: Node3D) -> void:
 	if body.is_in_group("player") or body.name == "Player":
 		_target = body
+
 
 func _collect() -> void:
 	CurrencyManager.add(amount)

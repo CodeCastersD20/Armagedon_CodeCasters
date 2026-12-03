@@ -9,6 +9,7 @@ const DEFAULT_CONFIG_PATH := "res://data/upgrades/currency_config.tres"
 var config: CurrencyData
 var balance: int = 0
 
+
 func _ready() -> void:
 	add_to_group("economy")
 	if ResourceLoader.exists(DEFAULT_CONFIG_PATH):
@@ -17,8 +18,10 @@ func _ready() -> void:
 		config = CurrencyData.new()
 	reset_balance()
 
+
 func get_currency_name() -> String:
 	return config.nombre if config else "Esquirlas de Alma"
+
 
 func add(amount: int) -> void:
 	if amount <= 0:
@@ -26,11 +29,14 @@ func add(amount: int) -> void:
 	balance += amount
 	balance_changed.emit(balance, amount)
 
+
 func add_shards(amount: int) -> void:
 	add(amount)
 
+
 func can_afford(cost: int) -> bool:
 	return cost >= 0 and balance >= cost
+
 
 func spend(cost: int) -> bool:
 	if not can_afford(cost):
@@ -39,6 +45,7 @@ func spend(cost: int) -> bool:
 	currency_spent.emit(cost)
 	balance_changed.emit(balance, -cost)
 	return true
+
 
 ## Llamar al iniciar una nueva partida o al morir (sin progreso entre partidas)
 func reset_balance() -> void:

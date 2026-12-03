@@ -3,9 +3,7 @@ extends Node
 ## Gestiona los Poderes de Fe desbloqueados en la tienda, slots 1-3, cooldowns, efectos y VFX (#80).
 
 signal slots_updated(slots: Array[Dictionary])
-signal cooldown_updated(
-	slot_index: int, remaining: float, duration: float, active_remaining: float
-)
+signal cooldown_updated(slot_index: int, remaining: float, duration: float, active_remaining: float)
 signal power_activated(slot_index: int, power: FaithPowerData, level: int)
 
 const SLOT_COUNT: int = 3
@@ -264,15 +262,18 @@ func get_slots_snapshot() -> Array[Dictionary]:
 	var snapshot: Array[Dictionary] = []
 	for i: int in SLOT_COUNT:
 		var power: FaithPowerData = _slots[i]
-		snapshot.append(
-			{
-				"slot_index": i,
-				"power": power,
-				"level": _levels[i],
-				"cooldown": _cooldowns[i],
-				"cooldown_max": power.cooldown if power != null else 0.0,
-				"active_remaining": _active_timers[i],
-			}
+		(
+			snapshot
+			. append(
+				{
+					"slot_index": i,
+					"power": power,
+					"level": _levels[i],
+					"cooldown": _cooldowns[i],
+					"cooldown_max": power.cooldown if power != null else 0.0,
+					"active_remaining": _active_timers[i],
+				}
+			)
 		)
 	return snapshot
 
@@ -494,9 +495,7 @@ func _update_buff_vfx() -> void:
 		var breath: float = 0.5 + 0.5 * sin(_damage_buff_elapsed * 6.0)
 		dmg_val = (0.42 + 0.24 * breath) * fade
 
-	var any_screen: bool = (
-		heal_val > 0.001 or dmg_val > 0.001 or _flash_intensity > 0.001
-	)
+	var any_screen: bool = heal_val > 0.001 or dmg_val > 0.001 or _flash_intensity > 0.001
 	_vfx_rect.visible = any_screen
 	if any_screen:
 		_vfx_mat.set_shader_parameter("heal_intensity", heal_val)
@@ -738,17 +737,20 @@ func _cast_fireball(damage: float) -> void:
 	if trail != null:
 		trail.restart()
 		trail.emitting = true
-	_active_fireballs.append(
-		{
-			"area": area,
-			"core": core,
-			"light": light,
-			"trail": trail,
-			"velocity": direction * FIREBALL_SPEED,
-			"damage": maxf(damage, 0.0),
-			"time_left": FIREBALL_LIFETIME,
-			"age": 0.0,
-		}
+	(
+		_active_fireballs
+		. append(
+			{
+				"area": area,
+				"core": core,
+				"light": light,
+				"trail": trail,
+				"velocity": direction * FIREBALL_SPEED,
+				"damage": maxf(damage, 0.0),
+				"time_left": FIREBALL_LIFETIME,
+				"age": 0.0,
+			}
+		)
 	)
 	set_physics_process(true)
 
@@ -774,15 +776,18 @@ func _spawn_explosion(pos: Vector3) -> void:
 	if flash_light != null:
 		flash_light.light_energy = EXPLOSION_LIGHT_ENERGY
 		flash_light.visible = true
-	_active_explosions.append(
-		{
-			"root": root,
-			"sphere": sphere,
-			"mat": blast_mat,
-			"embers": embers,
-			"light": flash_light,
-			"elapsed": 0.0,
-		}
+	(
+		_active_explosions
+		. append(
+			{
+				"root": root,
+				"sphere": sphere,
+				"mat": blast_mat,
+				"embers": embers,
+				"light": flash_light,
+				"elapsed": 0.0,
+			}
+		)
 	)
 	set_process(true)
 

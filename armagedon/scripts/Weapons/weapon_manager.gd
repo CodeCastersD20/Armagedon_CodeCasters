@@ -215,6 +215,7 @@ func _prewarm_inactive() -> void:
 	DamageNumber.prewarm(get_tree())
 	EnemyGib.prewarm(get_tree())
 	DropManager.prewarm(get_tree())
+	await PsxStyle.prewarm(get_tree())
 	for weapon: Weapon in _slots:
 		if weapon != null:
 			weapon.prewarm()

@@ -48,6 +48,8 @@ const CAMERA_FLIP: Basis = Basis(
 static var _flame_mesh: QuadMesh
 static var _flame_material: StandardMaterial3D
 static var _flame_curve: Curve
+## Marcas rojas del tajo (ayuda de depuración): desactivadas por defecto por su coste.
+static var debug_slash_marks: bool = false
 
 ## Medidas del modelo "Espada PS1" (las da el visor scenes/Debug/anim_viewer.tscn):
 ## dirección de la hoja, dirección del ancho de la guarda y centro del mango.
@@ -207,8 +209,9 @@ func _perform_combat_hit() -> void:
 	var exclude: Array[RID] = _player_exclude()
 
 	var space_state := get_world_3d().direct_space_state
-	# Las marcas rojas del tajo son ayuda de depuración: no corren en el juego exportado.
-	if OS.is_debug_build():
+	# Las marcas rojas del tajo son ayuda de depuración: no corren en el juego exportado
+	# ni en editor salvo que se activen desde el menú de debug (F1).
+	if OS.is_debug_build() and debug_slash_marks:
 		_mark_slash_line(space_state, camera, exclude)
 	if _hit_shape == null:
 		_hit_shape = SphereShape3D.new()

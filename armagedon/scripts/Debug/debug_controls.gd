@@ -25,7 +25,7 @@ const SLOT_WEAPON_DEFS: Array[Dictionary] = [
 const SUMMON_COLUMNS: int = 2
 const PANEL_WIDTH: float = 560.0
 const PANEL_SCREEN_MARGIN: float = 16.0
-const SNAPSHOT_INTERVAL: float = 2.0
+const SNAPSHOT_INTERVAL: float = 5.0
 
 var _layer: CanvasLayer
 var _panel: PanelContainer
@@ -33,6 +33,7 @@ var _scroll: ScrollContainer
 var _badge: Label
 var _status_label: Label
 var _god_toggle: CheckButton
+var _slash_toggle: CheckButton
 var _next_round_btn: Button
 var _add_shards_btn: Button
 var _replay_entry_btn: Button
@@ -216,6 +217,12 @@ func _build_ui() -> void:
 	_god_toggle.toggled.connect(_on_god_mode_toggled)
 	vbox.add_child(_god_toggle)
 
+	_slash_toggle = CheckButton.new()
+	_slash_toggle.text = "Marcas de tajo (coste alto)"
+	_slash_toggle.button_pressed = Sword.debug_slash_marks
+	_slash_toggle.toggled.connect(_on_slash_marks_toggled)
+	vbox.add_child(_slash_toggle)
+
 	var hp_row := HBoxContainer.new()
 	hp_row.add_theme_constant_override("separation", 3)
 	vbox.add_child(hp_row)
@@ -388,6 +395,10 @@ func _on_god_mode_toggled(enabled: bool) -> void:
 	if _player != null:
 		_player.set_god_mode(enabled)
 	_refresh_ui()
+
+
+func _on_slash_marks_toggled(enabled: bool) -> void:
+	Sword.debug_slash_marks = enabled
 
 
 func _on_damage_pressed() -> void:

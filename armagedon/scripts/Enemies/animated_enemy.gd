@@ -38,9 +38,9 @@ var _ability_anim_timer: float = 0.0
 func _ready() -> void:
 	if _anim == null and _model != null:
 		_anim = _model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	_psx_fallback_texture = fallback_texture
+	_psx_snap_resolution = snap_resolution
 	if _model != null:
-		if use_psx_style:
-			PsxStyle.apply(_model, fallback_texture, snap_resolution)
 		_fit_model()
 	super._ready()
 	if _anim != null:

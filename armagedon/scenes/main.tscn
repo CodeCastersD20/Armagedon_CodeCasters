@@ -52,7 +52,6 @@ sfx_bell_truce = ExtResource("20_bell")
 
 [node name="HordeSpawner" type="Node" parent="." unique_id=561283717]
 script = ExtResource("9_horde")
-enabled = false
 config = ExtResource("10_hordecfg")
 
 [node name="FaithPowerManager" type="Node" parent="."]

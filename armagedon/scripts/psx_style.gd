@@ -75,6 +75,30 @@ static func _make_material(
 	return material
 
 
+## Compila el shader PSX una vez al cargar (quad diminuto frente a la cámara 2 frames),
+## para que el primer enemigo no lo compile en pleno spawn.
+static func prewarm(tree: SceneTree) -> void:
+	if tree == null or tree.current_scene == null:
+		return
+	var camera: Camera3D = tree.root.get_camera_3d()
+	if camera == null:
+		return
+	var mesh_instance := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.02, 0.02)
+	mesh_instance.mesh = quad
+	var material := ShaderMaterial.new()
+	material.shader = SHADER
+	mesh_instance.material_override = material
+	mesh_instance.top_level = true
+	tree.current_scene.add_child(mesh_instance)
+	mesh_instance.global_position = camera.global_position - camera.global_basis.z * 0.5
+	await tree.process_frame
+	await tree.process_frame
+	if is_instance_valid(mesh_instance):
+		mesh_instance.queue_free()
+
+
 ## Multiplica el color del material PSX de cada malla por `tint`. Reutiliza materiales por color.
 ## Llamar después de `apply()`.
 static func apply_tint(root: Node, tint: Color) -> void:

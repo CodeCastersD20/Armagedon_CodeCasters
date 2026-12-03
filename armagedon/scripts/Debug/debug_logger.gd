@@ -7,11 +7,16 @@ const EDITOR_LOG_DIR: String = "res://logs"
 const EDITOR_LOG_FILE: String = "res://logs/debug.log"
 const EXPORT_LOG_DIR: String = "user://logs"
 const EXPORT_LOG_FILE: String = "user://logs/debug.log"
+const FLUSH_INTERVAL_SECONDS: float = 0.5
+const FLUSH_LINE_INTERVAL: int = 50
 
 static var _initialized: bool = false
 static var _abs_path: String = ""
 static var _engine_logger: Logger
 static var _writing: bool = false
+static var _file: FileAccess
+static var _lines_since_flush: int = 0
+static var _last_flush_msec: int = 0
 
 
 class _EngineLogBridge:
@@ -58,11 +63,15 @@ static func start_session() -> void:
 	var dir_abs: String = ProjectSettings.globalize_path(dir_path)
 	DirAccess.make_dir_recursive_absolute(dir_abs)
 	_abs_path = ProjectSettings.globalize_path(file_path)
-	var file: FileAccess = FileAccess.open(_abs_path, FileAccess.WRITE)
-	if file == null:
+	_close_file()
+	_file = FileAccess.open(_abs_path, FileAccess.WRITE)
+	if _file == null:
+		_initialized = false
 		return
-	file.store_line("=== Armagedon Debug Log | %s ===" % Time.get_datetime_string_from_system())
-	file.close()
+	_file.store_line("=== Armagedon Debug Log | %s ===" % Time.get_datetime_string_from_system())
+	_lines_since_flush = 0
+	_last_flush_msec = Time.get_ticks_msec()
+	_file.flush()
 	_initialized = true
 	if _engine_logger == null:
 		_engine_logger = _EngineLogBridge.new()
@@ -73,6 +82,9 @@ static func stop_session() -> void:
 	if _engine_logger != null:
 		OS.remove_logger(_engine_logger)
 		_engine_logger = null
+	_close_file()
+	_initialized = false
+	_abs_path = ""
 
 
 static func write(tag: String, message: String) -> void:
@@ -81,14 +93,27 @@ static func write(tag: String, message: String) -> void:
 	_writing = true
 	if not _initialized:
 		start_session()
-	if _abs_path != "":
-		var file: FileAccess = FileAccess.open(_abs_path, FileAccess.READ_WRITE)
-		if file != null:
-			file.seek_end()
-			var secs: float = float(Time.get_ticks_msec()) / 1000.0
-			file.store_line("[%.3fs] [%s] %s" % [secs, tag, message])
-			file.close()
+	if _file != null and _abs_path != "":
+		var secs: float = float(Time.get_ticks_msec()) / 1000.0
+		_file.store_line("[%.3fs] [%s] %s" % [secs, tag, message])
+		_lines_since_flush += 1
+		var now: int = Time.get_ticks_msec()
+		if (
+			_lines_since_flush >= FLUSH_LINE_INTERVAL
+			or now - _last_flush_msec >= int(FLUSH_INTERVAL_SECONDS * 1000.0)
+		):
+			_file.flush()
+			_lines_since_flush = 0
+			_last_flush_msec = now
 	_writing = false
+
+
+static func _close_file() -> void:
+	if _file != null:
+		_file.flush()
+		_file = null
+	_lines_since_flush = 0
+	_last_flush_msec = 0
 
 
 static func log_spawn(source: String, enemy: Node, pos: Vector3, round_number: int) -> void:

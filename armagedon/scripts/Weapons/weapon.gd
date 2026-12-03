@@ -40,6 +40,7 @@ var _muzzle_left: float = 0.0
 var _muzzle_flash: MeshInstance3D
 var _mesh_instance: MeshInstance3D
 var _player_body: CollisionObject3D
+var _player_exclude_cache: Array[RID] = []
 var _base_recoil_tween: Tween
 var _initial_rot_x: float = 0.0
 var _initial_pos_y: float = 0.0
@@ -282,10 +283,10 @@ func _play_base_recoil() -> void:
 func _player_exclude() -> Array[RID]:
 	if _player_body == null or not is_instance_valid(_player_body):
 		_player_body = get_tree().get_first_node_in_group("player") as CollisionObject3D
-	var exclude: Array[RID] = []
-	if _player_body != null:
-		exclude.append(_player_body.get_rid())
-	return exclude
+		_player_exclude_cache.clear()
+		if _player_body != null:
+			_player_exclude_cache.append(_player_body.get_rid())
+	return _player_exclude_cache
 
 
 ## Toma un nodo libre del pool o crea uno nuevo (solo la primera vez que hace falta).

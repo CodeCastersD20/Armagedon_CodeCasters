@@ -1,11 +1,14 @@
 class_name HordeSpawner
 extends Node
-## Mantiene la horda de la ronda (GDD §9): repone enemigos hasta `target_count`.
+## Mantiene la horda de la ronda (GDD §9): repone enemigos hasta `target_count`
+## desde un cupo total por ronda, con aparición escalonada para no bajar los FPS.
 ## Elige el tipo por ronda, variantes con habilidad y campeones.
 
 const FALLBACK_SPAWN_RADIUS: float = 22.0
 const SPAWN_JITTER: float = 1.5
 const MIN_SPAWN_CLEARANCE: float = 1.5
+## Si no se puede instanciar (tope duro o datos inválidos), espera antes de reintentar.
+const RETRY_COOLDOWN: float = 0.25
 
 @export var enabled: bool = true
 @export var config: HordeConfig
@@ -15,9 +18,11 @@ var _spawn_points: Array[Node3D] = []
 ## Sin tipar: pueden contener instancias ya liberadas (se comprueban con is_instance_valid).
 var _alive: Array = []
 var _round: int = 0
+var _is_boss_round: bool = false
 var _active: bool = false
-var _pending: int = 0
-var _round_token: int = 0
+var _finishing: bool = false
+var _remaining_spawns: int = 0
+var _spawn_cooldown: float = 0.0
 var _avoid_center_hole: bool = false
 
 
@@ -28,6 +33,25 @@ func _ready() -> void:
 		push_error("HordeSpawner sin HordeConfig: desactivado")
 		return
 	_connect_round_manager.call_deferred()
+	if not EnemyEvents.enemy_died.is_connected(_on_enemy_died):
+		EnemyEvents.enemy_died.connect(_on_enemy_died)
+
+
+func _exit_tree() -> void:
+	if EnemyEvents.enemy_died.is_connected(_on_enemy_died):
+		EnemyEvents.enemy_died.disconnect(_on_enemy_died)
+	if not is_instance_valid(_round_manager):
+		return
+	if _round_manager.round_started.is_connected(_on_round_started):
+		_round_manager.round_started.disconnect(_on_round_started)
+	if _round_manager.rest_started.is_connected(_on_round_over):
+		_round_manager.rest_started.disconnect(_on_round_over)
+	if _round_manager.escape_started.is_connected(_on_round_over):
+		_round_manager.escape_started.disconnect(_on_round_over)
+	if _round_manager.transition_started.is_connected(_on_round_over):
+		_round_manager.transition_started.disconnect(_on_round_over)
+	if _round_manager.state_changed.is_connected(_on_state_changed):
+		_round_manager.state_changed.disconnect(_on_state_changed)
 
 
 func _connect_round_manager() -> void:
@@ -49,38 +73,62 @@ func _connect_round_manager() -> void:
 				_spawn_points.append(child as Node3D)
 
 
-func _on_round_started(round_number: int, _is_boss: bool) -> void:
+func _physics_process(delta: float) -> void:
+	if not _active:
+		return
+	_spawn_cooldown = maxf(_spawn_cooldown - delta, 0.0)
+	_prune_alive()
+	if _spawn_cooldown > 0.0 or _remaining_spawns <= 0:
+		return
+	var budget: int = maxi(config.max_spawns_per_tick, 1)
+	budget = mini(budget, mini(config.target_count - _alive.size(), _remaining_spawns))
+	var spawned: int = 0
+	while spawned < budget:
+		if not _spawn_one():
+			_spawn_cooldown = RETRY_COOLDOWN
+			return
+		spawned += 1
+
+
+func _on_round_started(round_number: int, is_boss: bool) -> void:
 	_clear_horde()
 	_round = round_number
+	_is_boss_round = is_boss
 	_active = true
-	_fill()
+	_finishing = false
+	_remaining_spawns = maxi(config.round_spawn_quota, 0)
+	_spawn_cooldown = 0.0
 
 
 func _on_round_over(_round_number: int) -> void:
 	_active = false
+	_finishing = false
 	_clear_horde()
 
 
 func _on_state_changed(new_state: RoundManager.State, _old_state: RoundManager.State) -> void:
 	if new_state == RoundManager.State.IDLE:
 		_active = false
+		_finishing = false
 		_clear_horde()
 
 
+## Las bajas llegan por EnemyEvents (canal global); la reposición es por déficit real.
+func _on_enemy_died(_enemy_type: StringName, _death_position: Vector3) -> void:
+	if not _active:
+		return
+	_prune_alive()
+	var missing: int = config.target_count - _alive.size()
+	if missing > 0 and _remaining_spawns > 0:
+		_spawn_cooldown = maxf(_spawn_cooldown, config.respawn_delay)
+	_try_finish_round.call_deferred()
+
+
 func _clear_horde() -> void:
-	_round_token += 1
-	_pending = 0
 	for raw in _alive:
 		if is_instance_valid(raw) and not (raw as Enemy).is_dead():
 			(raw as Enemy).queue_free()
 	_alive.clear()
-
-
-func _fill() -> void:
-	_prune_alive()
-	var missing: int = config.target_count - _alive.size() - _pending
-	for i in maxi(missing, 0):
-		_spawn_one()
 
 
 ## Quita de `_alive` los enemigos liberados o muertos (sin tipar: pueden estar liberados).
@@ -91,33 +139,54 @@ func _prune_alive() -> void:
 			_alive.remove_at(i)
 
 
-func _spawn_one() -> void:
-	if not _active:
+## Cierra la ronda normal cuando se agotó el cupo y no queda ningún enemigo vivo.
+## En rondas con jefe el cierre lo hace la muerte del jefe (transición).
+func _try_finish_round() -> void:
+	if not _active or _finishing or _is_boss_round or _round_manager == null:
 		return
+	_prune_alive()
+	if _remaining_spawns > 0 or not _alive.is_empty() or _has_live_enemies():
+		return
+	_finishing = true
+	_active = false
+	_round_manager.end_round()
+
+
+func _has_live_enemies() -> bool:
+	for raw in get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(raw):
+			continue
+		var enemy := raw as Enemy
+		if enemy != null and not enemy.is_dead():
+			return true
+	return false
+
+
+func _spawn_one() -> bool:
+	if not _active or _remaining_spawns <= 0:
+		return false
 	if get_tree().get_nodes_in_group("enemies").size() >= config.hard_cap:
-		return
+		return false
 	var entry: HordeEntry = _pick_entry()
-	if entry == null or entry.scene == null:
-		return
+	var scene: Node = get_tree().current_scene
+	if entry == null or entry.scene == null or scene == null:
+		return false
 	var enemy: Enemy = entry.scene.instantiate() as Enemy
 	if enemy == null:
 		push_error("HordeSpawner: escena de horda no es un Enemy")
-		return
+		return false
 	enemy.start_round = _round
 	var variant: HordeVariant = _pick_variant(entry)
 	if variant != null:
 		enemy.data = variant.data
 	if _should_be_champion():
 		enemy.champion_data = config.champion
-	var scene: Node = get_tree().current_scene
-	if scene == null:
-		enemy.queue_free()
-		return
-	enemy.died.connect(_on_enemy_died)
 	scene.add_child(enemy)
 	enemy.set_spawn_position(_pick_spawn_position())
 	DebugLogger.log_spawn("HordeSpawner", enemy, enemy.global_position, _round)
 	_alive.append(enemy)
+	_remaining_spawns -= 1
+	return true
 
 
 func _pick_entry() -> HordeEntry:
@@ -221,17 +290,3 @@ func _is_clear(pos: Vector3, occupied: Array[Node]) -> bool:
 			if diff.length_squared() < min_sq:
 				return false
 	return true
-
-
-func _on_enemy_died(enemy: Node) -> void:
-	_alive.erase(enemy)
-	if not _active:
-		return
-	var token: int = _round_token
-	_pending += 1
-	await get_tree().create_timer(config.respawn_delay).timeout
-	if token != _round_token:
-		return
-	_pending = maxi(_pending - 1, 0)
-	if _active and is_inside_tree():
-		_spawn_one()

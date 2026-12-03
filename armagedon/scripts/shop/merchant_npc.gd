@@ -6,8 +6,8 @@ const MERCHANT_TEXTURE: Texture2D = preload(
 	"res://assets/models/merchant/MaleVillagerTexture.png"
 )
 const IDLE_ANIM_NAME: StringName = &"Armature|Idle"
-const PROMPT_TEXT: String = "[F] Hablar con el Mercante Anónimo"
-const SKIP_REST_TEXT: String = "[N] Iniciar siguiente ronda"
+const PROMPT_TEXT: String = "HABLAR CON EL MERCANTE"
+const SKIP_REST_TEXT: String = "INICIAR SIGUIENTE RONDA"
 const RANDOM_OFFER_COUNT: int = 4
 const LIGHT_ENERGY_ACTIVE: float = 3.0
 const WEAPON_LIGHT_ENERGY: float = 1.8
@@ -52,7 +52,6 @@ var _round_manager: RoundManager
 var _weapon_cache_root: Node3D
 var _prompt_layer: CanvasLayer
 var _prompt_panel: PanelContainer
-var _prompt_label: Label
 var _skip_rest_panel: PanelContainer
 
 @onready var _elevator_root: AnimatableBody3D = $PlataformaMercader
@@ -509,70 +508,53 @@ func _build_prompt_ui() -> void:
 	anchor.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_prompt_layer.add_child(anchor)
 
-	_prompt_panel = PanelContainer.new()
+	var bottom_center := CenterContainer.new()
+	bottom_center.name = "MerchantPromptCenter"
+	bottom_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bottom_center.anchor_left = 0.0
+	bottom_center.anchor_right = 1.0
+	bottom_center.anchor_top = 1.0
+	bottom_center.anchor_bottom = 1.0
+	bottom_center.offset_top = -114.0
+	bottom_center.offset_bottom = -84.0
+	anchor.add_child(bottom_center)
+
+	_prompt_panel = ShopTheme.make_prompt_ribbon(
+		"F",
+		PROMPT_TEXT,
+		ShopTheme.COLOR_CYAN_BG,
+		ShopTheme.COLOR_SPECTRAL_CYAN,
+		ShopTheme.COLOR_SPECTRAL_CYAN,
+		ShopTheme.COLOR_SPECTRAL_CYAN,
+		10
+	)
 	_prompt_panel.name = "MerchantPromptPanel"
-	_prompt_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_prompt_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_prompt_panel.offset_left = -135.0
-	_prompt_panel.offset_right = 135.0
-	_prompt_panel.offset_top = -78.0
-	_prompt_panel.offset_bottom = -54.0
-	_prompt_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_prompt_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.04, 0.08, 0.16, 0.88)
-	style.border_color = Color(0.35, 0.72, 1.0, 0.95)
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(3)
-	style.content_margin_left = 10.0
-	style.content_margin_right = 10.0
-	style.content_margin_top = 3.0
-	style.content_margin_bottom = 3.0
-	_prompt_panel.add_theme_stylebox_override("panel", style)
 	_prompt_panel.visible = false
-	anchor.add_child(_prompt_panel)
+	bottom_center.add_child(_prompt_panel)
 
-	_prompt_label = Label.new()
-	_prompt_label.text = PROMPT_TEXT
-	_prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_prompt_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_prompt_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_prompt_label.add_theme_font_size_override("font_size", 10)
-	_prompt_label.add_theme_color_override("font_color", Color(0.76, 0.92, 1.0, 1.0))
-	_prompt_panel.add_child(_prompt_label)
+	var top_center := CenterContainer.new()
+	top_center.name = "SkipRestHintCenter"
+	top_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_center.anchor_left = 0.0
+	top_center.anchor_right = 1.0
+	top_center.anchor_top = 0.0
+	top_center.anchor_bottom = 0.0
+	top_center.offset_top = 8.0
+	top_center.offset_bottom = 34.0
+	anchor.add_child(top_center)
 
-	_skip_rest_panel = PanelContainer.new()
+	_skip_rest_panel = ShopTheme.make_prompt_ribbon(
+		"N",
+		SKIP_REST_TEXT,
+		ShopTheme.COLOR_CRIMSON_BG,
+		ShopTheme.COLOR_GOLD,
+		ShopTheme.COLOR_GOLD_BRIGHT,
+		ShopTheme.COLOR_GOLD,
+		9
+	)
 	_skip_rest_panel.name = "SkipRestHintPanel"
-	_skip_rest_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_skip_rest_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_skip_rest_panel.offset_left = -105.0
-	_skip_rest_panel.offset_right = 105.0
-	_skip_rest_panel.offset_top = 12.0
-	_skip_rest_panel.offset_bottom = 34.0
-	_skip_rest_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-
-	var skip_style := StyleBoxFlat.new()
-	skip_style.bg_color = Color(0.06, 0.05, 0.11, 0.86)
-	skip_style.border_color = Color(0.95, 0.78, 0.42, 0.9)
-	skip_style.set_border_width_all(1)
-	skip_style.set_corner_radius_all(3)
-	skip_style.content_margin_left = 10.0
-	skip_style.content_margin_right = 10.0
-	skip_style.content_margin_top = 2.0
-	skip_style.content_margin_bottom = 2.0
-	_skip_rest_panel.add_theme_stylebox_override("panel", skip_style)
 	_skip_rest_panel.visible = false
-	anchor.add_child(_skip_rest_panel)
-
-	var skip_label := Label.new()
-	skip_label.text = SKIP_REST_TEXT
-	skip_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	skip_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	skip_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	skip_label.add_theme_font_size_override("font_size", 10)
-	skip_label.add_theme_color_override("font_color", Color(0.96, 0.84, 0.52, 1.0))
-	_skip_rest_panel.add_child(skip_label)
+	top_center.add_child(_skip_rest_panel)
 
 
 func _update_prompt_visibility() -> void:

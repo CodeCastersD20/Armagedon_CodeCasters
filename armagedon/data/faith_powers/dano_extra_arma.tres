@@ -1,6 +1,8 @@
 [gd_resource type="Resource" script_class="FaithPowerData" format=3 uid="uid://ny8lwn1b6srf"]
 
 [ext_resource type="Script" uid="uid://dekyfpxac1bah" path="res://scripts/shop/faith_power_data.gd" id="1_jfdgx"]
+[ext_resource type="Texture2D" path="res://assets/icons/shop/icon_weapon_buff.png" id="2_icon"]
+[ext_resource type="Texture2D" path="res://assets/icons/shop/icon_weapon_buff_gray.png" id="3_icon_disabled"]
 
 [resource]
 script = ExtResource("1_jfdgx")
@@ -11,3 +13,5 @@ costo_fe = 30.0
 cooldown = 10.0
 duracion = 8.0
 valor_por_nivel = 15.0
+icon = ExtResource("2_icon")
+icon_disabled = ExtResource("3_icon_disabled")

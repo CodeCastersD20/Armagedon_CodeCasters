@@ -19,6 +19,7 @@ const ID_PERSONAJE_DASH: StringName = &"personaje_dash"
 const ID_PERSONAJE_VELOCIDAD: StringName = &"personaje_velocidad"
 const ID_PERSONAJE_DOBLE_SALTO: StringName = &"personaje_doble_salto"
 const ID_PERSONAJE_DASH_AIRE: StringName = &"personaje_dash_aire"
+const ID_HABILIDAD_TAJO_DISTANCIA: StringName = &"habilidad_tajo_distancia"
 
 var melee_flat_damage: float = 0.0
 var melee_pct_damage: float = 0.0
@@ -37,6 +38,7 @@ var bonus_dash_charges: float = 0.0
 var speed_pct_bonus: float = 0.0
 var bonus_air_jumps: int = 0
 var unlock_air_dash: bool = false
+var flame_slash_unlocked: bool = false
 var temporary_damage_bonus: float = 0.0
 
 var _applied_levels: Dictionary = {}
@@ -82,6 +84,7 @@ func reset_upgrades() -> void:
 	speed_pct_bonus = 0.0
 	bonus_air_jumps = 0
 	unlock_air_dash = false
+	flame_slash_unlocked = false
 	temporary_damage_bonus = 0.0
 	_applied_levels.clear()
 	_resolve_refs()
@@ -237,6 +240,9 @@ func _apply_stat_delta(upgrade_id: StringName, amount: float) -> void:
 		ID_PERSONAJE_DASH_AIRE:
 			unlock_air_dash = true
 			_sync_player(0.0, 0.0)
+		ID_HABILIDAD_TAJO_DISTANCIA:
+			flame_slash_unlocked = true
+			_sync_weapons(0)
 
 
 func _sync_player(health_delta: float, dash_delta: float) -> void:
@@ -261,6 +267,8 @@ func _sync_weapons(added_mag_bullets: int) -> void:
 	for weapon: Weapon in _weapon_manager.get_weapons():
 		if weapon == null:
 			continue
+		if weapon is Sword:
+			(weapon as Sword).set_flame_slash_unlocked(flame_slash_unlocked)
 		if weapon.is_melee():
 			weapon.apply_upgrade_modifiers(
 				melee_flat_damage + temporary_damage_bonus,

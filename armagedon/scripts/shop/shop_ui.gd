@@ -1,46 +1,24 @@
 class_name ShopUI
 extends CanvasLayer
-## Interfaz de compra del Mercante Anónimo durante el descanso entre rondas (GDD §8, #78).
+## Altar del Mercante Anónimo: interfaz PSX / Dark Gothic de compras en descanso (GDD §8, #78).
 
 signal shop_opened
 signal shop_closed
 signal purchase_completed(item: Resource, new_level: int)
 
 const RANDOM_OFFER_COUNT: int = 4
-const PANEL_WIDTH: float = 596.0
-const ALWAYS_CARD_HEIGHT: float = 46.0
-const RANDOM_CARD_HEIGHT: float = 58.0
-const MERCHANT_DIALOGUE: String = "«Las almas que siegas pesan en tus manos, Arcángel…»"
+const PANEL_WIDTH: float = 608.0
+const ICON_SIZE: float = 48.0
+const ALWAYS_CARD_HEIGHT: float = 54.0
+const RANDOM_CARD_HEIGHT: float = 82.0
+const BUY_BTN_HEIGHT: float = 18.0
+const CATEGORY_BAR_HEIGHT: float = 3.0
 
-const COLOR_BACKDROP := Color(0.03, 0.01, 0.02, 0.74)
-const COLOR_PANEL_BG := Color(0.08, 0.03, 0.04, 0.96)
-const COLOR_PANEL_BORDER := Color(0.68, 0.12, 0.16, 1.0)
-const COLOR_SEPARATOR := Color(0.55, 0.10, 0.14, 0.85)
-const COLOR_TITLE := Color(0.95, 0.78, 0.42, 1.0)
-const COLOR_DIALOGUE_BG := Color(0.05, 0.09, 0.17, 0.92)
-const COLOR_DIALOGUE_BORDER := Color(0.32, 0.62, 0.95, 0.85)
-const COLOR_DIALOGUE_TEXT := Color(0.76, 0.90, 1.0, 1.0)
-const COLOR_SECTION := Color(0.88, 0.30, 0.32, 1.0)
-const COLOR_BALANCE := Color(0.55, 0.85, 1.0, 1.0)
-const COLOR_TEXT_PRIMARY := Color(0.95, 0.90, 0.86, 1.0)
-const COLOR_TEXT_EFFECT := Color(0.78, 0.70, 0.68, 1.0)
-const COLOR_TEXT_MUTED := Color(0.50, 0.44, 0.45, 1.0)
-const COLOR_LEVEL := Color(0.92, 0.74, 0.38, 1.0)
-const COLOR_PRICE_OK := Color(0.55, 0.85, 1.0, 1.0)
-const COLOR_PRICE_LOW := Color(0.78, 0.28, 0.28, 1.0)
-const COLOR_PURCHASED := Color(0.45, 0.85, 0.50, 1.0)
-const COLOR_MAXED := Color(0.72, 0.58, 0.34, 1.0)
-const COLOR_BTN_BG := Color(0.14, 0.05, 0.06, 0.96)
-const COLOR_BTN_BORDER := Color(0.42, 0.12, 0.15, 1.0)
-const COLOR_BTN_HOVER_BG := Color(0.24, 0.07, 0.09, 0.98)
-const COLOR_BTN_HOVER_BORDER := Color(0.86, 0.22, 0.24, 1.0)
-const COLOR_BTN_PRESSED_BG := Color(0.32, 0.09, 0.11, 1.0)
-const COLOR_BTN_FOCUS_BG := Color(0.22, 0.07, 0.09, 0.98)
-const COLOR_BTN_DISABLED_BG := Color(0.09, 0.05, 0.06, 0.78)
-const COLOR_BTN_DISABLED_BORDER := Color(0.24, 0.12, 0.14, 0.75)
-const COLOR_NEXT_BTN_BG := Color(0.08, 0.16, 0.25, 0.96)
-const COLOR_NEXT_BTN_BORDER := Color(0.34, 0.70, 0.96, 1.0)
-const COLOR_NEXT_BTN_HOVER_BG := Color(0.13, 0.25, 0.38, 0.98)
+const HEX_GOLD: String = "#f3c85d"
+const HEX_CYAN: String = "#4ecdc4"
+const HEX_CRIMSON: String = "#e85a5e"
+const HEX_BONE: String = "#efe6d8"
+const HEX_MUTED: String = "#8c7d85"
 
 # TODO(GDD §12): asignar SFX_Upgrade_Buy
 @export var sfx_upgrade_buy: AudioStream
@@ -49,20 +27,41 @@ var _is_open: bool = false
 var _purchased_random_ids: Dictionary = {}
 var _always_entries: Array[Dictionary] = []
 var _random_entries: Array[Dictionary] = []
+var _subtitle_label: Label
+var _health_label: Label
+var _faith_label: Label
 var _balance_label: Label
-var _dialogue_label: Label
 var _always_container: HBoxContainer
 var _random_grid: GridContainer
 var _next_round_button: Button
 var _close_button: Button
 var _round_manager: RoundManager
-var _style_btn_normal: StyleBoxFlat
-var _style_btn_hover: StyleBoxFlat
-var _style_btn_pressed: StyleBoxFlat
-var _style_btn_focus: StyleBoxFlat
-var _style_btn_disabled: StyleBoxFlat
+var _player: Player
+
+var _style_altar_outer: StyleBoxFlat
+var _style_altar_inner: StyleBoxFlat
+var _style_vitals_hp: StyleBoxFlat
+var _style_vitals_faith: StyleBoxFlat
+var _style_shards_badge: StyleBoxFlat
+var _style_card_normal: StyleBoxFlat
+var _style_card_disabled: StyleBoxFlat
+var _style_icon_frame: StyleBoxFlat
+var _style_icon_frame_disabled: StyleBoxFlat
+var _style_relic_normal: StyleBoxFlat
+var _style_relic_hover: StyleBoxFlat
+var _style_relic_pressed: StyleBoxFlat
+var _style_relic_focus: StyleBoxFlat
+var _style_relic_disabled: StyleBoxFlat
+var _style_buy_normal: StyleBoxFlat
+var _style_buy_hover: StyleBoxFlat
+var _style_buy_pressed: StyleBoxFlat
+var _style_buy_focus: StyleBoxFlat
+var _style_buy_disabled: StyleBoxFlat
+var _style_close_normal: StyleBoxFlat
+var _style_close_hover: StyleBoxFlat
 var _style_next_normal: StyleBoxFlat
 var _style_next_hover: StyleBoxFlat
+var _style_next_pressed: StyleBoxFlat
 
 
 func _ready() -> void:
@@ -76,7 +75,7 @@ func _ready() -> void:
 	if not ShopManager.offer_generated.is_connected(_on_offer_generated):
 		ShopManager.offer_generated.connect(_on_offer_generated)
 	_update_balance_label()
-	_connect_round_manager.call_deferred()
+	_connect_scene_refs.call_deferred()
 
 
 func _exit_tree() -> void:
@@ -86,6 +85,11 @@ func _exit_tree() -> void:
 		ShopManager.offer_generated.disconnect(_on_offer_generated)
 	if is_instance_valid(_round_manager) and _round_manager.rest_ended.is_connected(on_rest_ended):
 		_round_manager.rest_ended.disconnect(on_rest_ended)
+	if is_instance_valid(_player):
+		if _player.health_changed.is_connected(_on_player_health_changed):
+			_player.health_changed.disconnect(_on_player_health_changed)
+		if _player.faith_changed.is_connected(_on_player_faith_changed):
+			_player.faith_changed.disconnect(_on_player_faith_changed)
 
 
 func _input(event: InputEvent) -> void:
@@ -93,10 +97,15 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey:
 		var key_event := event as InputEventKey
-		if key_event.pressed and not key_event.echo and key_event.keycode == KEY_ESCAPE:
-			close_shop()
-			get_viewport().set_input_as_handled()
-			return
+		if key_event.pressed and not key_event.echo:
+			if key_event.keycode == KEY_ESCAPE:
+				close_shop()
+				get_viewport().set_input_as_handled()
+				return
+			if key_event.keycode == KEY_N and _can_start_next_round():
+				_on_start_next_round_pressed()
+				get_viewport().set_input_as_handled()
+				return
 	if event.is_action_pressed("ui_cancel"):
 		close_shop()
 		get_viewport().set_input_as_handled()
@@ -114,10 +123,10 @@ func open_shop(roll_new: bool = true) -> void:
 		_purchased_random_ids.clear()
 	_is_open = true
 	visible = true
-	if _dialogue_label != null:
-		_dialogue_label.text = MERCHANT_DIALOGUE
 	# TODO(#85): reproducir SFX/voz del Mercante al abrir la tienda
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_connect_scene_refs()
+	_update_header_state()
 	_update_next_round_button()
 	_populate_offers()
 	_update_balance_label()
@@ -147,41 +156,101 @@ func is_open() -> bool:
 	return _is_open
 
 
-func _connect_round_manager() -> void:
-	_round_manager = get_tree().get_first_node_in_group("round_manager") as RoundManager
-	if _round_manager == null:
-		return
-	if not _round_manager.rest_ended.is_connected(on_rest_ended):
+func _connect_scene_refs() -> void:
+	if _round_manager == null or not is_instance_valid(_round_manager):
+		_round_manager = get_tree().get_first_node_in_group("round_manager") as RoundManager
+	if _round_manager != null and not _round_manager.rest_ended.is_connected(on_rest_ended):
 		_round_manager.rest_ended.connect(on_rest_ended)
+	if _player == null or not is_instance_valid(_player):
+		_player = get_tree().get_first_node_in_group("player") as Player
+	if _player != null:
+		if not _player.health_changed.is_connected(_on_player_health_changed):
+			_player.health_changed.connect(_on_player_health_changed)
+		if not _player.faith_changed.is_connected(_on_player_faith_changed):
+			_player.faith_changed.connect(_on_player_faith_changed)
 
 
 func _init_styles() -> void:
-	_style_btn_normal = _make_box(COLOR_BTN_BG, COLOR_BTN_BORDER, 1, 3)
-	_style_btn_hover = _make_box(COLOR_BTN_HOVER_BG, COLOR_BTN_HOVER_BORDER, 1, 3)
-	_style_btn_pressed = _make_box(COLOR_BTN_PRESSED_BG, COLOR_TITLE, 1, 3)
-	_style_btn_focus = _make_box(COLOR_BTN_FOCUS_BG, COLOR_TITLE, 2, 3)
-	_style_btn_disabled = _make_box(COLOR_BTN_DISABLED_BG, COLOR_BTN_DISABLED_BORDER, 1, 3)
-	_style_next_normal = _make_box(COLOR_NEXT_BTN_BG, COLOR_NEXT_BTN_BORDER, 1, 3)
-	_style_next_hover = _make_box(COLOR_NEXT_BTN_HOVER_BG, COLOR_TITLE, 1, 3)
-
-
-func _make_box(bg: Color, border: Color, border_width: int, radius: int) -> StyleBoxFlat:
-	var box := StyleBoxFlat.new()
-	box.bg_color = bg
-	box.border_color = border
-	box.set_border_width_all(border_width)
-	box.set_corner_radius_all(radius)
-	box.content_margin_left = 6.0
-	box.content_margin_right = 6.0
-	box.content_margin_top = 4.0
-	box.content_margin_bottom = 4.0
-	return box
+	_style_altar_outer = ShopTheme.make_box(
+		ShopTheme.COLOR_OBSIDIAN_SHOP, ShopTheme.COLOR_IRON_BORDER, 2, 0.0, 0.0, true
+	)
+	_style_altar_outer.shadow_size = 4
+	_style_altar_outer.shadow_offset = Vector2(3.0, 3.0)
+	_style_altar_inner = ShopTheme.make_box(
+		Color(0.0, 0.0, 0.0, 0.0), ShopTheme.COLOR_IRON_DIM, 1, 10.0, 6.0, false
+	)
+	_style_vitals_hp = ShopTheme.make_asym_box(
+		ShopTheme.COLOR_PANEL_SECONDARY, ShopTheme.COLOR_CRIMSON, 3, 1, 1, 1, 6.0, 2.0, false
+	)
+	_style_vitals_faith = ShopTheme.make_asym_box(
+		ShopTheme.COLOR_PANEL_SECONDARY, ShopTheme.COLOR_SPECTRAL_CYAN, 3, 1, 1, 1, 6.0, 2.0, false
+	)
+	_style_shards_badge = ShopTheme.make_box(
+		ShopTheme.COLOR_PANEL_SECONDARY, ShopTheme.COLOR_GOLD, 2, 8.0, 2.0, true
+	)
+	_style_card_normal = ShopTheme.make_box(
+		ShopTheme.COLOR_PANEL_SECONDARY, ShopTheme.COLOR_IRON_BORDER, 2, 0.0, 0.0, true
+	)
+	_style_card_disabled = ShopTheme.make_box(
+		ShopTheme.COLOR_PANEL_DISABLED, ShopTheme.COLOR_IRON_DIM, 2, 0.0, 0.0, false
+	)
+	_style_icon_frame = ShopTheme.make_box(
+		ShopTheme.COLOR_OBSIDIAN_SHOP, ShopTheme.COLOR_GOLD, 1, 0.0, 0.0, false
+	)
+	_style_icon_frame_disabled = ShopTheme.make_box(
+		ShopTheme.COLOR_OBSIDIAN_SHOP, ShopTheme.COLOR_IRON_DIM, 1, 0.0, 0.0, false
+	)
+	_style_relic_normal = ShopTheme.make_box(
+		ShopTheme.COLOR_PANEL_SECONDARY, ShopTheme.COLOR_IRON_BORDER, 2, 0.0, 0.0, true
+	)
+	_style_relic_hover = ShopTheme.make_box(
+		ShopTheme.COLOR_PANEL_HOVER, ShopTheme.COLOR_GOLD, 2, 0.0, 0.0, true
+	)
+	_style_relic_pressed = ShopTheme.make_box(
+		ShopTheme.COLOR_PANEL_PRESSED, ShopTheme.COLOR_GOLD_BRIGHT, 2, 0.0, 0.0, false
+	)
+	_style_relic_focus = ShopTheme.make_box(
+		ShopTheme.COLOR_PANEL_HOVER, ShopTheme.COLOR_GOLD_BRIGHT, 2, 0.0, 0.0, true
+	)
+	_style_relic_disabled = ShopTheme.make_box(
+		ShopTheme.COLOR_PANEL_DISABLED, ShopTheme.COLOR_IRON_DIM, 2, 0.0, 0.0, false
+	)
+	_style_buy_normal = ShopTheme.make_box(
+		ShopTheme.COLOR_OBSIDIAN_SHOP, ShopTheme.COLOR_GOLD, 1, 6.0, 1.0, false
+	)
+	_style_buy_hover = ShopTheme.make_box(
+		ShopTheme.COLOR_PANEL_HOVER, ShopTheme.COLOR_GOLD_BRIGHT, 2, 6.0, 1.0, false
+	)
+	_style_buy_pressed = ShopTheme.make_box(
+		ShopTheme.COLOR_CRIMSON_BG, ShopTheme.COLOR_GOLD_BRIGHT, 2, 6.0, 1.0, false
+	)
+	_style_buy_focus = ShopTheme.make_box(
+		ShopTheme.COLOR_PANEL_HOVER, ShopTheme.COLOR_GOLD_BRIGHT, 2, 6.0, 1.0, false
+	)
+	_style_buy_disabled = ShopTheme.make_box(
+		ShopTheme.COLOR_OBSIDIAN_EMPTY, ShopTheme.COLOR_IRON_DIM, 1, 6.0, 1.0, false
+	)
+	_style_close_normal = ShopTheme.make_box(
+		ShopTheme.COLOR_PANEL_SECONDARY, ShopTheme.COLOR_IRON_BORDER, 2, 8.0, 2.0, true
+	)
+	_style_close_hover = ShopTheme.make_box(
+		ShopTheme.COLOR_PANEL_HOVER, ShopTheme.COLOR_GOLD, 2, 8.0, 2.0, true
+	)
+	_style_next_normal = ShopTheme.make_box(
+		ShopTheme.COLOR_CRIMSON_BG, ShopTheme.COLOR_GOLD, 2, 10.0, 2.0, true
+	)
+	_style_next_hover = ShopTheme.make_box(
+		ShopTheme.COLOR_CRIMSON_HOVER, ShopTheme.COLOR_GOLD_BRIGHT, 2, 10.0, 2.0, true
+	)
+	_style_next_pressed = ShopTheme.make_box(
+		ShopTheme.COLOR_CRIMSON, ShopTheme.COLOR_GOLD_BRIGHT, 2, 10.0, 2.0, false
+	)
 
 
 func _build_ui() -> void:
 	var backdrop := ColorRect.new()
 	backdrop.name = "Backdrop"
-	backdrop.color = COLOR_BACKDROP
+	backdrop.color = ShopTheme.COLOR_BACKDROP
 	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
 	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(backdrop)
@@ -195,140 +264,202 @@ func _build_ui() -> void:
 	var panel := PanelContainer.new()
 	panel.name = "ShopPanel"
 	panel.custom_minimum_size = Vector2(PANEL_WIDTH, 0.0)
-	panel.add_theme_stylebox_override("panel", _make_box(COLOR_PANEL_BG, COLOR_PANEL_BORDER, 2, 4))
+	panel.add_theme_stylebox_override("panel", _style_altar_outer)
 	center.add_child(panel)
 
-	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 10)
-	margin.add_theme_constant_override("margin_right", 10)
-	margin.add_theme_constant_override("margin_top", 8)
-	margin.add_theme_constant_override("margin_bottom", 8)
-	panel.add_child(margin)
+	var outer_vbox := VBoxContainer.new()
+	outer_vbox.add_theme_constant_override("separation", 0)
+	panel.add_child(outer_vbox)
+
+	var top_crimson := ColorRect.new()
+	top_crimson.color = ShopTheme.COLOR_CRIMSON
+	top_crimson.custom_minimum_size = Vector2(0.0, 3.0)
+	top_crimson.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	outer_vbox.add_child(top_crimson)
+
+	var top_gold := ColorRect.new()
+	top_gold.color = ShopTheme.COLOR_GOLD
+	top_gold.custom_minimum_size = Vector2(0.0, 1.0)
+	top_gold.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	outer_vbox.add_child(top_gold)
+
+	var inner_frame := PanelContainer.new()
+	inner_frame.add_theme_stylebox_override("panel", _style_altar_inner)
+	outer_vbox.add_child(inner_frame)
 
 	var root_vbox := VBoxContainer.new()
-	root_vbox.add_theme_constant_override("separation", 4)
-	margin.add_child(root_vbox)
+	root_vbox.add_theme_constant_override("separation", 3)
+	inner_frame.add_child(root_vbox)
 
-	var header := HBoxContainer.new()
-	header.add_theme_constant_override("separation", 8)
-	root_vbox.add_child(header)
-
-	var title := Label.new()
-	title.text = "MERCANTE ANÓNIMO"
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_font_size_override("font_size", 15)
-	title.add_theme_color_override("font_color", COLOR_TITLE)
-	header.add_child(title)
-
-	_balance_label = Label.new()
-	_balance_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_balance_label.add_theme_font_size_override("font_size", 12)
-	_balance_label.add_theme_color_override("font_color", COLOR_BALANCE)
-	header.add_child(_balance_label)
-
-	var dialogue_banner := PanelContainer.new()
-	dialogue_banner.name = "DialogueBanner"
-	var dialogue_style := _make_box(COLOR_DIALOGUE_BG, COLOR_DIALOGUE_BORDER, 1, 3)
-	dialogue_style.content_margin_top = 2.0
-	dialogue_style.content_margin_bottom = 2.0
-	dialogue_banner.add_theme_stylebox_override("panel", dialogue_style)
-	root_vbox.add_child(dialogue_banner)
-
-	_dialogue_label = Label.new()
-	_dialogue_label.name = "DialogueLabel"
-	_dialogue_label.text = MERCHANT_DIALOGUE
-	_dialogue_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_dialogue_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_dialogue_label.add_theme_font_size_override("font_size", 10)
-	_dialogue_label.add_theme_color_override("font_color", COLOR_DIALOGUE_TEXT)
-	dialogue_banner.add_child(_dialogue_label)
-
-	root_vbox.add_child(_create_separator())
-	root_vbox.add_child(_create_section_label("SIEMPRE DISPONIBLE"))
+	_build_header(root_vbox)
+	root_vbox.add_child(_create_divider())
+	root_vbox.add_child(_create_section_label("CONSUMIBLES DE DESCANSO", ShopTheme.COLOR_GOLD))
 
 	_always_container = HBoxContainer.new()
 	_always_container.name = "AlwaysContainer"
 	_always_container.add_theme_constant_override("separation", 8)
 	root_vbox.add_child(_always_container)
 
-	root_vbox.add_child(_create_section_label("OFERTA DEL DESCANSO"))
+	root_vbox.add_child(_create_section_label("OFERTAS DEL ALTAR", ShopTheme.COLOR_CRIMSON))
 
 	_random_grid = GridContainer.new()
 	_random_grid.name = "RandomGrid"
 	_random_grid.columns = 2
 	_random_grid.add_theme_constant_override("h_separation", 8)
-	_random_grid.add_theme_constant_override("v_separation", 6)
+	_random_grid.add_theme_constant_override("v_separation", 5)
 	root_vbox.add_child(_random_grid)
 
-	root_vbox.add_child(_create_separator())
+	_build_footer(root_vbox)
 
+
+func _build_header(parent: VBoxContainer) -> void:
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 8)
+	parent.add_child(header)
+
+	var title_col := VBoxContainer.new()
+	title_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_col.add_theme_constant_override("separation", -1)
+	header.add_child(title_col)
+
+	var title := Label.new()
+	title.text = "MERCANTE ANÓNIMO"
+	ShopTheme.style_hud_label(title, 13, ShopTheme.COLOR_GOLD_BRIGHT, 2)
+	title_col.add_child(title)
+
+	_subtitle_label = Label.new()
+	_subtitle_label.text = "ALTAR DEL DESCANSO"
+	ShopTheme.style_hud_label(_subtitle_label, 8, ShopTheme.COLOR_SPECTRAL_CYAN, 1)
+	title_col.add_child(_subtitle_label)
+
+	var vitals_row := HBoxContainer.new()
+	vitals_row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	vitals_row.add_theme_constant_override("separation", 5)
+	header.add_child(vitals_row)
+
+	var hp_pill := PanelContainer.new()
+	hp_pill.add_theme_stylebox_override("panel", _style_vitals_hp)
+	vitals_row.add_child(hp_pill)
+
+	_health_label = Label.new()
+	_health_label.text = "VIDA --/--"
+	ShopTheme.style_hud_label(_health_label, 9, ShopTheme.COLOR_BONE_TEXT, 1)
+	hp_pill.add_child(_health_label)
+
+	var faith_pill := PanelContainer.new()
+	faith_pill.add_theme_stylebox_override("panel", _style_vitals_faith)
+	vitals_row.add_child(faith_pill)
+
+	_faith_label = Label.new()
+	_faith_label.text = "FE --/--"
+	ShopTheme.style_hud_label(_faith_label, 9, ShopTheme.COLOR_SPECTRAL_CYAN, 1)
+	faith_pill.add_child(_faith_label)
+
+	var shards_badge := PanelContainer.new()
+	shards_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	shards_badge.add_theme_stylebox_override("panel", _style_shards_badge)
+	header.add_child(shards_badge)
+
+	var shards_row := HBoxContainer.new()
+	shards_row.add_theme_constant_override("separation", 4)
+	shards_badge.add_child(shards_row)
+
+	var glyph := Label.new()
+	glyph.text = "◆"
+	ShopTheme.style_hud_label(glyph, 12, ShopTheme.COLOR_GOLD_BRIGHT, 2)
+	shards_row.add_child(glyph)
+
+	_balance_label = Label.new()
+	_balance_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	ShopTheme.style_hud_label(_balance_label, 12, ShopTheme.COLOR_BONE_TEXT, 2)
+	shards_row.add_child(_balance_label)
+
+
+func _build_footer(parent: VBoxContainer) -> void:
 	var footer := HBoxContainer.new()
 	footer.add_theme_constant_override("separation", 8)
-	root_vbox.add_child(footer)
+	parent.add_child(footer)
 
-	var hint := Label.new()
-	hint.text = "Flechas/Tab: Navegar · Enter: Comprar · Esc: Cerrar"
-	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	hint.add_theme_font_size_override("font_size", 9)
-	hint.add_theme_color_override("font_color", COLOR_TEXT_MUTED)
-	footer.add_child(hint)
+	_close_button = Button.new()
+	_close_button.name = "CloseButton"
+	_close_button.text = "[ESC] SALIR"
+	_close_button.focus_mode = Control.FOCUS_ALL
+	_close_button.custom_minimum_size = Vector2(96.0, 22.0)
+	_close_button.add_theme_font_size_override("font_size", 9)
+	_close_button.add_theme_color_override("font_color", ShopTheme.COLOR_BONE_TEXT)
+	_close_button.add_theme_color_override("font_hover_color", ShopTheme.COLOR_GOLD_BRIGHT)
+	_close_button.add_theme_constant_override("outline_size", 1)
+	_close_button.add_theme_color_override("font_outline_color", ShopTheme.COLOR_OUTLINE)
+	_apply_close_button_styles(_close_button)
+	_close_button.pressed.connect(close_shop)
+	footer.add_child(_close_button)
+
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	footer.add_child(spacer)
 
 	_next_round_button = Button.new()
 	_next_round_button.name = "StartNextRoundButton"
-	_next_round_button.text = "Iniciar siguiente ronda"
+	_next_round_button.text = "[N] INICIAR SIGUIENTE RONDA"
 	_next_round_button.focus_mode = Control.FOCUS_ALL
-	_next_round_button.custom_minimum_size = Vector2(138.0, 22.0)
-	_next_round_button.add_theme_font_size_override("font_size", 10)
-	_next_round_button.add_theme_color_override("font_color", COLOR_TITLE)
+	_next_round_button.custom_minimum_size = Vector2(182.0, 22.0)
+	_next_round_button.add_theme_font_size_override("font_size", 9)
+	_next_round_button.add_theme_color_override("font_color", ShopTheme.COLOR_GOLD_BRIGHT)
+	_next_round_button.add_theme_color_override("font_hover_color", ShopTheme.COLOR_BONE_TEXT)
+	_next_round_button.add_theme_color_override("font_disabled_color", ShopTheme.COLOR_MUTED_TEXT)
+	_next_round_button.add_theme_constant_override("outline_size", 2)
+	_next_round_button.add_theme_color_override("font_outline_color", ShopTheme.COLOR_OUTLINE)
 	_apply_next_button_styles(_next_round_button)
 	_next_round_button.pressed.connect(_on_start_next_round_pressed)
 	footer.add_child(_next_round_button)
 
-	_close_button = Button.new()
-	_close_button.name = "CloseButton"
-	_close_button.text = "Cerrar [Esc]"
-	_close_button.focus_mode = Control.FOCUS_ALL
-	_close_button.custom_minimum_size = Vector2(88.0, 22.0)
-	_close_button.add_theme_font_size_override("font_size", 10)
-	_close_button.add_theme_color_override("font_color", COLOR_TEXT_PRIMARY)
-	_apply_button_styles(_close_button)
-	_close_button.pressed.connect(close_shop)
-	footer.add_child(_close_button)
+
+func _create_divider() -> ColorRect:
+	var line := ColorRect.new()
+	line.color = ShopTheme.COLOR_IRON_BORDER
+	line.custom_minimum_size = Vector2(0.0, 1.0)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return line
 
 
-func _create_separator() -> HSeparator:
-	var sep := HSeparator.new()
-	var line := StyleBoxFlat.new()
-	line.bg_color = COLOR_SEPARATOR
-	line.content_margin_top = 1.0
-	line.content_margin_bottom = 0.0
-	sep.add_theme_stylebox_override("separator", line)
-	return sep
-
-
-func _create_section_label(heading: String) -> Label:
+func _create_section_label(heading: String, color: Color) -> Label:
 	var label := Label.new()
 	label.text = heading
-	label.add_theme_font_size_override("font_size", 10)
-	label.add_theme_color_override("font_color", COLOR_SECTION)
+	ShopTheme.style_hud_label(label, 8, color, 1)
 	return label
 
 
-func _apply_button_styles(btn: Button) -> void:
-	btn.add_theme_stylebox_override("normal", _style_btn_normal)
-	btn.add_theme_stylebox_override("hover", _style_btn_hover)
-	btn.add_theme_stylebox_override("pressed", _style_btn_pressed)
-	btn.add_theme_stylebox_override("focus", _style_btn_focus)
-	btn.add_theme_stylebox_override("disabled", _style_btn_disabled)
+func _apply_relic_styles(btn: Button) -> void:
+	btn.add_theme_stylebox_override("normal", _style_relic_normal)
+	btn.add_theme_stylebox_override("hover", _style_relic_hover)
+	btn.add_theme_stylebox_override("pressed", _style_relic_pressed)
+	btn.add_theme_stylebox_override("focus", _style_relic_focus)
+	btn.add_theme_stylebox_override("disabled", _style_relic_disabled)
+
+
+func _apply_buy_styles(btn: Button) -> void:
+	btn.add_theme_stylebox_override("normal", _style_buy_normal)
+	btn.add_theme_stylebox_override("hover", _style_buy_hover)
+	btn.add_theme_stylebox_override("pressed", _style_buy_pressed)
+	btn.add_theme_stylebox_override("focus", _style_buy_focus)
+	btn.add_theme_stylebox_override("disabled", _style_buy_disabled)
+
+
+func _apply_close_button_styles(btn: Button) -> void:
+	btn.add_theme_stylebox_override("normal", _style_close_normal)
+	btn.add_theme_stylebox_override("hover", _style_close_hover)
+	btn.add_theme_stylebox_override("pressed", _style_relic_pressed)
+	btn.add_theme_stylebox_override("focus", _style_close_hover)
+	btn.add_theme_stylebox_override("disabled", _style_relic_disabled)
 
 
 func _apply_next_button_styles(btn: Button) -> void:
 	btn.add_theme_stylebox_override("normal", _style_next_normal)
 	btn.add_theme_stylebox_override("hover", _style_next_hover)
-	btn.add_theme_stylebox_override("pressed", _style_btn_pressed)
-	btn.add_theme_stylebox_override("focus", _style_btn_focus)
-	btn.add_theme_stylebox_override("disabled", _style_btn_disabled)
+	btn.add_theme_stylebox_override("pressed", _style_next_pressed)
+	btn.add_theme_stylebox_override("focus", _style_next_hover)
+	btn.add_theme_stylebox_override("disabled", _style_relic_disabled)
 
 
 func _populate_offers() -> void:
@@ -338,13 +469,13 @@ func _populate_offers() -> void:
 	_random_entries.clear()
 
 	for item: Resource in ShopManager.current_always_offers:
-		var entry: Dictionary = _create_offer_card(item, true, ALWAYS_CARD_HEIGHT)
-		_always_container.add_child(entry["button"] as Button)
+		var entry: Dictionary = _create_relic_card(item)
+		_always_container.add_child(entry["root"] as Control)
 		_always_entries.append(entry)
 
 	for item: Resource in ShopManager.current_random_offers:
-		var entry: Dictionary = _create_offer_card(item, false, RANDOM_CARD_HEIGHT)
-		_random_grid.add_child(entry["button"] as Button)
+		var entry: Dictionary = _create_random_card(item)
+		_random_grid.add_child(entry["root"] as Control)
 		_random_entries.append(entry)
 
 	_refresh_all_cards()
@@ -357,118 +488,281 @@ func _clear_offer_container(container: Control) -> void:
 		child.queue_free()
 
 
-func _create_offer_card(item: Resource, is_always: bool, card_height: float) -> Dictionary:
+func _create_relic_card(item: Resource) -> Dictionary:
 	var btn := Button.new()
 	btn.focus_mode = Control.FOCUS_ALL
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	btn.custom_minimum_size = Vector2(0.0, card_height)
+	btn.custom_minimum_size = Vector2(0.0, ALWAYS_CARD_HEIGHT)
 	btn.text = ""
-	_apply_button_styles(btn)
-	btn.pressed.connect(_on_offer_pressed.bind(item, is_always))
+	_apply_relic_styles(btn)
+	btn.pressed.connect(_on_offer_pressed.bind(item, true))
 
 	var inner := MarginContainer.new()
 	inner.set_anchors_preset(Control.PRESET_FULL_RECT)
 	inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	inner.add_theme_constant_override("margin_left", 7)
-	inner.add_theme_constant_override("margin_right", 7)
-	inner.add_theme_constant_override("margin_top", 4)
-	inner.add_theme_constant_override("margin_bottom", 4)
+	inner.add_theme_constant_override("margin_left", 6)
+	inner.add_theme_constant_override("margin_right", 8)
+	inner.add_theme_constant_override("margin_top", 2)
+	inner.add_theme_constant_override("margin_bottom", 2)
 	btn.add_child(inner)
 
-	var vbox := VBoxContainer.new()
-	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vbox.add_theme_constant_override("separation", 2)
-	inner.add_child(vbox)
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 7)
+	inner.add_child(row)
 
-	var top_row := HBoxContainer.new()
-	top_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top_row.add_theme_constant_override("separation", 5)
-	vbox.add_child(top_row)
+	var icon_frame := _create_framed_icon()
+	var icon_rect := icon_frame.get_node("IconRect") as TextureRect
+	row.add_child(icon_frame)
+
+	var info_col := VBoxContainer.new()
+	info_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	info_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	info_col.add_theme_constant_override("separation", 1)
+	row.add_child(info_col)
 
 	var name_label := Label.new()
 	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	name_label.add_theme_font_size_override("font_size", 10)
-	top_row.add_child(name_label)
+	ShopTheme.style_hud_label(name_label, 9, ShopTheme.COLOR_BONE_TEXT, 1)
+	info_col.add_child(name_label)
 
-	var level_label := Label.new()
-	level_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	level_label.add_theme_font_size_override("font_size", 9)
-	level_label.add_theme_color_override("font_color", COLOR_LEVEL)
-	top_row.add_child(level_label)
+	var stat_label := Label.new()
+	stat_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ShopTheme.style_hud_label(stat_label, 10, ShopTheme.COLOR_GOLD_BRIGHT, 1)
+	info_col.add_child(stat_label)
 
 	var price_label := Label.new()
 	price_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	price_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	price_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	price_label.add_theme_font_size_override("font_size", 10)
-	top_row.add_child(price_label)
+	ShopTheme.style_hud_label(price_label, 11, ShopTheme.COLOR_GOLD_BRIGHT, 2)
+	row.add_child(price_label)
 
-	var effect_label := Label.new()
-	effect_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	effect_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	effect_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	effect_label.add_theme_font_size_override("font_size", 9)
-	vbox.add_child(effect_label)
-
-	var entry: Dictionary = {}
-	entry["item"] = item
-	entry["is_always"] = is_always
-	entry["button"] = btn
-	entry["name_label"] = name_label
-	entry["level_label"] = level_label
-	entry["price_label"] = price_label
-	entry["effect_label"] = effect_label
+	var entry: Dictionary = {
+		"root": btn,
+		"item": item,
+		"is_always": true,
+		"button": btn,
+		"icon_frame": icon_frame,
+		"icon_rect": icon_rect,
+		"name_label": name_label,
+		"stat_label": stat_label,
+		"price_label": price_label,
+	}
 	return entry
+
+
+func _create_random_card(item: Resource) -> Dictionary:
+	var card := PanelContainer.new()
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.custom_minimum_size = Vector2(0.0, RANDOM_CARD_HEIGHT)
+	card.add_theme_stylebox_override("panel", _style_card_normal)
+
+	var card_vbox := VBoxContainer.new()
+	card_vbox.add_theme_constant_override("separation", 0)
+	card.add_child(card_vbox)
+
+	var stripe := ColorRect.new()
+	stripe.color = _get_category_color(item)
+	stripe.custom_minimum_size = Vector2(0.0, CATEGORY_BAR_HEIGHT)
+	stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card_vbox.add_child(stripe)
+
+	var body_margin := MarginContainer.new()
+	body_margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body_margin.add_theme_constant_override("margin_left", 6)
+	body_margin.add_theme_constant_override("margin_right", 6)
+	body_margin.add_theme_constant_override("margin_top", 3)
+	body_margin.add_theme_constant_override("margin_bottom", 4)
+	card_vbox.add_child(body_margin)
+
+	var body_vbox := VBoxContainer.new()
+	body_vbox.add_theme_constant_override("separation", 3)
+	body_margin.add_child(body_vbox)
+
+	var top_row := HBoxContainer.new()
+	top_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	top_row.add_theme_constant_override("separation", 6)
+	body_vbox.add_child(top_row)
+
+	var icon_frame := _create_framed_icon()
+	var icon_rect := icon_frame.get_node("IconRect") as TextureRect
+	top_row.add_child(icon_frame)
+
+	var text_col := VBoxContainer.new()
+	text_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	text_col.add_theme_constant_override("separation", 1)
+	top_row.add_child(text_col)
+
+	var head_row := HBoxContainer.new()
+	head_row.add_theme_constant_override("separation", 4)
+	text_col.add_child(head_row)
+
+	var name_label := Label.new()
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	ShopTheme.style_hud_label(name_label, 9, ShopTheme.COLOR_BONE_TEXT, 1)
+	head_row.add_child(name_label)
+
+	var pips_label := Label.new()
+	pips_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	ShopTheme.style_hud_label(pips_label, 8, ShopTheme.COLOR_GOLD_BRIGHT, 1)
+	head_row.add_child(pips_label)
+
+	var desc_label := RichTextLabel.new()
+	desc_label.bbcode_enabled = true
+	desc_label.fit_content = false
+	desc_label.scroll_active = false
+	desc_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	desc_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	desc_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	desc_label.add_theme_font_size_override("normal_font_size", 8)
+	desc_label.add_theme_color_override("default_color", ShopTheme.COLOR_BONE_TEXT)
+	text_col.add_child(desc_label)
+
+	var buy_btn := Button.new()
+	buy_btn.focus_mode = Control.FOCUS_ALL
+	buy_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	buy_btn.custom_minimum_size = Vector2(0.0, BUY_BTN_HEIGHT)
+	buy_btn.add_theme_font_size_override("font_size", 9)
+	buy_btn.add_theme_constant_override("outline_size", 1)
+	buy_btn.add_theme_color_override("font_outline_color", ShopTheme.COLOR_OUTLINE)
+	_apply_buy_styles(buy_btn)
+	buy_btn.pressed.connect(_on_offer_pressed.bind(item, false))
+	body_vbox.add_child(buy_btn)
+
+	var entry: Dictionary = {
+		"root": card,
+		"card": card,
+		"stripe": stripe,
+		"item": item,
+		"is_always": false,
+		"button": buy_btn,
+		"icon_frame": icon_frame,
+		"icon_rect": icon_rect,
+		"name_label": name_label,
+		"pips_label": pips_label,
+		"desc_label": desc_label,
+	}
+	return entry
+
+
+func _create_framed_icon() -> PanelContainer:
+	var frame := PanelContainer.new()
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	frame.add_theme_stylebox_override("panel", _style_icon_frame)
+
+	var icon_rect := TextureRect.new()
+	icon_rect.name = "IconRect"
+	icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon_rect.custom_minimum_size = Vector2(ICON_SIZE, ICON_SIZE)
+	icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	frame.add_child(icon_rect)
+	return frame
 
 
 func _refresh_all_cards() -> void:
 	for entry: Dictionary in _always_entries:
-		_refresh_card(entry)
+		_refresh_relic_card(entry)
 	for entry: Dictionary in _random_entries:
-		_refresh_card(entry)
+		_refresh_random_card(entry)
 
 
-func _refresh_card(entry: Dictionary) -> void:
+func _refresh_relic_card(entry: Dictionary) -> void:
 	var item := entry["item"] as Resource
-	var is_always: bool = bool(entry["is_always"])
 	var btn := entry["button"] as Button
+	var icon_frame := entry["icon_frame"] as PanelContainer
+	var icon_rect := entry["icon_rect"] as TextureRect
 	var name_label := entry["name_label"] as Label
-	var level_label := entry["level_label"] as Label
+	var stat_label := entry["stat_label"] as Label
 	var price_label := entry["price_label"] as Label
-	var effect_label := entry["effect_label"] as Label
+
+	var price: int = _get_item_price(item)
+	var affordable: bool = CurrencyManager.can_afford(price)
+	btn.disabled = not affordable
+
+	name_label.text = _get_item_name(item).to_upper()
+	var title_color: Color = ShopTheme.COLOR_BONE_TEXT if affordable else ShopTheme.COLOR_MUTED_TEXT
+	name_label.add_theme_color_override("font_color", title_color)
+
+	stat_label.text = _format_consumable_delta(item)
+	var stat_color: Color = _get_consumable_accent(item)
+	if not affordable:
+		stat_color = ShopTheme.COLOR_MUTED_TEXT
+	stat_label.add_theme_color_override("font_color", stat_color)
+
+	price_label.text = "◆ %d" % price
+	var price_color: Color = ShopTheme.COLOR_GOLD_BRIGHT if affordable else ShopTheme.COLOR_CRIMSON
+	price_label.add_theme_color_override("font_color", price_color)
+
+	var icon_tex: Texture2D = _get_item_icon(item, affordable)
+	icon_rect.texture = icon_tex
+	icon_frame.visible = icon_tex != null
+	icon_frame.add_theme_stylebox_override(
+		"panel", _style_icon_frame if affordable else _style_icon_frame_disabled
+	)
+
+
+func _refresh_random_card(entry: Dictionary) -> void:
+	var item := entry["item"] as Resource
+	var card := entry["card"] as PanelContainer
+	var stripe := entry["stripe"] as ColorRect
+	var btn := entry["button"] as Button
+	var icon_frame := entry["icon_frame"] as PanelContainer
+	var icon_rect := entry["icon_rect"] as TextureRect
+	var name_label := entry["name_label"] as Label
+	var pips_label := entry["pips_label"] as Label
+	var desc_label := entry["desc_label"] as RichTextLabel
 
 	var item_id: StringName = ShopManager.get_item_id(item)
 	var price: int = _get_item_price(item)
-	var already_bought: bool = not is_always and _purchased_random_ids.has(item_id)
+	var already_bought: bool = _purchased_random_ids.has(item_id)
 	var maxed: bool = ShopManager.is_max_level(item)
 	var affordable: bool = CurrencyManager.can_afford(price)
+	var can_buy: bool = not already_bought and not maxed and affordable
 
-	name_label.text = _get_item_name(item)
-	effect_label.text = _get_item_effect(item)
+	btn.disabled = not can_buy
+	card.add_theme_stylebox_override("panel", _style_card_normal if can_buy else _style_card_disabled)
+	var cat_color: Color = _get_category_color(item)
+	stripe.color = cat_color if can_buy else ShopTheme.COLOR_IRON_DIM
 
-	var level_text: String = _format_level_text(item, is_always)
-	level_label.text = level_text
-	level_label.visible = not level_text.is_empty()
+	name_label.text = _get_item_name(item).to_upper()
+	var title_color: Color = ShopTheme.COLOR_BONE_TEXT if can_buy else ShopTheme.COLOR_MUTED_TEXT
+	name_label.add_theme_color_override("font_color", title_color)
+
+	pips_label.text = _format_level_pips(item)
+	pips_label.visible = not pips_label.text.is_empty()
+	var pips_color: Color = ShopTheme.COLOR_GOLD_BRIGHT if can_buy else ShopTheme.COLOR_MUTED_TEXT
+	pips_label.add_theme_color_override("font_color", pips_color)
+
+	desc_label.text = _format_effect_bbcode(item, can_buy)
 
 	if already_bought:
-		price_label.text = "[COMPRADO]"
-		price_label.add_theme_color_override("font_color", COLOR_PURCHASED)
-		btn.disabled = true
+		btn.text = "COMPRADO"
+		btn.add_theme_color_override("font_disabled_color", ShopTheme.COLOR_SUCCESS)
 	elif maxed:
-		price_label.text = "[MÁX]"
-		price_label.add_theme_color_override("font_color", COLOR_MAXED)
-		btn.disabled = true
+		btn.text = "NIVEL MÁXIMO"
+		btn.add_theme_color_override("font_disabled_color", ShopTheme.COLOR_MUTED_TEXT)
+	elif not affordable:
+		btn.text = "◆ %d · SIN ESQUIRLAS" % price
+		btn.add_theme_color_override("font_disabled_color", ShopTheme.COLOR_CRIMSON)
 	else:
-		price_label.text = "%d Esq." % price
-		var price_color: Color = COLOR_PRICE_OK if affordable else COLOR_PRICE_LOW
-		price_label.add_theme_color_override("font_color", price_color)
-		btn.disabled = not affordable
+		btn.text = "COMPRAR · ◆ %d" % price
+		btn.add_theme_color_override("font_color", ShopTheme.COLOR_GOLD_BRIGHT)
+		btn.add_theme_color_override("font_hover_color", ShopTheme.COLOR_BONE_TEXT)
 
-	var title_color: Color = COLOR_TEXT_MUTED if btn.disabled else COLOR_TEXT_PRIMARY
-	var effect_color: Color = COLOR_TEXT_MUTED if btn.disabled else COLOR_TEXT_EFFECT
-	name_label.add_theme_color_override("font_color", title_color)
-	effect_label.add_theme_color_override("font_color", effect_color)
+	var icon_tex: Texture2D = _get_item_icon(item, can_buy)
+	icon_rect.texture = icon_tex
+	icon_frame.visible = icon_tex != null
+	icon_frame.add_theme_stylebox_override(
+		"panel", _style_icon_frame if can_buy else _style_icon_frame_disabled
+	)
 
 
 func _on_offer_pressed(item: Resource, is_always: bool) -> void:
@@ -489,6 +783,7 @@ func _on_offer_pressed(item: Resource, is_always: bool) -> void:
 		AudioManager.play_sfx(sfx_upgrade_buy)
 	purchase_completed.emit(item, new_level)
 	_update_balance_label()
+	_update_header_state()
 	_refresh_all_cards()
 	_ensure_valid_focus()
 
@@ -497,6 +792,16 @@ func _on_balance_changed(_new_balance: int, _delta: int) -> void:
 	_update_balance_label()
 	if _is_open:
 		_refresh_all_cards()
+
+
+func _on_player_health_changed(current: float, maximum: float) -> void:
+	if _health_label != null:
+		_health_label.text = "VIDA %d/%d" % [int(round(current)), int(round(maximum))]
+
+
+func _on_player_faith_changed(current: float, maximum: float) -> void:
+	if _faith_label != null:
+		_faith_label.text = "FE %d/%d" % [int(round(current)), int(round(maximum))]
 
 
 func _on_offer_generated(_always: Array[Resource], _random: Array[Resource]) -> void:
@@ -511,21 +816,38 @@ func _on_start_next_round_pressed() -> void:
 		_round_manager.start_next_round()
 
 
+func _can_start_next_round() -> bool:
+	if _round_manager == null or not is_instance_valid(_round_manager):
+		_round_manager = get_tree().get_first_node_in_group("round_manager") as RoundManager
+	if _round_manager == null:
+		return false
+	return _round_manager.get_state() == RoundManager.State.REST
+
+
 func _update_next_round_button() -> void:
 	if _next_round_button == null:
 		return
-	if _round_manager == null or not is_instance_valid(_round_manager):
-		_round_manager = get_tree().get_first_node_in_group("round_manager") as RoundManager
-	var in_rest: bool = false
-	if _round_manager != null:
-		in_rest = _round_manager.get_state() == RoundManager.State.REST
-	_next_round_button.disabled = not in_rest
+	_next_round_button.disabled = not _can_start_next_round()
+
+
+func _update_header_state() -> void:
+	if _subtitle_label != null:
+		var round_num: int = 0
+		if _round_manager != null and is_instance_valid(_round_manager):
+			round_num = _round_manager.get_current_round()
+		if round_num > 0:
+			_subtitle_label.text = "ALTAR DEL DESCANSO · RONDA %d" % round_num
+		else:
+			_subtitle_label.text = "ALTAR DEL DESCANSO"
+	if _player != null and is_instance_valid(_player) and _player.stats != null:
+		_on_player_health_changed(_player.get_health(), _player.stats.max_health)
+		_on_player_faith_changed(_player.get_faith(), _player.stats.max_faith)
 
 
 func _update_balance_label() -> void:
 	if _balance_label == null:
 		return
-	_balance_label.text = "%s: %d" % [CurrencyManager.get_currency_name(), CurrencyManager.balance]
+	_balance_label.text = "%d" % CurrencyManager.balance
 
 
 func _wire_focus_navigation() -> void:
@@ -552,12 +874,12 @@ func _wire_focus_navigation() -> void:
 		rows.append(current_row)
 
 	var footer_row: Array[Button] = []
-	if _next_round_button != null:
-		footer_row.append(_next_round_button)
-		all_buttons.append(_next_round_button)
 	if _close_button != null:
 		footer_row.append(_close_button)
 		all_buttons.append(_close_button)
+	if _next_round_button != null:
+		footer_row.append(_next_round_button)
+		all_buttons.append(_next_round_button)
 	if not footer_row.is_empty():
 		rows.append(footer_row)
 
@@ -616,6 +938,142 @@ func _find_first_enabled_button() -> Button:
 	return _close_button
 
 
+func _get_category_color(item: Resource) -> Color:
+	var color: Color = ShopTheme.COLOR_GOLD
+	if item is ShopWeaponData:
+		color = ShopTheme.COLOR_GOLD_BRIGHT
+	elif item is FaithPowerData:
+		color = ShopTheme.COLOR_SPECTRAL_CYAN
+	elif item is UpgradeData:
+		var cat: UpgradeData.Category = (item as UpgradeData).categoria
+		match cat:
+			UpgradeData.Category.MELEE, UpgradeData.Category.HABILIDAD_ARMA:
+				color = ShopTheme.COLOR_CRIMSON
+			UpgradeData.Category.FUEGO:
+				color = ShopTheme.COLOR_AMBER
+			UpgradeData.Category.FE:
+				color = ShopTheme.COLOR_SPECTRAL_CYAN
+			UpgradeData.Category.ARMA_FUEGO:
+				color = ShopTheme.COLOR_GOLD_BRIGHT
+	return color
+
+
+func _get_consumable_accent(item: Resource) -> Color:
+	if item is UpgradeData and (item as UpgradeData).id == &"fe_recarga":
+		return ShopTheme.COLOR_SPECTRAL_CYAN
+	return ShopTheme.COLOR_CRIMSON
+
+
+func _format_consumable_delta(item: Resource) -> String:
+	var upgrade := item as UpgradeData
+	if upgrade == null:
+		return ""
+	var amount: int = int(round(upgrade.valor_por_nivel))
+	if upgrade.id == &"fe_recarga":
+		return "+%d FE" % amount
+	if upgrade.id == &"vida_curacion":
+		return "+%d HP" % amount
+	return "+%d" % amount
+
+
+func _format_level_pips(item: Resource) -> String:
+	if item is ShopWeaponData:
+		var weapon := item as ShopWeaponData
+		return "[MELEE]" if weapon.slot == ShopWeaponData.WeaponSlot.MELEE else "[FUEGO]"
+	var max_lvl: int = 0
+	if item is UpgradeData:
+		max_lvl = (item as UpgradeData).nivel_maximo
+	elif item is FaithPowerData:
+		max_lvl = (item as FaithPowerData).nivel_maximo
+	if max_lvl <= 0:
+		return ""
+	var cur: int = clampi(ShopManager.get_item_level(item), 0, max_lvl)
+	var parts: PackedStringArray = []
+	for i: int in max_lvl:
+		parts.append("■" if i < cur else "□")
+	return " ".join(parts)
+
+
+func _format_effect_bbcode(item: Resource, enabled: bool) -> String:
+	var base_hex: String = HEX_BONE if enabled else HEX_MUTED
+	var num_hex: String = HEX_GOLD if enabled else HEX_MUTED
+	var cyan_hex: String = HEX_CYAN if enabled else HEX_MUTED
+	if item is FaithPowerData:
+		var power := item as FaithPowerData
+		var fe_cost: int = int(round(power.costo_fe))
+		var cd_sec: int = int(round(power.cooldown))
+		var detail: String = _faith_power_summary(power, num_hex)
+		return (
+			"[color=%s]%s · [color=%s]%d Fe[/color] · [color=%s]%ds CD[/color][/color]"
+			% [base_hex, detail, cyan_hex, fe_cost, num_hex, cd_sec]
+		)
+	if item is UpgradeData:
+		var upgrade := item as UpgradeData
+		var accent_hex: String = HEX_CRIMSON if enabled else HEX_MUTED
+		var body: String = _upgrade_summary(upgrade, num_hex, accent_hex)
+		return "[color=%s]%s[/color]" % [base_hex, body]
+	if item is ShopWeaponData:
+		var weapon := item as ShopWeaponData
+		return "[color=%s]%s[/color]" % [base_hex, weapon.efecto]
+	return ""
+
+
+func _faith_power_summary(power: FaithPowerData, num_hex: String) -> String:
+	var val: int = int(round(power.valor_por_nivel))
+	var dur: int = int(round(power.duracion))
+	match power.id:
+		&"bola_de_fuego":
+			return "Bola de fuego ([color=%s]%d daño/nv.[/color])" % [num_hex, val]
+		&"curacion_pasiva":
+			var fmt_heal: String = "Regenera [color=%s]+%d HP/s[/color] por [color=%s]%ds[/color]"
+			return fmt_heal % [num_hex, val, num_hex, dur]
+		&"dano_extra_arma":
+			var fmt_dmg: String = "[color=%s]+%d daño[/color] al arma por [color=%s]%ds[/color]"
+			return fmt_dmg % [num_hex, val, num_hex, dur]
+	return power.efecto
+
+
+func _upgrade_summary(upgrade: UpgradeData, num_hex: String, accent_hex: String) -> String:
+	var raw: float = upgrade.valor_por_nivel
+	var pct: int = int(round(raw * 100.0))
+	var flat: int = int(round(raw))
+	var text: String = upgrade.efecto
+	match upgrade.id:
+		&"melee_flat_damage":
+			text = "[color=%s]+%d[/color] daño fijo por golpe de espada" % [num_hex, flat]
+		&"melee_pct_damage":
+			text = "[color=%s]+%d%%[/color] daño total de espada" % [num_hex, pct]
+		&"melee_crit_chance":
+			text = "[color=%s]+%d%%[/color] probabilidad de crítico melee" % [num_hex, pct]
+		&"melee_crit_damage":
+			text = "[color=%s]+%d%%[/color] multiplicador crítico melee" % [num_hex, pct]
+		&"fuego_flat_damage":
+			text = "[color=%s]+%d[/color] daño fijo por disparo" % [num_hex, flat]
+		&"fuego_pct_damage":
+			text = "[color=%s]+%d%%[/color] daño total de arma de fuego" % [num_hex, pct]
+		&"fuego_crit_chance":
+			text = "[color=%s]+%d%%[/color] probabilidad de crítico fuego" % [num_hex, pct]
+		&"fuego_crit_damage":
+			text = "[color=%s]+%d%%[/color] multiplicador crítico fuego" % [num_hex, pct]
+		&"fuego_cadencia":
+			text = "[color=%s]+%d%%[/color] cadencia de disparo" % [num_hex, pct]
+		&"fuego_cargador":
+			text = "[color=%s]+%d[/color] balas por cargador" % [num_hex, flat]
+		&"personaje_vida_max":
+			text = "[color=%s]+%d HP[/color] a la vida máxima" % [num_hex, flat]
+		&"personaje_dash":
+			text = "[color=%s]+%d[/color] carga máxima de dash" % [num_hex, flat]
+		&"personaje_velocidad":
+			text = "[color=%s]+%d%%[/color] velocidad de movimiento" % [num_hex, pct]
+		&"personaje_doble_salto":
+			text = "Desbloquea [color=%s]+%d[/color] salto en el aire" % [num_hex, flat]
+		&"personaje_dash_aire":
+			text = "Permite usar el [color=%s]dash en el aire[/color]" % num_hex
+		&"habilidad_tajo_distancia":
+			text = "Desbloquea [color=%s]tajo ígneo[/color] a distancia" % accent_hex
+	return text
+
+
 func _get_item_name(item: Resource) -> String:
 	if item is UpgradeData:
 		return (item as UpgradeData).nombre
@@ -636,27 +1094,21 @@ func _get_item_price(item: Resource) -> int:
 	return 0
 
 
-func _get_item_effect(item: Resource) -> String:
+func _get_item_icon(item: Resource, enabled: bool) -> Texture2D:
+	var color_tex: Texture2D = null
+	var gray_tex: Texture2D = null
 	if item is UpgradeData:
-		return (item as UpgradeData).efecto
-	if item is FaithPowerData:
-		return (item as FaithPowerData).efecto
-	if item is ShopWeaponData:
-		return (item as ShopWeaponData).efecto
-	return ""
-
-
-func _format_level_text(item: Resource, is_always: bool) -> String:
-	if is_always:
-		return ""
-	var max_lvl: int = 0
-	if item is UpgradeData:
-		max_lvl = (item as UpgradeData).nivel_maximo
+		var upgrade := item as UpgradeData
+		color_tex = upgrade.icon
+		gray_tex = upgrade.icon_disabled
 	elif item is FaithPowerData:
-		max_lvl = (item as FaithPowerData).nivel_maximo
+		var power := item as FaithPowerData
+		color_tex = power.icon
+		gray_tex = power.icon_disabled
 	elif item is ShopWeaponData:
 		var weapon := item as ShopWeaponData
-		return "[Melee]" if weapon.slot == ShopWeaponData.WeaponSlot.MELEE else "[Fuego]"
-	if max_lvl > 0:
-		return "Nv. %d/%d" % [ShopManager.get_item_level(item), max_lvl]
-	return ""
+		color_tex = weapon.icon
+		gray_tex = weapon.icon_disabled
+	if enabled:
+		return color_tex if color_tex != null else gray_tex
+	return gray_tex if gray_tex != null else color_tex

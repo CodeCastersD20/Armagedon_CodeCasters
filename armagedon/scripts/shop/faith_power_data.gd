@@ -13,4 +13,5 @@ extends Resource
 @export var duracion: float = 0.0
 @export var valor_por_nivel: float = 10.0
 @export var nivel_maximo: int = 3
-@export var icono: Texture2D
+@export var icon: Texture2D
+@export var icon_disabled: Texture2D

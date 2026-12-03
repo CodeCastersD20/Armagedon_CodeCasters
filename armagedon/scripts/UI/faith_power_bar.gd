@@ -1,10 +1,11 @@
 class_name FaithPowerBar
 extends Control
-## Barra inferior PSX/gótica: 4 slots de Poderes de Fe [1-4] + slot de arma [E] (#80).
+## Barra inferior PSX/gótica: 3 slots de Poderes de Fe [1-3] + slot de arma [E] (#80).
 
-const SLOT_COUNT: int = 4
-const SLOT_SIZE: float = 70.0
-const ICON_SIZE: float = 48.0
+const SLOT_COUNT: int = 3
+const SLOT_SIZE: float = 50.0
+const ICON_SIZE: float = 34.0
+const DIVIDER_HEIGHT: float = 38.0
 const MAX_LEVEL_PIPS: int = 5
 const ICON_FLAME_SWORD: Texture2D = preload("res://assets/icons/shop/icon_flame_sword.png")
 const ICON_FLAME_SWORD_GRAY: Texture2D = preload(
@@ -123,7 +124,7 @@ func _build_slot_cards() -> void:
 		empty_dash.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		empty_dash.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		empty_dash.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ShopTheme.style_hud_label(empty_dash, 13, ShopTheme.COLOR_MUTED_TEXT, 2)
+		ShopTheme.style_hud_label(empty_dash, 11, ShopTheme.COLOR_MUTED_TEXT, 2)
 		canvas.add_child(empty_dash)
 
 		var cooldown_overlay := _create_cooldown_overlay(canvas)
@@ -134,13 +135,13 @@ func _build_slot_cards() -> void:
 		level_label.name = "LevelLabel"
 		level_label.text = ""
 		level_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-		level_label.offset_left = -38.0
-		level_label.offset_right = -3.0
-		level_label.offset_top = 1.0
-		level_label.offset_bottom = 15.0
+		level_label.offset_left = -28.0
+		level_label.offset_right = -2.0
+		level_label.offset_top = 0.0
+		level_label.offset_bottom = 13.0
 		level_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		level_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ShopTheme.style_hud_label(level_label, 10, ShopTheme.COLOR_GOLD_BRIGHT, 2)
+		ShopTheme.style_hud_label(level_label, 9, ShopTheme.COLOR_GOLD_BRIGHT, 2)
 		canvas.add_child(level_label)
 
 		var cost_label := _create_bottom_label(canvas, "CostLabel", 9)
@@ -177,7 +178,7 @@ func _build_sword_divider_and_slot() -> void:
 	_slots_container.add_child(divider_wrap)
 
 	var divider := ColorRect.new()
-	divider.custom_minimum_size = Vector2(2.0, 54.0)
+	divider.custom_minimum_size = Vector2(2.0, DIVIDER_HEIGHT)
 	divider.color = ShopTheme.COLOR_IRON_BORDER
 	divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	divider_wrap.add_child(divider)
@@ -200,7 +201,7 @@ func _build_sword_divider_and_slot() -> void:
 	var cooldown_overlay := _create_cooldown_overlay(canvas)
 	var timer_label := _create_timer_label(canvas)
 	var key_pair: Dictionary = _create_key_badge(canvas, "E")
-	var status_label := _create_bottom_label(canvas, "SwordStatusLabel", 8)
+	var status_label := _create_bottom_label(canvas, "SwordStatusLabel", 9)
 
 	_sword_widgets = {
 		"panel": panel,
@@ -249,7 +250,7 @@ func _create_timer_label(parent: Control) -> Label:
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ShopTheme.style_hud_label(label, 15, ShopTheme.COLOR_BONE_TEXT, 2)
+	ShopTheme.style_hud_label(label, 11, ShopTheme.COLOR_BONE_TEXT, 2)
 	label.visible = false
 	parent.add_child(label)
 	return label
@@ -259,8 +260,8 @@ func _create_key_badge(parent: Control, key_text: String) -> Dictionary:
 	var badge := PanelContainer.new()
 	badge.name = "KeyBadge"
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	badge.position = Vector2(2.0, 2.0)
-	badge.custom_minimum_size = Vector2(14.0, 14.0)
+	badge.position = Vector2(1.0, 1.0)
+	badge.custom_minimum_size = Vector2(12.0, 12.0)
 	badge.add_theme_stylebox_override("panel", _style_key_empty)
 	parent.add_child(badge)
 
@@ -269,7 +270,7 @@ func _create_key_badge(parent: Control, key_text: String) -> Dictionary:
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ShopTheme.style_hud_label(label, 8, ShopTheme.COLOR_MUTED_TEXT, 2)
+	ShopTheme.style_hud_label(label, 9, ShopTheme.COLOR_MUTED_TEXT, 2)
 	badge.add_child(label)
 	return {"badge": badge, "label": label}
 
@@ -279,8 +280,8 @@ func _create_bottom_label(parent: Control, node_name: String, font_size: int) ->
 	label.name = node_name
 	label.text = ""
 	label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	label.offset_top = -15.0
-	label.offset_bottom = -1.0
+	label.offset_top = -13.0
+	label.offset_bottom = 0.0
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ShopTheme.style_hud_label(label, font_size, ShopTheme.COLOR_SPECTRAL_CYAN, 2)

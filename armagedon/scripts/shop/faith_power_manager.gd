@@ -1,6 +1,6 @@
 class_name FaithPowerManager
 extends Node
-## Gestiona los Poderes de Fe desbloqueados en la tienda, slots 1-4, cooldowns, efectos y VFX (#80).
+## Gestiona los Poderes de Fe desbloqueados en la tienda, slots 1-3, cooldowns, efectos y VFX (#80).
 
 signal slots_updated(slots: Array[Dictionary])
 signal cooldown_updated(
@@ -8,8 +8,8 @@ signal cooldown_updated(
 )
 signal power_activated(slot_index: int, power: FaithPowerData, level: int)
 
-const SLOT_COUNT: int = 4
-const SLOT_KEYS: Array[int] = [KEY_1, KEY_2, KEY_3, KEY_4]
+const SLOT_COUNT: int = 3
+const SLOT_KEYS: Array[int] = [KEY_1, KEY_2, KEY_3]
 const ID_BOLA_DE_FUEGO: StringName = &"bola_de_fuego"
 const ID_CURACION_PASIVA: StringName = &"curacion_pasiva"
 const ID_DANO_EXTRA_ARMA: StringName = &"dano_extra_arma"
@@ -259,7 +259,7 @@ func reset_powers() -> void:
 	slots_updated.emit(get_slots_snapshot())
 
 
-## Devuelve el estado actual de los 4 slots para inicializar el HUD.
+## Devuelve el estado actual de los 3 slots para inicializar el HUD.
 func get_slots_snapshot() -> Array[Dictionary]:
 	var snapshot: Array[Dictionary] = []
 	for i: int in SLOT_COUNT:

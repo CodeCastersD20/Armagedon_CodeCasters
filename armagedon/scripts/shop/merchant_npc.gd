@@ -515,8 +515,8 @@ func _build_prompt_ui() -> void:
 	bottom_center.anchor_right = 1.0
 	bottom_center.anchor_top = 1.0
 	bottom_center.anchor_bottom = 1.0
-	bottom_center.offset_top = -114.0
-	bottom_center.offset_bottom = -84.0
+	bottom_center.offset_top = -98.0
+	bottom_center.offset_bottom = -68.0
 	anchor.add_child(bottom_center)
 
 	_prompt_panel = ShopTheme.make_prompt_ribbon(

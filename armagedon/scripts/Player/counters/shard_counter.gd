@@ -31,8 +31,9 @@ func _build_plaque() -> void:
 	_plaque.name = "ShardPlaque"
 	_plaque.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_plaque.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_plaque.custom_minimum_size = Vector2(0.0, 50.0)
 	_plaque.offset_left = -94.0
-	_plaque.offset_top = -46.0
+	_plaque.offset_top = -62.0
 	_plaque.offset_right = -12.0
 	_plaque.offset_bottom = -12.0
 	_plaque.grow_horizontal = Control.GROW_DIRECTION_BEGIN

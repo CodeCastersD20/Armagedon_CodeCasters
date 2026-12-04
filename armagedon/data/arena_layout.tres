@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ArenaLayoutData" format=3]
+
+[ext_resource type="Script" path="res://scripts/arena/arena_layout_data.gd" id="1_layout"]
+
+[resource]
+script = ExtResource("1_layout")
+playable_radius = 25.0
+outer_wall_radius = 27.0
+wall_height = 12.0
+polygon_sides = 24
+throne_spire_position = Vector3(0, 12, -26)
+throne_spire_radius = 5.0
+throne_spire_height = 24.0
+cover_ring_radius = 14.0
+min_corridor_width = 6.0
+cover_positions = Array[Vector3]([Vector3(-10, 0, -10), Vector3(10, 0, -10), Vector3(-10, 0, 10), Vector3(10, 0, 10), Vector3(-14, 0, 0), Vector3(14, 0, 0)])
+cover_clearance_radius = 1.85
+mobility_ledge_positions = Array[Vector3]([Vector3(22.6, 0, 0), Vector3(-22.6, 0, 0), Vector3(7.2, 0, -21.8), Vector3(-7.2, 0, -21.8)])
+ledge_clearance_radius = 3.2
+spawn_points = Array[Vector3]([Vector3(15.2, 0.5, -15.2), Vector3(-15.2, 0.5, -15.2), Vector3(15.2, 0.5, 15.2), Vector3(-15.2, 0.5, 15.2)])
+spawn_gate_radius = 24.3
+spawn_wall_margin = 1.2
+max_concurrent_enemies = 30
+target_horde_enemies = 12
+center_hole_radius = 5.0
+center_safe_radius = 5.4
+merchant_lowered_y = -5.4
+merchant_raised_y = 0.0

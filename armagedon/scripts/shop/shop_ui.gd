@@ -76,10 +76,10 @@ func _input(event: InputEvent) -> void:
 				close_shop()
 				get_viewport().set_input_as_handled()
 				return
-			if key_event.keycode == KEY_N and _can_start_next_round():
-				_on_start_next_round_pressed()
-				get_viewport().set_input_as_handled()
-				return
+	if event.is_action_pressed("interact") and _can_start_next_round():
+		_on_start_next_round_pressed()
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("ui_cancel"):
 		close_shop()
 		get_viewport().set_input_as_handled()

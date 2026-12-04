@@ -124,13 +124,12 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not _is_active or get_tree().paused or _is_shop_open():
 		return
-	if event is InputEventKey:
-		var key_event := event as InputEventKey
-		if key_event.pressed and not key_event.echo and key_event.keycode == KEY_N:
-			_request_next_round()
-			get_viewport().set_input_as_handled()
-			return
-	if not _player_in_range or not event.is_action_pressed("interact"):
+	if not event.is_action_pressed("interact"):
+		return
+	# F según contexto (GDD §4, §8): junto al Mercante abre la tienda; lejos salta el descanso.
+	if not _player_in_range:
+		_request_next_round()
+		get_viewport().set_input_as_handled()
 		return
 	_resolve_refs()
 	if _shop_ui == null:
@@ -542,7 +541,7 @@ func _build_prompt_ui() -> void:
 	anchor.add_child(top_center)
 
 	_skip_rest_panel = ShopTheme.make_prompt_ribbon(
-		"N",
+		"F",
 		SKIP_REST_TEXT,
 		ShopTheme.COLOR_CRIMSON_BG,
 		ShopTheme.COLOR_GOLD,
@@ -560,7 +559,8 @@ func _update_prompt_visibility() -> void:
 	if _prompt_panel != null:
 		_prompt_panel.visible = _is_active and _player_in_range and not shop_open
 	if _skip_rest_panel != null:
-		_skip_rest_panel.visible = _is_active and not shop_open
+		# Junto al Mercante, F abre la tienda; el salto directo se muestra solo fuera de rango.
+		_skip_rest_panel.visible = _is_active and not shop_open and not _player_in_range
 
 
 func _setup_weapon_displays() -> void:

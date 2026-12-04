@@ -22,6 +22,8 @@ DisplayConfig="*res://scripts/Settings/display_config.gd"
 LocalizationManager="*res://scripts/Settings/localization_manager.gd"
 SaveManager="*res://scripts/Settings/save_manager.gd"
 DebugControls="*res://scripts/Debug/debug_controls.gd"
+CurrencyManager="*uid://c1s2yfq71ck87"
+ShopManager="*uid://dpr2adx8m4nn8"
 EnemyEvents="*res://scripts/Enemies/enemy_events.gd"
 
 [display]
@@ -35,10 +37,6 @@ window/stretch/mode="viewport"
 [filesystem]
 
 import/blender/enabled=false
-
-[internationalization]
-
-locale/translations=PackedStringArray("res://data/localization/espanol.po", "res://data/localization/ingles.po")
 
 [input]
 
@@ -114,6 +112,10 @@ block={
 "events": [Object(InputEventMouseButton,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"button_mask":2,"position":Vector2(0, 0),"global_position":Vector2(0, 0),"factor":1.0,"button_index":2,"canceled":false,"pressed":true,"double_click":false,"script":null)
 ]
 }
+
+[internationalization]
+
+locale/translations=PackedStringArray("res://data/localization/espanol.po", "res://data/localization/ingles.po")
 
 [layer_names]
 

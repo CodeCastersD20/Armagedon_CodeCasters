@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ShopWeaponData" format=3 uid="uid://bn1vq6frywleb"]
+
+[ext_resource type="Script" uid="uid://c2rts67pangi" path="res://scripts/shop/shop_weapon_data.gd" id="1_yniqm"]
+[ext_resource type="Resource" uid="uid://bgk1r21ac0jqu" path="res://data/weapons/pistol.tres" id="2_wdata"]
+[ext_resource type="PackedScene" uid="uid://nba6wmoixsg8" path="res://assets/models/weapons/handcannon/Handcannon.glb" id="3_dmodel"]
+
+[resource]
+script = ExtResource("1_yniqm")
+id = &"pistola"
+nombre = "Pistola"
+efecto = "Reemplaza el arma de fuego equipada por la pistola"
+precio_tienda = 150
+weapon_data = ExtResource("2_wdata")
+display_model = ExtResource("3_dmodel")

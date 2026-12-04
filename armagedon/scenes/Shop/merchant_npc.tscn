@@ -1,0 +1,317 @@
+[gd_scene load_steps=25 format=3]
+
+[ext_resource type="Script" path="res://scripts/shop/merchant_npc.gd" id="1_merchant"]
+[ext_resource type="PackedScene" path="res://assets/models/merchant/MaleVillager.fbx" id="2_model"]
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_base"]
+top_radius = 5.0
+bottom_radius = 5.0
+height = 0.6
+radial_segments = 16
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_stone"]
+albedo_color = Color(0.14, 0.19, 0.30, 1)
+
+[sub_resource type="TorusMesh" id="TorusMesh_trim"]
+inner_radius = 4.72
+outer_radius = 4.98
+rings = 16
+ring_segments = 6
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_glow"]
+shading_mode = 0
+albedo_color = Color(0.32, 0.72, 1, 1)
+emission_enabled = true
+emission = Color(0.28, 0.68, 1, 1)
+emission_energy_multiplier = 1.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_pillar"]
+size = Vector3(0.32, 2.8, 0.32)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wood"]
+albedo_color = Color(0.11, 0.16, 0.26, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_counter"]
+size = Vector3(3.2, 1.0, 0.72)
+
+[sub_resource type="BoxMesh" id="BoxMesh_counter_top"]
+size = Vector3(3.45, 0.12, 0.92)
+
+[sub_resource type="BoxMesh" id="BoxMesh_counter_strip"]
+size = Vector3(2.9, 0.08, 0.04)
+
+[sub_resource type="BoxMesh" id="BoxMesh_backwall"]
+size = Vector3(3.3, 0.95, 0.24)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_roof"]
+top_radius = 5.02
+bottom_radius = 5.02
+height = 0.4
+radial_segments = 16
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_roof"]
+albedo_color = Color(0.16, 0.21, 0.31, 1)
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_base"]
+height = 0.6
+radius = 5.28
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_roof"]
+height = 0.4
+radius = 5.28
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_pillar"]
+size = Vector3(0.32, 2.8, 0.32)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_counter"]
+size = Vector3(3.45, 1.08, 0.92)
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_interact"]
+radius = 4.2
+
+[sub_resource type="TorusMesh" id="TorusMesh_weapon_ring"]
+inner_radius = 0.52
+outer_radius = 0.66
+rings = 14
+ring_segments = 6
+
+[sub_resource type="TorusMesh" id="TorusMesh_weapon_upper"]
+inner_radius = 0.46
+outer_radius = 0.54
+rings = 14
+ring_segments = 6
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_weapon_beam"]
+top_radius = 0.54
+bottom_radius = 0.6
+height = 1.5
+radial_segments = 14
+rings = 1
+cap_top = false
+cap_bottom = false
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_weapon_ring"]
+shading_mode = 0
+albedo_color = Color(0.95, 0.8, 0.34, 1)
+emission_enabled = true
+emission = Color(1, 0.78, 0.28, 1)
+emission_energy_multiplier = 2.2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_weapon_beam"]
+transparency = 1
+blend_mode = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0.45, 0.8, 1, 0.18)
+emission_enabled = true
+emission = Color(0.45, 0.8, 1, 1)
+emission_energy_multiplier = 1.2
+
+[node name="MerchantNPC" type="Node3D"]
+script = ExtResource("1_merchant")
+
+[node name="PlataformaMercader" type="AnimatableBody3D" parent="."]
+collision_layer = 2
+collision_mask = 0
+sync_to_physics = true
+
+[node name="PlatformMesh" type="MeshInstance3D" parent="PlataformaMercader"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.3, 0)
+mesh = SubResource("CylinderMesh_base")
+surface_material_override/0 = SubResource("StandardMaterial3D_stone")
+
+[node name="BaseTrimRing" type="MeshInstance3D" parent="PlataformaMercader"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
+mesh = SubResource("TorusMesh_trim")
+surface_material_override/0 = SubResource("StandardMaterial3D_glow")
+
+[node name="PillarFL" type="MeshInstance3D" parent="PlataformaMercader"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.65, 1.4, 1.45)
+mesh = SubResource("BoxMesh_pillar")
+surface_material_override/0 = SubResource("StandardMaterial3D_stone")
+
+[node name="PillarFR" type="MeshInstance3D" parent="PlataformaMercader"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.65, 1.4, 1.45)
+mesh = SubResource("BoxMesh_pillar")
+surface_material_override/0 = SubResource("StandardMaterial3D_stone")
+
+[node name="PillarBL" type="MeshInstance3D" parent="PlataformaMercader"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.65, 1.4, -1.45)
+mesh = SubResource("BoxMesh_pillar")
+surface_material_override/0 = SubResource("StandardMaterial3D_stone")
+
+[node name="PillarBR" type="MeshInstance3D" parent="PlataformaMercader"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.65, 1.4, -1.45)
+mesh = SubResource("BoxMesh_pillar")
+surface_material_override/0 = SubResource("StandardMaterial3D_stone")
+
+[node name="CounterMesh" type="MeshInstance3D" parent="PlataformaMercader"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 1.35)
+mesh = SubResource("BoxMesh_counter")
+surface_material_override/0 = SubResource("StandardMaterial3D_wood")
+
+[node name="CounterTopMesh" type="MeshInstance3D" parent="PlataformaMercader"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.02, 1.35)
+mesh = SubResource("BoxMesh_counter_top")
+surface_material_override/0 = SubResource("StandardMaterial3D_stone")
+
+[node name="CounterGlowStrip" type="MeshInstance3D" parent="PlataformaMercader"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.84, 1.72)
+mesh = SubResource("BoxMesh_counter_strip")
+surface_material_override/0 = SubResource("StandardMaterial3D_glow")
+
+[node name="BackWallMesh" type="MeshInstance3D" parent="PlataformaMercader"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.475, -1.45)
+mesh = SubResource("BoxMesh_backwall")
+surface_material_override/0 = SubResource("StandardMaterial3D_wood")
+
+[node name="RoofLidMesh" type="MeshInstance3D" parent="PlataformaMercader"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.0, 0)
+mesh = SubResource("CylinderMesh_roof")
+surface_material_override/0 = SubResource("StandardMaterial3D_roof")
+
+[node name="RoofSealRing" type="MeshInstance3D" parent="PlataformaMercader"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.205, 0)
+mesh = SubResource("TorusMesh_trim")
+surface_material_override/0 = SubResource("StandardMaterial3D_glow")
+
+[node name="BaseCollision" type="CollisionShape3D" parent="PlataformaMercader"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.3, 0)
+shape = SubResource("CylinderShape3D_base")
+
+[node name="RoofCollision" type="CollisionShape3D" parent="PlataformaMercader"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.0, 0)
+shape = SubResource("CylinderShape3D_roof")
+
+[node name="PillarFLCollision" type="CollisionShape3D" parent="PlataformaMercader"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.65, 1.4, 1.45)
+shape = SubResource("BoxShape3D_pillar")
+
+[node name="PillarFRCollision" type="CollisionShape3D" parent="PlataformaMercader"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.65, 1.4, 1.45)
+shape = SubResource("BoxShape3D_pillar")
+
+[node name="PillarBLCollision" type="CollisionShape3D" parent="PlataformaMercader"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.65, 1.4, -1.45)
+shape = SubResource("BoxShape3D_pillar")
+
+[node name="PillarBRCollision" type="CollisionShape3D" parent="PlataformaMercader"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.65, 1.4, -1.45)
+shape = SubResource("BoxShape3D_pillar")
+
+[node name="CounterCollision" type="CollisionShape3D" parent="PlataformaMercader"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.54, 1.35)
+shape = SubResource("BoxShape3D_counter")
+
+[node name="ModelPivot" type="Node3D" parent="PlataformaMercader"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.25)
+
+[node name="MaleVillager" parent="PlataformaMercader/ModelPivot" instance=ExtResource("2_model")]
+transform = Transform3D(0.68, 0, 0, 0, 0.68, 0, 0, 0, 0.68, 0, 0, 0)
+
+[node name="MysticLight" type="OmniLight3D" parent="PlataformaMercader"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.35, 1.05)
+light_color = Color(0.28, 0.66, 1, 1)
+light_energy = 3.0
+omni_range = 10.0
+
+[node name="WeaponDisplays" type="Node3D" parent="PlataformaMercader"]
+
+[node name="WeaponDisplay0" type="Node3D" parent="PlataformaMercader/WeaponDisplays"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.05, 0, 1.45)
+visible = false
+
+[node name="BaseRing" type="MeshInstance3D" parent="PlataformaMercader/WeaponDisplays/WeaponDisplay0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.04, 0)
+mesh = SubResource("TorusMesh_weapon_ring")
+surface_material_override/0 = SubResource("StandardMaterial3D_weapon_ring")
+
+[node name="LightColumn" type="MeshInstance3D" parent="PlataformaMercader/WeaponDisplays/WeaponDisplay0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.79, 0)
+mesh = SubResource("CylinderMesh_weapon_beam")
+surface_material_override/0 = SubResource("StandardMaterial3D_weapon_beam")
+
+[node name="UpperHalo" type="MeshInstance3D" parent="PlataformaMercader/WeaponDisplays/WeaponDisplay0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.54, 0)
+mesh = SubResource("TorusMesh_weapon_upper")
+surface_material_override/0 = SubResource("StandardMaterial3D_weapon_ring")
+
+[node name="ModelAnchor" type="Node3D" parent="PlataformaMercader/WeaponDisplays/WeaponDisplay0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.98, 0)
+
+[node name="DisplayLight" type="OmniLight3D" parent="PlataformaMercader/WeaponDisplays/WeaponDisplay0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+visible = false
+light_color = Color(1, 0.82, 0.42, 1)
+light_energy = 0.0
+omni_range = 3.8
+
+[node name="WeaponDisplay1" type="Node3D" parent="PlataformaMercader/WeaponDisplays"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.05, 0, 1.45)
+visible = false
+
+[node name="BaseRing" type="MeshInstance3D" parent="PlataformaMercader/WeaponDisplays/WeaponDisplay1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.04, 0)
+mesh = SubResource("TorusMesh_weapon_ring")
+surface_material_override/0 = SubResource("StandardMaterial3D_weapon_ring")
+
+[node name="LightColumn" type="MeshInstance3D" parent="PlataformaMercader/WeaponDisplays/WeaponDisplay1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.79, 0)
+mesh = SubResource("CylinderMesh_weapon_beam")
+surface_material_override/0 = SubResource("StandardMaterial3D_weapon_beam")
+
+[node name="UpperHalo" type="MeshInstance3D" parent="PlataformaMercader/WeaponDisplays/WeaponDisplay1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.54, 0)
+mesh = SubResource("TorusMesh_weapon_upper")
+surface_material_override/0 = SubResource("StandardMaterial3D_weapon_ring")
+
+[node name="ModelAnchor" type="Node3D" parent="PlataformaMercader/WeaponDisplays/WeaponDisplay1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.98, 0)
+
+[node name="DisplayLight" type="OmniLight3D" parent="PlataformaMercader/WeaponDisplays/WeaponDisplay1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+visible = false
+light_color = Color(1, 0.82, 0.42, 1)
+light_energy = 0.0
+omni_range = 3.8
+
+[node name="WeaponDisplay2" type="Node3D" parent="PlataformaMercader/WeaponDisplays"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -3.15)
+visible = false
+
+[node name="BaseRing" type="MeshInstance3D" parent="PlataformaMercader/WeaponDisplays/WeaponDisplay2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.04, 0)
+mesh = SubResource("TorusMesh_weapon_ring")
+surface_material_override/0 = SubResource("StandardMaterial3D_weapon_ring")
+
+[node name="LightColumn" type="MeshInstance3D" parent="PlataformaMercader/WeaponDisplays/WeaponDisplay2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.79, 0)
+mesh = SubResource("CylinderMesh_weapon_beam")
+surface_material_override/0 = SubResource("StandardMaterial3D_weapon_beam")
+
+[node name="UpperHalo" type="MeshInstance3D" parent="PlataformaMercader/WeaponDisplays/WeaponDisplay2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.54, 0)
+mesh = SubResource("TorusMesh_weapon_upper")
+surface_material_override/0 = SubResource("StandardMaterial3D_weapon_ring")
+
+[node name="ModelAnchor" type="Node3D" parent="PlataformaMercader/WeaponDisplays/WeaponDisplay2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.98, 0)
+
+[node name="DisplayLight" type="OmniLight3D" parent="PlataformaMercader/WeaponDisplays/WeaponDisplay2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+visible = false
+light_color = Color(1, 0.82, 0.42, 1)
+light_energy = 0.0
+omni_range = 3.8
+
+[node name="InteractionArea" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, 2.35)
+collision_layer = 0
+collision_mask = 1
+monitoring = false
+monitorable = false
+
+[node name="InteractionShape" type="CollisionShape3D" parent="InteractionArea"]
+shape = SubResource("SphereShape3D_interact")

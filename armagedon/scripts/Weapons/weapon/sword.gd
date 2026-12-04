@@ -7,6 +7,7 @@ extends Weapon
 ## 3. Efecto visual independiente (Whoosh)
 
 signal hit_enemy(enemy: Object, hit_position: Vector3)
+signal ability_state_changed(unlocked: bool, charging: bool, cooldown_left: float)
 
 ## Altura (sobre los pies) del punto al que se apunta en cada enemigo para la línea de visión.
 const TARGET_HEIGHT: float = 0.9
@@ -77,8 +78,9 @@ var _attack_id: int = 0
 ## Consulta de esfera reutilizada (no se crea una por tajo).
 var _hit_shape: SphereShape3D
 var _hit_query: PhysicsShapeQueryParameters3D
-var _ability_unlocked: bool = false
+var _flame_slash_unlocked: bool = false
 var _ability_cooldown_left: float = 0.0
+var _last_ability_cd_tenths: int = 0
 var _windup_base: Vector3
 var _charging: bool = false
 var _charge_time: float = 0.0
@@ -94,13 +96,18 @@ func _ready() -> void:
 	_original_rotation = rotation
 	_original_position = position
 	_original_basis = basis
-	_ability_unlocked = slash_wave != null and slash_wave.unlocked_by_default
+	_flame_slash_unlocked = false
+	_last_ability_cd_tenths = 0
 	_setup_flames()
 
 
 func _process(delta: float) -> void:
 	super._process(delta)
-	_ability_cooldown_left = maxf(_ability_cooldown_left - delta, 0.0)
+	if _ability_cooldown_left > 0.0:
+		_ability_cooldown_left = maxf(_ability_cooldown_left - delta, 0.0)
+		var cd_tenths: int = ceili(_ability_cooldown_left * 10.0)
+		if cd_tenths != _last_ability_cd_tenths:
+			_emit_ability_state()
 	if _charging:
 		_step_charge(delta)
 	elif _flame_off_left > 0.0:
@@ -109,13 +116,32 @@ func _process(delta: float) -> void:
 			_set_flames(false, 0.0)
 
 
+## Activa o bloquea La Espada en Llamas (desbloqueada en la tienda §8.1).
+func set_flame_slash_unlocked(unlocked: bool) -> void:
+	var next: bool = unlocked and slash_wave != null
+	if _flame_slash_unlocked == next:
+		return
+	_flame_slash_unlocked = next
+	if not _flame_slash_unlocked:
+		_charging = false
+		_release_requested = false
+		_ability_cooldown_left = 0.0
+		_flame_off_left = 0.0
+		_set_flames(false, 0.0)
+	_emit_ability_state()
+
+
+func is_flame_slash_unlocked() -> bool:
+	return _flame_slash_unlocked
+
+
 ## La tienda (§8.1) llama a esto al comprar La Espada en Llamas.
 func unlock_ability() -> void:
-	_ability_unlocked = slash_wave != null
+	set_flame_slash_unlocked(true)
 
 
 func is_ability_unlocked() -> bool:
-	return _ability_unlocked
+	return _flame_slash_unlocked
 
 
 ## Segundos que faltan para poder volver a usar La Espada en Llamas.
@@ -125,7 +151,7 @@ func get_ability_cooldown_left() -> float:
 
 ## La Espada en Llamas: al pulsar empieza a cargar (la espada sube y se prende en fuego).
 func try_ability() -> bool:
-	if not _ability_unlocked or slash_wave == null or _charging:
+	if not _flame_slash_unlocked or slash_wave == null or _charging:
 		return false
 	if _ability_cooldown_left > 0.0 or _cooldown > 0.0:
 		return false
@@ -135,6 +161,7 @@ func try_ability() -> bool:
 	_release_requested = false
 	_play_charge_animation()
 	_set_flames(true, 0.0)
+	_emit_ability_state()
 	return true
 
 
@@ -320,6 +347,7 @@ func _prewarm_fire() -> void:
 ## Al guardar el arma: anula el golpe pendiente y deja la espada en reposo.
 func cancel_reload() -> void:
 	super.cancel_reload()
+	var was_charging: bool = _charging
 	_attack_id += 1
 	_charging = false
 	_release_requested = false
@@ -333,6 +361,8 @@ func cancel_reload() -> void:
 		_whoosh_node.visible = false
 	rotation = _original_rotation
 	position = _original_position
+	if was_charging:
+		_emit_ability_state()
 
 
 # ==============================================================================
@@ -418,6 +448,7 @@ func _strike(charge: float) -> void:
 	_ability_cooldown_left = maxf(slash_wave.cooldown_seconds, 0.01)
 	_cooldown = ABILITY_STRIKE_SECONDS + ABILITY_FOLLOW_SECONDS + 0.15
 	_flame_off_left = FLAME_AFTER_SECONDS
+	_emit_ability_state()
 	_release_slash_wave(charge)
 	if _slash_tween != null and _slash_tween.is_valid():
 		_slash_tween.kill()
@@ -561,6 +592,11 @@ func _set_flames(on: bool, charge: float) -> void:
 	# del mundo para que el fuego siempre suba aunque la espada esté inclinada.
 	var world_to_blade: Basis = _flames.global_basis.orthonormalized().inverse()
 	_flames.gravity = world_to_blade * Vector3.UP * lerpf(FLAME_RISE, FLAME_RISE * 2.5, charge)
+
+
+func _emit_ability_state() -> void:
+	_last_ability_cd_tenths = ceili(_ability_cooldown_left * 10.0)
+	ability_state_changed.emit(_flame_slash_unlocked, _charging, _ability_cooldown_left)
 
 
 func _on_slash_wave_hit(target: Object, point: Vector3, normal: Vector3) -> void:

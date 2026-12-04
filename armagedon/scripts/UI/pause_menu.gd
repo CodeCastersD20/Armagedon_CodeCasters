@@ -48,6 +48,9 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("ui_cancel"):
 		return
+	var shop_ui := get_tree().get_first_node_in_group("shop_ui") as ShopUI
+	if shop_ui != null and shop_ui.is_open():
+		return
 	get_viewport().set_input_as_handled()
 	if not _root.visible:
 		pause()

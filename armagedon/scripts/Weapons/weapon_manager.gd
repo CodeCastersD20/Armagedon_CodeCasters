@@ -69,16 +69,25 @@ func get_current_weapon() -> Weapon:
 	return _current
 
 
-## WeaponData del arma del hueco `slot` (0 o 1), o null si está vacío.
+## WeaponData original del arma del hueco `slot` (0 o 1), o null si está vacío.
 func get_slot_data(slot: int) -> WeaponData:
 	if slot < 0 or slot >= SLOT_COUNT or _slots[slot] == null:
 		return null
-	return _slots[slot].data
+	return _slots[slot].get_base_data()
 
 
 ## Hueco (0 o 1) del arma equipada, o -1 si no hay.
 func get_current_slot() -> int:
 	return _slots.find(_current) if _current != null else -1
+
+
+## Devuelve todas las armas instanciadas en los huecos (para sincronizar mejoras #79/#80).
+func get_weapons() -> Array[Weapon]:
+	var list: Array[Weapon] = []
+	for weapon: Weapon in _slots:
+		if weapon != null:
+			list.append(weapon)
+	return list
 
 
 func switch_weapon() -> void:

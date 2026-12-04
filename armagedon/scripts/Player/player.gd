@@ -47,6 +47,7 @@ var _coyote_timer: float = 0.0
 var _god_mode: bool = false
 var _invuln_timer: float = 0.0
 var _knockback_velocity: Vector3 = Vector3.ZERO
+var _base_stats: PlayerStats
 ## Transiciones de círculo: sin moverse (sí mirar y disparar) y sin reaparecer al caer.
 var _movement_locked: bool = false
 ## Elevador: se puede caminar, pero no saltar ni esquivar (no salir de la plataforma).
@@ -66,6 +67,8 @@ var _camera_feel: PlayerCameraFeel = PlayerCameraFeel.new()
 func _ready() -> void:
 	if stats == null:
 		stats = PlayerStats.new()
+	_base_stats = stats
+	stats = _base_stats.duplicate() as PlayerStats
 	add_to_group("player")
 	# El WeaponManager se registra en su grupo en su propio _ready (hijo, corre antes que este).
 	_weapon_manager = get_tree().get_first_node_in_group("weapon_manager") as WeaponManager
@@ -450,6 +453,23 @@ func add_faith(amount: float) -> void:
 	faith_changed.emit(_faith, stats.max_faith)
 
 
+## Consume Fe si hay suficiente; emite faith_changed y devuelve true si tuvo éxito.
+func consume_faith(cost: float) -> bool:
+	if _escaped or cost < 0.0 or _faith < cost:
+		return false
+	if is_zero_approx(cost):
+		return true
+	_faith = maxf(_faith - cost, 0.0)
+	faith_changed.emit(_faith, stats.max_faith)
+	return true
+
+
+## Restaura la Fe al valor inicial de stats y emite faith_changed.
+func reset_faith() -> void:
+	_faith = clampf(stats.faith, 0.0, stats.max_faith)
+	faith_changed.emit(_faith, stats.max_faith)
+
+
 ## Aplica daño (ya con el multiplicador). Al llegar a 0 emite player_escaped una sola vez.
 ## Acepta damage_source_position opcional para comprobar si el escudo lo bloquea de frente.
 func take_damage(amount: float, damage_source_position: Vector3 = Vector3.INF) -> void:
@@ -601,3 +621,41 @@ func set_head_height(height_y: float) -> void:
 ## Devuelve la altura normal de la cabeza de pie.
 func get_head_stand_y() -> float:
 	return _head_stand_y
+
+
+## Aplica modificadores acumulados de mejoras (#79) sobre una copia limpia de _base_stats.
+func apply_upgrade_modifiers(
+	bonus_max_health: float,
+	bonus_dash_charges: float,
+	speed_pct_bonus: float,
+	bonus_air_jumps: int,
+	unlock_air_dash: bool,
+	health_delta: float = 0.0,
+	dash_delta: float = 0.0
+) -> void:
+	if _base_stats == null:
+		return
+	stats.max_health = maxf(_base_stats.max_health + bonus_max_health, 1.0)
+	stats.stamina = maxf(_base_stats.stamina + bonus_dash_charges, 1.0)
+	stats.move_speed = maxf(_base_stats.move_speed * (1.0 + speed_pct_bonus), 0.1)
+	stats.max_air_jumps = maxi(_base_stats.max_air_jumps + bonus_air_jumps, 0)
+	stats.dash_in_air = _base_stats.dash_in_air or unlock_air_dash
+	if health_delta > 0.0 and not _escaped:
+		_health = minf(_health + health_delta, stats.max_health)
+	else:
+		_health = minf(_health, stats.max_health)
+	if dash_delta > 0.0:
+		_charges = minf(_charges + dash_delta, stats.stamina)
+	else:
+		_charges = minf(_charges, stats.stamina)
+	if is_on_floor():
+		_air_jumps_left = stats.max_air_jumps
+	else:
+		_air_jumps_left = mini(_air_jumps_left, stats.max_air_jumps)
+	health_changed.emit(_health, stats.max_health)
+	stamina_changed.emit(_charges, stats.stamina)
+
+
+## Restaura los stats del jugador a los valores base del Resource original.
+func reset_stat_modifiers() -> void:
+	apply_upgrade_modifiers(0.0, 0.0, 0.0, 0, false)

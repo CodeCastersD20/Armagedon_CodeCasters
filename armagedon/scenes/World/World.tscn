@@ -62,7 +62,7 @@ cast_shadow = 0
 mesh = SubResource("QuadMesh_moon")
 
 [node name="Player" parent="." unique_id=1210332556 instance=ExtResource("1_6rd1t")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5, 15)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 15)
 
 [node name="NavigationRegion3D" type="NavigationRegion3D" parent="." unique_id=416018032]
 navigation_mesh = SubResource("NavigationMesh_floor")
@@ -70,4 +70,4 @@ navigation_mesh = SubResource("NavigationMesh_floor")
 [node name="Coliseo" parent="NavigationRegion3D" unique_id=678328141 instance=ExtResource("4_kurpr")]
 
 [node name="TrainingDummy" parent="." unique_id=1883699490 instance=ExtResource("2_dummy")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, -3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, -4)

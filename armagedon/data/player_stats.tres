@@ -4,13 +4,13 @@
 
 [resource]
 script = ExtResource("1_stats")
-max_air_jumps = 1
+max_air_jumps = 0
 always_run = true
 slide_duration = 1.15
 slam_cooldown = 1.5
 dash_distance = 8.0
 dash_recharge_seconds = 2.0
-dash_in_air = true
+dash_in_air = false
 air_friction = 0.25
 camera_tilt_enabled = false
 faith = 0.0

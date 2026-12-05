@@ -4,14 +4,16 @@ extends Node
 ## desde un cupo total por ronda, con aparición escalonada para no bajar los FPS.
 ## Elige el tipo por ronda, variantes con habilidad y campeones.
 
-const FALLBACK_SPAWN_RADIUS: float = 22.0
+const FALLBACK_SPAWN_RADIUS: float = 21.5
 const SPAWN_JITTER: float = 1.5
 const MIN_SPAWN_CLEARANCE: float = 1.5
 ## Si no se puede instanciar (tope duro o datos inválidos), espera antes de reintentar.
 const RETRY_COOLDOWN: float = 0.25
+const DEFAULT_ARENA_LAYOUT: ArenaLayoutData = preload("res://data/arena_layout.tres")
 
 @export var enabled: bool = true
 @export var config: HordeConfig
+@export var arena_layout: ArenaLayoutData
 
 var _round_manager: RoundManager
 var _spawn_points: Array[Node3D] = []
@@ -32,6 +34,8 @@ func _ready() -> void:
 	if config == null:
 		push_error("HordeSpawner sin HordeConfig: desactivado")
 		return
+	if arena_layout == null:
+		arena_layout = DEFAULT_ARENA_LAYOUT
 	_connect_round_manager.call_deferred()
 	if not EnemyEvents.enemy_died.is_connected(_on_enemy_died):
 		EnemyEvents.enemy_died.connect(_on_enemy_died)
@@ -165,7 +169,10 @@ func _has_live_enemies() -> bool:
 func _spawn_one() -> bool:
 	if not _active or _remaining_spawns <= 0:
 		return false
-	if get_tree().get_nodes_in_group("enemies").size() >= config.hard_cap:
+	var hard_cap: int = config.hard_cap
+	if arena_layout != null:
+		hard_cap = mini(hard_cap, arena_layout.max_concurrent_enemies)
+	if get_tree().get_nodes_in_group("enemies").size() >= hard_cap:
 		return false
 	var entry: HordeEntry = _pick_entry()
 	var scene: Node = get_tree().current_scene
@@ -269,12 +276,20 @@ func _pick_spawn_position() -> Vector3:
 			)
 		)
 		if _is_clear(candidate, occupied):
-			break
-	return candidate
+			return candidate
+	return base
 
 
 func _is_clear(pos: Vector3, occupied: Array[Node]) -> bool:
-	if (
+	if arena_layout != null:
+		var layout_ok: bool = (
+			arena_layout.is_within_walkable_bounds(pos, _avoid_center_hole)
+			and arena_layout.is_clear_of_covers(pos, 0.6)
+			and arena_layout.is_clear_of_ledges(pos, 0.5)
+		)
+		if not layout_ok:
+			return false
+	elif (
 		_avoid_center_hole
 		and (
 			Vector2(pos.x, pos.z).length_squared()

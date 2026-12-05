@@ -18,12 +18,30 @@ const _MODEL_SCENES: Array[PackedScene] = [
 const _MODEL_SCALE: float = 1.35
 
 static var _instance: DropManager
+static var _magnet_bonus: float = 0.0
 
 @export var config: DropConfig
 
 var _player: Player
 var _wallet: Node
 var _batches: Array[DropPickupBatch] = []
+var _base_magnet_radius: float = -1.0
+
+
+static func set_magnet_bonus(tree: SceneTree, bonus_meters: float) -> void:
+	_magnet_bonus = maxf(bonus_meters, 0.0)
+	var manager: DropManager = _get_or_create(tree) if tree != null else _instance
+	if manager != null and is_instance_valid(manager):
+		manager._sync_magnet_radius()
+
+
+func _sync_magnet_radius() -> void:
+	if config == null:
+		return
+	if _base_magnet_radius < 0.0:
+		_base_magnet_radius = config.magnet_radius
+		config = config.duplicate() as DropConfig
+	config.magnet_radius = maxf(_base_magnet_radius + _magnet_bonus, 0.0)
 
 
 ## Suelta los drops del tipo de enemigo y, si es campeón, sus Esquirlas extra.
@@ -189,6 +207,8 @@ func _process(delta: float) -> void:
 	if config == null or _batches.is_empty():
 		set_process(false)
 		return
+	if _base_magnet_radius < 0.0:
+		_sync_magnet_radius()
 	# El jugador se vuelve a buscar si aún no estaba o se liberó; sin él no se apaga el proceso
 	# (antes se apagaba y los pickups ya no se recogían nunca).
 	if not is_instance_valid(_player):

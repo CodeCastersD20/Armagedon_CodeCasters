@@ -19,6 +19,8 @@ var rest_count: int = 0
 
 ## Registro de niveles comprados en la partida actual: { id: nivel_actual }
 var purchased_levels: Dictionary = {}
+## Ofertas aleatorias adicionales desbloqueadas durante la partida.
+var extra_random_offers: int = 0
 
 ## Oferta actual generada para el descanso
 var current_always_offers: Array[Resource] = []
@@ -98,10 +100,9 @@ func roll_offers(random_count: int = 4) -> Dictionary:
 		if _is_item_eligible(item):
 			eligible.append(item)
 
-	eligible.shuffle()
-	var count: int = mini(random_count, eligible.size())
-	for i: int in range(count):
-		current_random_offers.append(eligible[i])
+	var total_random: int = maxi(random_count + extra_random_offers, 1)
+	var count: int = mini(total_random, eligible.size())
+	current_random_offers = _pick_weighted_offers(eligible, count)
 
 	_roll_weapon_offers()
 	offer_generated.emit(current_always_offers, current_random_offers)
@@ -173,11 +174,46 @@ func register_purchase(item: Resource, weapon_slot: int = -1) -> int:
 ## Llamar al iniciar una nueva partida.
 func reset_shop_state() -> void:
 	rest_count = 0
+	extra_random_offers = 0
 	purchased_levels.clear()
 	current_always_offers.clear()
 	current_random_offers.clear()
 	current_weapon_offers.clear()
 	shop_state_reset.emit()
+
+
+func _pick_weighted_offers(eligible: Array[Resource], count: int) -> Array[Resource]:
+	var picked: Array[Resource] = []
+	var pool: Array[Resource] = eligible.duplicate()
+	for _i: int in range(count):
+		if pool.is_empty():
+			break
+		var total_weight: float = 0.0
+		for item: Resource in pool:
+			total_weight += _get_item_weight(item)
+		var chosen_index: int = pool.size() - 1
+		if total_weight <= 0.0:
+			chosen_index = randi() % pool.size()
+		else:
+			var roll: float = randf() * total_weight
+			for idx: int in range(pool.size()):
+				roll -= _get_item_weight(pool[idx])
+				if roll <= 0.0:
+					chosen_index = idx
+					break
+		picked.append(pool[chosen_index])
+		pool.remove_at(chosen_index)
+	return picked
+
+
+func _get_item_weight(item: Resource) -> float:
+	if item is UpgradeData:
+		return maxf((item as UpgradeData).weight, 0.0)
+	if item is FaithPowerData:
+		return maxf((item as FaithPowerData).weight, 0.0)
+	if item is ShopWeaponData:
+		return maxf((item as ShopWeaponData).weight, 0.0)
+	return 1.0
 
 
 func _is_item_eligible(item: Resource) -> bool:

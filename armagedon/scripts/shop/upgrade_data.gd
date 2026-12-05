@@ -20,5 +20,6 @@ enum Category {
 @export var precio: int = 100
 @export var valor_por_nivel: float = 0.0
 @export var nivel_maximo: int = 1  # 0 = sin límite (consumibles "Siempre")
+@export var weight: float = 1.0  # Peso relativo en el sorteo de la tienda
 @export var icon: Texture2D
 @export var icon_disabled: Texture2D

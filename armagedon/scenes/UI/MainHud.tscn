@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://scenes/UI/FaithCounter.tscn" id="7_faith"]
 [ext_resource type="PackedScene" path="res://scenes/UI/ShardCounter.tscn" id="8_shards"]
 [ext_resource type="PackedScene" path="res://scenes/UI/FaithPowerBar.tscn" id="9_fpbar"]
+[ext_resource type="Script" path="res://scripts/UI/hud/hud_view.gd" id="10_hudview"]
 
 [node name="MainHud" type="Node2D" unique_id=77760244]
 
@@ -50,6 +51,17 @@ offset_bottom = 127.0
 [node name="FaithPowerBar" parent="CanvasLayer" instance=ExtResource("9_fpbar")]
 
 [node name="BossHealthBar" parent="CanvasLayer" instance=ExtResource("6_bossbar")]
+
+[node name="HudView" type="Control" parent="CanvasLayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("10_hudview")
+legacy_counters = Array[NodePath]([NodePath("../AmmoCounter"), NodePath("../DashCounter"), NodePath("../VidaCounter"), NodePath("../FaithCounter"), NodePath("../RoundCounter"), NodePath("../ShardCounter")])
+crosshair_path = NodePath("../../Crosshair/Cross")
+powers_path = NodePath("../FaithPowerBar")
 
 [node name="Crosshair" parent="." instance=ExtResource("5_cross")]
 

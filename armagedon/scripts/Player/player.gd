@@ -18,6 +18,16 @@ signal slam_landed(impact_pos: Vector3)
 ## Emite al realizar un doble salto en el aire (para partículas/plumas).
 signal double_jumped(origin: Vector3)
 
+const FOOTSTEP_SOUNDS: Array[AudioStream] = [
+	preload("res://assets/audio/sfx/footsteps/Stone/Footstep Stone 1.ogg"),
+	preload("res://assets/audio/sfx/footsteps/Stone/Footstep Stone 2.ogg"),
+	preload("res://assets/audio/sfx/footsteps/Stone/Footstep Stone 3.ogg"),
+	preload("res://assets/audio/sfx/footsteps/Stone/Footstep Stone 4.ogg"),
+]
+const STEP_DISTANCE_METERS: float = 2.2
+const FOOTSTEP_VOLUME_DB: float = -10.0
+const MIN_STEP_SPEED: float = 0.8
+
 @export var stats: PlayerStats
 
 ## Multiplicador del daño recibido (1.0 = normal). El escudo (#42) lo baja, p. ej. a 0.5.
@@ -43,6 +53,8 @@ var _escaped: bool = false
 var _spawn_transform: Transform3D
 var _is_blocking: bool = false
 var _air_jumps_left: int = 0
+var _step_distance: float = 0.0
+var _last_step_idx: int = -1
 var _coyote_timer: float = 0.0
 var _god_mode: bool = false
 var _invuln_timer: float = 0.0
@@ -85,6 +97,19 @@ func _ready() -> void:
 	health_changed.emit(_health, stats.max_health)
 	_faith = stats.faith
 	faith_changed.emit(_faith, stats.max_faith)
+	stats.mouse_sensitivity = DisplayConfig.mouse_sensitivity
+	if not DisplayConfig.changed.is_connected(_on_display_config_changed):
+		DisplayConfig.changed.connect(_on_display_config_changed)
+
+
+func _exit_tree() -> void:
+	if DisplayConfig.changed.is_connected(_on_display_config_changed):
+		DisplayConfig.changed.disconnect(_on_display_config_changed)
+
+
+func _on_display_config_changed() -> void:
+	if stats != null:
+		stats.mouse_sensitivity = DisplayConfig.mouse_sensitivity
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -209,6 +234,7 @@ func _physics_process(delta: float) -> void:
 		velocity.z += _knockback_velocity.z
 		_knockback_velocity = _knockback_velocity.move_toward(Vector3.ZERO, 28.0 * delta)
 	move_and_slide()
+	_update_footsteps(delta)
 	_update_camera_feel(delta, input_dir)
 
 
@@ -343,6 +369,26 @@ func _apply_horizontal_movement(delta: float, direction: Vector3, on_floor: bool
 
 	velocity.x = horiz.x
 	velocity.z = horiz.y
+
+
+func _update_footsteps(delta: float) -> void:
+	if not is_on_floor() or _dash_time_left > 0.0 or _slide_time_left > 0.0 or _slamming:
+		_step_distance = 0.0
+		return
+	var horiz_speed: float = Vector2(velocity.x, velocity.z).length()
+	if horiz_speed < MIN_STEP_SPEED:
+		_step_distance = 0.0
+		return
+	_step_distance += horiz_speed * delta
+	if _step_distance < STEP_DISTANCE_METERS:
+		return
+	_step_distance -= STEP_DISTANCE_METERS
+	var count: int = FOOTSTEP_SOUNDS.size()
+	var idx: int = randi() % count
+	if count > 1 and idx == _last_step_idx:
+		idx = (idx + 1 + (randi() % (count - 1))) % count
+	_last_step_idx = idx
+	AudioManager.play_sfx(FOOTSTEP_SOUNDS[idx], FOOTSTEP_VOLUME_DB)
 
 
 func _update_camera_feel(delta: float, input_dir: Vector2) -> void:
@@ -631,12 +677,18 @@ func apply_upgrade_modifiers(
 	bonus_air_jumps: int,
 	unlock_air_dash: bool,
 	health_delta: float = 0.0,
-	dash_delta: float = 0.0
+	dash_delta: float = 0.0,
+	bonus_max_faith: float = 0.0,
+	dash_recharge_reduction: float = 0.0,
+	faith_delta: float = 0.0
 ) -> void:
 	if _base_stats == null:
 		return
 	stats.max_health = maxf(_base_stats.max_health + bonus_max_health, 1.0)
+	stats.max_faith = maxf(_base_stats.max_faith + bonus_max_faith, 1.0)
 	stats.stamina = maxf(_base_stats.stamina + bonus_dash_charges, 1.0)
+	var recharge_scale: float = maxf(1.0 - dash_recharge_reduction, 0.25)
+	stats.dash_recharge_seconds = maxf(_base_stats.dash_recharge_seconds * recharge_scale, 0.2)
 	stats.move_speed = maxf(_base_stats.move_speed * (1.0 + speed_pct_bonus), 0.1)
 	stats.max_air_jumps = maxi(_base_stats.max_air_jumps + bonus_air_jumps, 0)
 	stats.dash_in_air = _base_stats.dash_in_air or unlock_air_dash
@@ -644,6 +696,10 @@ func apply_upgrade_modifiers(
 		_health = minf(_health + health_delta, stats.max_health)
 	else:
 		_health = minf(_health, stats.max_health)
+	if faith_delta > 0.0 and not _escaped:
+		_faith = minf(_faith + faith_delta, stats.max_faith)
+	else:
+		_faith = minf(_faith, stats.max_faith)
 	if dash_delta > 0.0:
 		_charges = minf(_charges + dash_delta, stats.stamina)
 	else:
@@ -653,9 +709,10 @@ func apply_upgrade_modifiers(
 	else:
 		_air_jumps_left = mini(_air_jumps_left, stats.max_air_jumps)
 	health_changed.emit(_health, stats.max_health)
+	faith_changed.emit(_faith, stats.max_faith)
 	stamina_changed.emit(_charges, stats.stamina)
 
 
 ## Restaura los stats del jugador a los valores base del Resource original.
 func reset_stat_modifiers() -> void:
-	apply_upgrade_modifiers(0.0, 0.0, 0.0, 0, false)
+	apply_upgrade_modifiers(0.0, 0.0, 0.0, 0, false, 0.0, 0.0, 0.0, 0.0, 0.0)

@@ -787,16 +787,32 @@ func _upgrade_summary(upgrade: UpgradeData, num_hex: String, accent_hex: String)
 			text = "[color=%s]+%d%%[/color] cadencia de disparo" % [num_hex, pct]
 		&"fuego_cargador":
 			text = "[color=%s]+%d[/color] balas por cargador" % [num_hex, flat]
+		&"fuego_multishot":
+			text = "[color=%s]+%d[/color] proyectil extra por disparo" % [num_hex, flat]
+		&"fuego_recarga":
+			text = "[color=%s]-%d%%[/color] tiempo de recarga" % [num_hex, pct]
+		&"fuego_perforacion":
+			text = "Atraviesa [color=%s]+%d[/color] enemigo adicional" % [num_hex, flat]
 		&"personaje_vida_max":
 			text = "[color=%s]+%d HP[/color] a la vida máxima" % [num_hex, flat]
+		&"personaje_fe_max":
+			text = "[color=%s]+%d Fe[/color] a la Fe máxima" % [num_hex, flat]
 		&"personaje_dash":
 			text = "[color=%s]+%d[/color] carga máxima de dash" % [num_hex, flat]
+		&"personaje_dash_recarga":
+			text = "[color=%s]-%d%%[/color] recarga de dash" % [num_hex, pct]
 		&"personaje_velocidad":
 			text = "[color=%s]+%d%%[/color] velocidad de movimiento" % [num_hex, pct]
 		&"personaje_doble_salto":
 			text = "Desbloquea [color=%s]+%d[/color] salto en el aire" % [num_hex, flat]
 		&"personaje_dash_aire":
 			text = "Permite usar el [color=%s]dash en el aire[/color]" % num_hex
+		&"personaje_tienda_slots":
+			text = "[color=%s]+%d[/color] oferta extra en la tienda" % [num_hex, flat]
+		&"personaje_iman":
+			text = "[color=%s]+%dm[/color] alcance de imán" % [num_hex, flat]
+		&"fe_eficiencia":
+			text = "[color=%s]-%d%%[/color] costo y cooldown de Fe" % [num_hex, pct]
 		&"habilidad_tajo_distancia":
 			text = "Desbloquea [color=%s]tajo ígneo[/color] a distancia" % accent_hex
 	return text

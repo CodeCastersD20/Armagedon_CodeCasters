@@ -1,7 +1,6 @@
 [gd_scene format=3 uid="uid://8y0dvplsaxko"]
 
 [ext_resource type="PackedScene" uid="uid://c7gojarrgqvgl" path="res://scenes/Player/player.tscn" id="1_6rd1t"]
-[ext_resource type="PackedScene" path="res://scenes/Dummy/TrainingDummy.tscn" id="2_dummy"]
 [ext_resource type="PackedScene" uid="uid://0yqvgwuhcafw" path="res://scenes/World/coliseo.tscn" id="4_kurpr"]
 [ext_resource type="Texture2D" uid="uid://dnhx0lapupnsw" path="res://assets/textures/moon/moon_alt_1.png" id="5_moon"]
 [ext_resource type="Shader" uid="uid://btxn8aoborlxj" path="res://assets/shaders/moon_glow.gdshader" id="6_moon_shader"]
@@ -74,6 +73,3 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 15)
 navigation_mesh = SubResource("NavigationMesh_floor")
 
 [node name="Coliseo" parent="NavigationRegion3D" unique_id=678328141 instance=ExtResource("4_kurpr")]
-
-[node name="TrainingDummy" parent="." unique_id=1883699490 instance=ExtResource("2_dummy")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, -4)

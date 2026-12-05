@@ -85,15 +85,18 @@ static func prewarm(tree: SceneTree) -> void:
 	var burst: EnemyGib = _take_or_create(tree)
 	var bones_burst: EnemyGib = _take_or_create(tree)
 	var spot: Vector3 = camera.global_position - camera.global_basis.z * 2.0
+	burst._set_local_coords(true)
+	bones_burst._set_local_coords(true)
 	burst._activate(spot, 8, Style.BLOOD)
 	bones_burst._activate(spot, 8, Style.BONES)
-	burst.scale = Vector3.ONE * 0.001
-	bones_burst.scale = Vector3.ONE * 0.001
+	burst.scale = Vector3.ONE * 0.0001
+	bones_burst.scale = Vector3.ONE * 0.0001
 	await tree.process_frame
 	await tree.process_frame
 	for prewarmed: EnemyGib in [burst, bones_burst]:
 		if is_instance_valid(prewarmed):
 			prewarmed.scale = Vector3.ONE
+			prewarmed._set_local_coords(false)
 			prewarmed._release()
 
 
@@ -393,6 +396,13 @@ func _activate(pos: Vector3, count: int, style: Style = Style.BLOOD) -> void:
 		_active_count += 1
 	visible = true
 	set_process(true)
+
+
+func _set_local_coords(enabled: bool) -> void:
+	_particles.local_coords = enabled
+	_mist.local_coords = enabled
+	_sprites.local_coords = enabled
+	_splash.local_coords = enabled
 
 
 func _release() -> void:

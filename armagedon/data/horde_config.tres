@@ -32,6 +32,7 @@ data = ExtResource("d_squeletor_kamikaze")
 [sub_resource type="Resource" id="e_squeletor"]
 script = ExtResource("ent")
 scene = ExtResource("sc_squeletor")
+weight = 1.4
 variants = Array[ExtResource("var")]([SubResource("v_squeletor_tirador"), SubResource("v_squeletor_invocador"), SubResource("v_squeletor_kamikaze")])
 
 [sub_resource type="Resource" id="v_demonio_lanzallamas"]
@@ -74,6 +75,7 @@ min_round = 7
 script = ExtResource("ent")
 scene = ExtResource("sc_wrapped")
 min_round = 4
+weight = 0.4
 variants = Array[ExtResource("var")]([SubResource("v_wrapped_cargador"), SubResource("v_wrapped_blindado"), SubResource("v_wrapped_artillero")])
 
 [resource]

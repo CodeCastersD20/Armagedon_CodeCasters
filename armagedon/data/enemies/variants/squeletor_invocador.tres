@@ -8,6 +8,10 @@
 [ext_resource type="Script" path="res://scripts/Enemies/Behaviors/behavior_data.gd" id="b_script"]
 [ext_resource type="Resource" path="res://data/enemies/behaviors/kite_invocador.tres" id="b_kite_invocador"]
 [ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/enemies/SFX_Skeleton_Rattle.wav" id="sfx_prox"]
+[ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/enemies/SFX_Skeleton_Rattle_1.wav" id="sfx_var_1"]
+[ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/enemies/SFX_Skeleton_Rattle_2.wav" id="sfx_var_2"]
+[ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/enemies/SFX_Skeleton_Rattle_3.wav" id="sfx_var_3"]
+[ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/enemies/SFX_Skeleton_Rattle_4.wav" id="sfx_var_4"]
 
 [sub_resource type="Resource" id="Resource_ability"]
 script = ExtResource("2_abdata")
@@ -27,3 +31,4 @@ death_explosion_type = 1
 drops = ExtResource("5_drops")
 behaviors = Array[ExtResource("b_script")]([ExtResource("b_kite_invocador")])
 sfx_proximity = ExtResource("sfx_prox")
+sfx_proximity_variations = Array[AudioStream]([ExtResource("sfx_var_1"), ExtResource("sfx_var_2"), ExtResource("sfx_var_3"), ExtResource("sfx_var_4")])

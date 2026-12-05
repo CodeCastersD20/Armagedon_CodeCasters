@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" uid="uid://cninmvowsojvt" path="res://scripts/shop/upgrade_data.gd" id="1_udata"]
+[ext_resource type="Texture2D" path="res://assets/icons/shop/icon_mag_size.png" id="2_icon"]
+[ext_resource type="Texture2D" path="res://assets/icons/shop/icon_mag_size_gray.png" id="3_icon_disabled"]
+
+[resource]
+script = ExtResource("1_udata")
+id = &"fuego_recarga"
+nombre = "Recarga rápida"
+categoria = 2
+efecto = "Reduce el tiempo de recarga de las armas de fuego"
+precio = 130
+valor_por_nivel = 0.12
+nivel_maximo = 6
+icon = ExtResource("2_icon")
+icon_disabled = ExtResource("3_icon_disabled")

@@ -475,6 +475,8 @@ Cada columna se evalúa de forma independiente al morir el enemigo (un mismo ene
 | `SFX_Upgrade_Buy` | Esteban Yepes — Caja Registradora (SoundCloud) | Requiere atribución |
 | `SFX_Fall_Impact` | Vrymaa — Body Fall, heavy dangerous (freesound 734629) | CC0 |
 | `SFX_Grace_Shatter` | matthewHoldenSound — Crystal class shatter (freesound 542565) | CC0 |
+| Fuente de texto (UI) | Pixelify Sans — The Pixelify Sans Project Authors (`assets/fonts/`) | OFL 1.1 |
+| Fuente de números (HUD) | Jersey 10 — The Soft Type Project Authors (`assets/fonts/`) | OFL 1.1 |
 
 ---
 
@@ -677,3 +679,134 @@ Reglas que se aplican desde el inicio (la lista operativa vive en `AGENTS.md`, �
 12. Rendimiento (§17): tabla de capas de colisión, intervalo y desfase del recálculo de IA, FPS por defecto.
 13. `DamageNumber`: decidir si el número flotante de daño pasa al juego final (ya tiene pooling) o queda solo como depuración del muñeco.
 14. Verificar el shader PSX en Windows y en la PC con iGPU (§17.8).
+15. Meta-progresión, dificultad y pactos (§19): borrador `[EXPERIMENTO]` `[FUTURO]`; falta decidir tope de poder permanente, curva de Score por reto, tope de enemigos por dificultad y nombre de la moneda de reliquias.
+16. Eventos durante la partida y Pactos de reino (§20): borrador `[EXPERIMENTO]` `[FUTURO]`; falta elegir qué eventos pasan a implementación, frecuencias, círculo de desbloqueo, condiciones en ronda y mejoras únicas de Limbo, Cielo e Infierno.
+
+---
+
+## 19. Modos, dificultad y meta-progresión [EXPERIMENTO] [FUTURO]
+
+> **Estado:** borrador de planeación, **fuera de la beta**. No modifica ninguna regla vigente: §1 y §3 («sin progreso entre partidas») siguen valiendo para el **modo Clásico**. Al aprobarse la sección, habrá que actualizar §1, §3 y `AGENTS.md`. No hay issues todavía. Todo número es una propuesta.
+
+### 19.1 Dos ejes independientes
+
+| Eje | Opciones | Qué cambia |
+|---|---|---|
+| **Modo** | **Clásico** · **Cruzada** | Si hay progreso entre partidas |
+| **Reto** | Dificultad (Fácil / Normal / Difícil) + **pactos** | Qué tan difícil es la partida y cuánto Score da |
+
+- **Clásico:** el juego tal como está hoy. Sin Cielo, personajes, reliquias ni Gracia. Solo se conserva el mejor Score (por combinación de reto, ver §19.3).
+- **Cruzada:** añade el Cielo, la Gracia, mejoras permanentes, reliquias, personajes y archivos de guardado.
+- La dificultad y los pactos funcionan en **ambos** modos y no dependen de la meta: se pueden implementar primero.
+
+### 19.2 Dificultad base y pactos
+
+**Dificultad base:** cambia stats de los enemigos (vida, daño, velocidad) y, en Difícil, el **tope de enemigos simultáneos**. Los valores viven en `armagedon/data/`.
+
+| Dificultad | Stats enemigos | Tope simultáneo | Mult. Score |
+|---|---|---|---|
+| Fácil | **[PENDIENTE]** | 30 | **[PENDIENTE]** (muy bajo) |
+| Normal | base | 30 (regla actual) | ×1 |
+| Difícil | **[PENDIENTE]** | **[PENDIENTE]** (> 30) | **[PENDIENTE]** (alto) |
+
+> **Tope de enemigos:** subir el tope solo existe en Difícil o en un pacto; Clásico/Normal conserva `30`. En la PC de desarrollo, con 300–500 enemigos los FPS caen a 10–20, así que cualquier tope nuevo se **mide en la PC más modesta** (§17) antes de fijarse. Un pacto «Legión» (más enemigos) es candidato.
+
+**Pactos:** modificadores voluntarios que se eligen antes de partir. Cada uno suma al multiplicador de Score. **Los pactos no dan Esquirlas extra** (no alteran la economía de la tienda).
+
+| Pacto (ejemplo) | Efecto | Mult. propuesto |
+|---|---|---|
+| Legión de campeones | Todos los enemigos son variante campeón (§7.1) | ×1.5 |
+| Legión | Más enemigos simultáneos (tope según medición) | **[PENDIENTE]** |
+| Voto de pobreza | Solo una arma, sin reemplazo | ×1.5 |
+| Contrarreloj | Límite de tiempo por ronda | ×1.5 |
+| Cañón de cristal | El jugador muere de un golpe, pero hace **×2 de daño** | ×2 |
+| Fe agotada | Sin Fe ni Poderes de Fe | ×1.25 |
+| Mercante mudo | Sin tienda en rondas pares | ×1.25 |
+
+- Los multiplicadores se **suman** (`1 + Σ(m − 1)`), con tope **[PENDIENTE]**, para que apilar pactos no se dispare.
+- El crítico sigue sin afectar el Score (§6.3, §16).
+
+### 19.3 Score por reto
+
+- Se guarda **un mejor Score por combinación** de modo + dificultad + conjunto de pactos.
+- **Tabla de récords:** filas por dificultad y número de pactos; al hacer clic en una fila se muestran los pactos exactos de esa partida.
+- **Objetivo de balance:** una partida difícil con muchos pactos debe dar **mucho más** Score que una fácil sin pactos, no una mejora marginal. La suma lineal de arriba da ~9× entre el extremo fácil y el difícil con 5 pactos; si no basta, se usa una curva creciente por número de pactos. **[PENDIENTE]** calibrar en QA.
+- Los umbrales de rango (§16.3) se revisan cuando exista este sistema.
+
+### 19.4 Cruzada
+
+**El Cielo:** escena 3D pequeña (hub) que funciona como menú de Cruzada y es donde se aterriza tras el aro de luz. Ahí se gasta la Gracia.
+
+**Gracia:** moneda permanente. Solo se gana en **Cruzada**: por ronda superada, por jefe y por hito (10, 25, 50, 100). Pasada la ronda 100 (El Vacío, infinito) la ganancia por ronda crece menos que la dificultad, o tiene tope por partida, para que el farmeo infinito no sea la mejor estrategia. **[PENDIENTE]** curva. No se confunde con las **Esquirlas de Alma** (moneda de la partida, §8).
+
+**Mejoras permanentes** (de menor a mayor riesgo de balance):
+1. **Arranque:** Esquirlas iniciales, vida máxima inicial.
+2. **Economía:** más Esquirlas por drop, descuento pequeño en tienda.
+3. **Pool de tienda:** desbloquea ítems nuevos en el sorteo de §8.
+4. **Poder directo** (daño, velocidad): **tope total propuesto de +25 %**, sujeto a cambio.
+
+**Reliquias [EXPERIMENTO]:** objetos santos que se compran con Gracia y se equipan para la partida (cantidad máxima **[PENDIENTE]**). Candidatos de la tradición bíblica (nombres a validar con el equipo; no se han contrastado contra fuentes):
+- **Zarza ardiente** (Éxodo 3, «llama sagrada») · **Luz perpetua** (lámpara/Menorá) · **Santo Grial / Cáliz** · **Santa Lanza** (Longinos) · **Arca de la Alianza** · **Corona de espinas** · **Vara de Aarón** · **Maná** · **Trompetas de Jericó**.
+- **Armadura de Dios** (Efesios 6:13-17): yelmo de la salvación, coraza de la justicia, cinturón de la verdad, escudo de la fe, calzado del evangelio, espada del Espíritu; encaja como 6 ranuras de reliquia.
+- «Armagedón» viene de *Har-Magedón* (Apocalipsis 16:16), y las 7 trompetas y los 7 sellos del Apocalipsis sirven como temática de jefes o hitos.
+- Cada reliquia es un `Resource` en `armagedon/data/` con un efecto acotado (nivel 1 de reutilización por datos), sin lógica por nombre.
+
+**Personajes:** Zahariel es el base (nombre inventado para el juego). Los demás usan nombres de **arcángeles reales**: Miguel, Gabriel, Rafael y Uriel (tradición común); el Libro de Enoc añade Raguel, Sariel y Remiel. Cada uno es un `CharacterData` (`.tres`) con stats base, arma inicial, pasiva y árbol de mejoras propio. Para abaratar arte, comparten el modelo de Zahariel con distinto color o textura. Se desbloquean con logros de Cruzada.
+
+**Archivos de guardado:** **3 slots**, cada uno con su Gracia, mejoras, reliquias y personajes. El formato del guardado lleva versión.
+
+### 19.5 Logros
+
+- Cada logro es un `Resource` en `armagedon/data/` (estadística + umbral + recompensa); las estadísticas se alimentan de eventos (p. ej. `EnemyEvents.enemy_died`), nunca sondeando enemigos.
+- Hay tres tipos: **solo Clásico**, **solo Cruzada** y **ambos**. Las recompensas materiales (Gracia, personajes, reliquias) son de Cruzada.
+- Los logros se pueden cumplir en varias partidas y sin condiciones que empujen a jugar mal.
+
+### 19.6 Secreto «Dead God» [FUTURO]
+
+Completar al 100 % los **3 slots** de Cruzada (qué cuenta como 100 % **[PENDIENTE]**: todos los logros, árbol completo de cada personaje, ronda 100 con cada uno) desbloquea un secreto. La **portada** cambia y añade el subtítulo **«Dead God»** o **«God Is Dead»** (**[PENDIENTE]** elegir). Qué contiene el secreto (final, jefe oculto) **[PENDIENTE]**; los jefes secretos están fuera de la beta (`AGENTS.md`).
+
+### 19.7 Fases tentativas
+
+| Fase | Contenido |
+|---|---|
+| 0 | Beta actual (= Clásico) |
+| 1 | Dificultad, pactos y tabla de récords por reto |
+| 2 | Cruzada: Cielo, Gracia, mejoras permanentes y reliquias (un slot) |
+| 3 | Personajes y logros |
+| 4 | 3 slots y secreto «Dead God» |
+
+---
+
+## 20. Eventos durante la partida y Pactos de reino [EXPERIMENTO] [FUTURO]
+
+> **Estado:** borrador de planeación, **fuera de la beta** (`AGENTS.md` deja los eventos especiales fuera del alcance de la beta). No modifica las reglas vigentes de §3 ni §9. Todo número, condición y mejora aquí es una propuesta sujeta a decisión del equipo.
+
+### 20.1 Eventos durante la partida
+
+Modificadores temporales que ocurren de forma aleatoria (o por probabilidad) al iniciar una ronda o un descanso, anunciados con un aviso visual/sonoro. Su objetivo es romper la monotonía entre rondas sin cambiar el bucle base.
+
+| Evento (candidato) | Momento | Efecto propuesto | Estado |
+|---|---|---|---|
+| **Luna de Sangre** | Ronda | Cielo y niebla carmesí; enemigos más rápidos/agresivos (o mayor presencia de campeones), pero sueltan más Esquirlas de Alma y suben el Score de la ronda. | **[PENDIENTE]** |
+| **Eclipse / Oscuridad Total** | Ronda | Se reduce la visibilidad (niebla más densa y luz tenue; destacan ojos/ataques enemigos y el aro de luz). Bono de Score o recarga de Fe al sobrevivir. | **[PENDIENTE]** |
+| **Lluvia de Ceniza / Fuego Infernal** | Ronda | Caen brasas o zonas de fuego telegrafiadas en la arena que dañan tanto al jugador como a los enemigos. | **[PENDIENTE]** |
+| **Frenesí de Fe (Bendición)** | Ronda | La Fe se recarga más rápido o los Poderes de Fe cuestan menos durante toda la ronda. | **[PENDIENTE]** |
+| **Pacto de Sangre / Caos Crítico** | Ronda | Sube fuertemente la probabilidad y/o el daño crítico de ambos bandos (ronda rápida de alto riesgo). | **[PENDIENTE]** |
+| **Cacería (Heraldo)** | Ronda | Un enemigo marcado aparece con aura distintiva y más vida; eliminarlo antes del fin de ronda suelta un paquete grande de Esquirlas y esferas. | **[PENDIENTE]** |
+| **Niebla de Miasma / Gravedad Alterada** | Ronda | Altera temporalmente una regla física de movimiento (p. ej. menor gravedad / saltos altos o zonas de ralentización en la arena). | **[PENDIENTE]** |
+| **Feria del Mercante** | Descanso | El Mercante Anónimo aparece con un ítem extra garantizado o descuento temporal durante ese descanso. | **[PENDIENTE]** |
+
+- **[PENDIENTE]** definir frecuencia de aparición, si pueden ocurrir en rondas de jefe y qué eventos quedan aprobados.
+
+### 20.2 Pactos de reino (Limbo, Cielo e Infierno)
+
+A diferencia de los **pactos de reto** iniciales (§19.2, que se eligen antes de empezar la partida para subir dificultad y Score), los **Pactos de reino** son recompensas especiales que aparecen **durante la partida** si el jugador demuestra mérito en combate:
+
+- **Tres tipos de pacto:**
+  1. **Pacto del Limbo**
+  2. **Pacto del Cielo**
+  3. **Pacto del Infierno**
+- **Desbloqueo por progresión (círculos):** cada pacto solo empieza a estar disponible después de haber alcanzado cierto círculo del Infierno / hito de rondas (**[PENDIENTE]** definir qué círculo desbloquea cada pacto).
+- **Condición de acceso en partida:** para que se abra la oferta de un pacto durante la partida deben cumplirse requisitos específicos en ronda (por ejemplo, **completar una ronda sin recibir ningún golpe**; **[PENDIENTE]** definir la condición exacta de cada reino).
+- **Recompensa:** al cumplir la condición, el jugador puede aceptar el pacto correspondiente para obtener **mejoras únicas** exclusivas de ese reino (**[PENDIENTE]** diseñar el catálogo de mejoras únicas de Limbo, Cielo e Infierno).
+- Cuando se implementen, cada mejora de pacto se definirá como `Resource` en `armagedon/data/` (nivel 1 de reutilización por datos).

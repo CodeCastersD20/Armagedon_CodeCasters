@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="HudStyleData" format=3]
+
+[ext_resource type="Script" path="res://scripts/UI/hud/hud_style_data.gd" id="1_style"]
+[ext_resource type="FontFile" path="res://assets/fonts/Jersey10-Regular.ttf" id="9_nums"]
+
+[resource]
+script = ExtResource("1_style")
+display_name = "Minimal (numeros)"
+layout = 2
+color_main = Color(0.92, 0.92, 0.88, 1)
+color_low = Color(1, 0.25, 0.2, 1)
+color_faith = Color(0.5, 0.7, 1, 0.9)
+font_big = 30
+font_small = 16
+margin = 10
+dot_radius = 1.5
+show_dot = true
+show_cross = false
+show_icons = false
+show_captions = false
+powers_scale = 0.65
+font_numbers = ExtResource("9_nums")

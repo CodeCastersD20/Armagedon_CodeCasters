@@ -22,15 +22,26 @@ const SLOT_WEAPON_DEFS: Array[Dictionary] = [
 	{"label": "Pistola", "path": "res://data/weapons/pistol.tres"},
 	{"label": "Escopeta", "path": "res://data/weapons/shotgun.tres"},
 	{"label": "Rifle FX-05", "path": "res://data/weapons/rifle_fx05.tres"},
+	{"label": "Subfusil", "path": "res://data/weapons/smg.tres"},
 ]
 const SUMMON_COLUMNS: int = 2
+const FONT_DEFS: Array[Dictionary] = [
+	{"label": "PixelifySans", "path": "res://assets/fonts/PixelifySans.ttf", "scale": 1.0},
+	{"label": "Jersey 10", "path": "res://assets/fonts/Jersey10-Regular.ttf", "scale": 1.15},
+	{"label": "HomeVideo", "path": "res://assets/fonts/HomeVideo-Regular.ttf", "scale": 1.25},
+	{"label": "Ithaca", "path": "res://assets/fonts/Ithaca.ttf", "scale": 1.35},
+	{"label": "Pixelta", "path": "res://assets/fonts/Pixelta.ttf", "scale": 1.3},
+	{"label": "RetroByte", "path": "res://assets/fonts/RetroByte.ttf", "scale": 1.35},
+	{"label": "Star Crush", "path": "res://assets/fonts/StarCrush.ttf", "scale": 1.25},
+]
 const PANEL_WIDTH: float = 560.0
 const PANEL_SCREEN_MARGIN: float = 16.0
 const SNAPSHOT_INTERVAL: float = 5.0
 
 var _layer: CanvasLayer
 var _panel: PanelContainer
-var _scroll: ScrollContainer
+var _tabs: TabContainer
+var _tab_scrolls: Array[ScrollContainer] = []
 var _badge: Label
 var _status_label: Label
 var _god_toggle: CheckButton
@@ -45,6 +56,7 @@ var _time_buttons: Dictionary = {}
 var _champion_toggle: CheckButton
 var _transition_buttons: Array[Button] = []
 var _transition_status: Label
+var _upgrade_entries: Array[Dictionary] = []
 ## Por hueco: un botón por cada arma de SLOT_WEAPONS.
 var _weapon_buttons: Array[Array] = []
 
@@ -134,13 +146,15 @@ func _toggle_menu() -> void:
 
 ## Limita la altura del panel a la pantalla; si el contenido no cabe, aparece la barra de scroll.
 func _fit_panel() -> void:
-	if _scroll == null or _scroll.get_child_count() == 0:
-		return
-	var content: Control = _scroll.get_child(0) as Control
-	var max_height: float = get_viewport().get_visible_rect().size.y - PANEL_SCREEN_MARGIN * 2.0
-	_scroll.custom_minimum_size = Vector2(
-		PANEL_WIDTH, minf(content.get_combined_minimum_size().y, max_height)
+	var max_height: float = maxf(
+		get_viewport().get_visible_rect().size.y - PANEL_SCREEN_MARGIN * 2.0 - 52.0, 120.0
 	)
+	for scroll: ScrollContainer in _tab_scrolls:
+		if scroll.get_child_count() == 0:
+			continue
+		var content := scroll.get_child(0) as Control
+		var content_h: float = content.get_combined_minimum_size().y if content != null else 0.0
+		scroll.custom_minimum_size = Vector2(PANEL_WIDTH - 20.0, minf(content_h, max_height))
 
 
 func _resolve_player() -> void:
@@ -176,34 +190,50 @@ func _build_ui() -> void:
 	margin.add_theme_constant_override("margin_right", 8)
 	margin.add_theme_constant_override("margin_top", 6)
 	margin.add_theme_constant_override("margin_bottom", 6)
-	_scroll = ScrollContainer.new()
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	_panel.add_child(_scroll)
-	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_scroll.add_child(margin)
+	_panel.add_child(margin)
 
-	var columns := HBoxContainer.new()
-	columns.add_theme_constant_override("separation", 12)
-	margin.add_child(columns)
+	var outer_vbox := VBoxContainer.new()
+	outer_vbox.add_theme_constant_override("separation", 4)
+	margin.add_child(outer_vbox)
 
-	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 3)
-	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	columns.add_child(vbox)
-
-	var right_box := VBoxContainer.new()
-	right_box.add_theme_constant_override("separation", 3)
-	right_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	columns.add_child(right_box)
-
+	var header_row := HBoxContainer.new()
+	header_row.add_theme_constant_override("separation", 8)
+	outer_vbox.add_child(header_row)
 	var title := Label.new()
 	title.text = "DEBUG MENU (F1)"
-	vbox.add_child(title)
-
+	header_row.add_child(title)
 	_status_label = Label.new()
-	vbox.add_child(_status_label)
+	_status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header_row.add_child(_status_label)
+	_add_action_button(header_row, "Cerrar (F1)", _toggle_menu)
 
+	_tabs = TabContainer.new()
+	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	outer_vbox.add_child(_tabs)
+	_tab_scrolls.clear()
+
+	_build_general_tab(_create_tab_vbox("General"))
+	_build_enemies_tab(_create_tab_vbox("Enemigos"))
+	_build_weapon_section(_create_tab_vbox("Armas"))
+	_build_upgrades_tab(_create_tab_vbox("Mejoras"))
+	_build_hud_tab(_create_tab_vbox("HUD"))
+
+
+func _create_tab_vbox(tab_name: String) -> VBoxContainer:
+	var scroll := ScrollContainer.new()
+	scroll.name = tab_name
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_tabs.add_child(scroll)
+	_tab_scrolls.append(scroll)
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 4)
+	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(vbox)
+	return vbox
+
+
+func _build_general_tab(vbox: VBoxContainer) -> void:
 	var time_row := HBoxContainer.new()
 	time_row.add_theme_constant_override("separation", 3)
 	vbox.add_child(time_row)
@@ -236,22 +266,6 @@ func _build_ui() -> void:
 	_add_faith_btn = _add_action_button(hp_row, "+50 Fe", _on_add_faith_pressed)
 	_add_faith_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
-	var spawn_row := HBoxContainer.new()
-	spawn_row.add_theme_constant_override("separation", 3)
-	vbox.add_child(spawn_row)
-	var spawn_one := _add_action_button(spawn_row, "Spawn +1", _on_spawn_enemies_pressed.bind(1))
-	spawn_one.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for batch in [5, 10]:
-		var spawn_batch := _add_action_button(
-			spawn_row, "x%d" % batch, _on_spawn_random_pressed.bind(batch)
-		)
-		spawn_batch.custom_minimum_size = Vector2(36.0, 0.0)
-		spawn_batch.tooltip_text = "Tanda aleatoria de enemigos normales y variantes (sin jefes)"
-	var kill_btn := _add_action_button(spawn_row, "Matar todos", _on_kill_all_pressed)
-	kill_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-
-	_build_summon_section(right_box)
-
 	var flow_row := HBoxContainer.new()
 	flow_row.add_theme_constant_override("separation", 3)
 	vbox.add_child(flow_row)
@@ -270,10 +284,48 @@ func _build_ui() -> void:
 	_add_shards_btn = _add_action_button(game_row, "+1000 Esq.", _on_add_shards_pressed)
 	_add_shards_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
-	_build_weapon_section(vbox)
 	_build_transition_section(vbox)
 
-	_add_action_button(vbox, "Cerrar (F1)", _toggle_menu)
+
+func _build_enemies_tab(vbox: VBoxContainer) -> void:
+	var spawn_row := HBoxContainer.new()
+	spawn_row.add_theme_constant_override("separation", 3)
+	vbox.add_child(spawn_row)
+	var spawn_one := _add_action_button(spawn_row, "Spawn +1", _on_spawn_enemies_pressed.bind(1))
+	spawn_one.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for batch in [5, 10]:
+		var spawn_batch := _add_action_button(
+			spawn_row, "x%d" % batch, _on_spawn_random_pressed.bind(batch)
+		)
+		spawn_batch.custom_minimum_size = Vector2(36.0, 0.0)
+		spawn_batch.tooltip_text = "Tanda aleatoria de enemigos normales y variantes (sin jefes)"
+	var kill_btn := _add_action_button(spawn_row, "Matar todos", _on_kill_all_pressed)
+	kill_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_build_summon_section(vbox)
+
+
+func _build_upgrades_tab(vbox: VBoxContainer) -> void:
+	var reset_btn := _add_action_button(
+		vbox, "Reiniciar mejoras y poderes", _on_reset_upgrades_pressed
+	)
+	reset_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 4)
+	grid.add_theme_constant_override("v_separation", 3)
+	vbox.add_child(grid)
+	_upgrade_entries.clear()
+	var items: Array[Resource] = []
+	for item: UpgradeData in ShopManager.always_pool:
+		items.append(item)
+	for item: Resource in ShopManager.random_pool:
+		if not (item is ShopWeaponData):
+			items.append(item)
+	for item: Resource in items:
+		var btn := _add_action_button(grid, "", _on_debug_upgrade_pressed.bind(item))
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.clip_text = true
+		_upgrade_entries.append({"item": item, "button": btn})
 
 
 ## Sección "Invocar": un botón por enemigo (normales, variantes y jefes) + interruptor de Campeón.
@@ -373,6 +425,7 @@ func _refresh_ui() -> void:
 			)
 
 	_refresh_transition_section()
+	_refresh_upgrades_section()
 
 	var enemy_count: int = get_tree().get_nodes_in_group("enemies").size()
 	_status_label.text = (
@@ -624,6 +677,73 @@ func _build_weapon_section(vbox: VBoxContainer) -> void:
 		_weapon_buttons.append(row)
 
 
+## Selector de estilo de HUD: cada botón aplica el estilo al instante.
+func _build_hud_tab(vbox: VBoxContainer) -> void:
+	var header := Label.new()
+	header.text = "Estilo de HUD (se aplica al instante)"
+	vbox.add_child(header)
+	for i in range(HudView.STYLES.size()):
+		var style := HudView.STYLES[i] as HudStyleData
+		var btn := _add_action_button(vbox, style.display_name, _on_hud_style_pressed.bind(i))
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	var font_header := Label.new()
+	font_header.text = "Fuente del HUD (se aplica al instante)"
+	vbox.add_child(font_header)
+	var font_row := HFlowContainer.new()
+	font_row.add_theme_constant_override("h_separation", 3)
+	font_row.add_theme_constant_override("v_separation", 3)
+	vbox.add_child(font_row)
+	for def: Dictionary in FONT_DEFS:
+		var btn := _add_action_button(
+			font_row,
+			String(def["label"]),
+			_on_font_pressed.bind(String(def["path"]), float(def["scale"]))
+		)
+		btn.tooltip_text = String(def["path"])
+
+	var shop_font_header := Label.new()
+	shop_font_header.text = "Fuente de la Tienda (se aplica al instante)"
+	vbox.add_child(shop_font_header)
+	var shop_font_row := HFlowContainer.new()
+	shop_font_row.add_theme_constant_override("h_separation", 3)
+	shop_font_row.add_theme_constant_override("v_separation", 3)
+	vbox.add_child(shop_font_row)
+	for def: Dictionary in FONT_DEFS:
+		var btn := _add_action_button(
+			shop_font_row,
+			String(def["label"]),
+			_on_shop_font_pressed.bind(String(def["path"]), float(def["scale"]))
+		)
+		btn.tooltip_text = String(def["path"])
+
+
+func _on_font_pressed(font_path: String, size_scale: float = 1.0) -> void:
+	var font := load(font_path) as Font
+	if font == null:
+		push_warning("DebugControls: no se pudo cargar fuente %s" % font_path)
+		return
+	var hud := get_tree().get_first_node_in_group("hud_view") as HudView
+	if hud != null:
+		hud.set_font(font, size_scale)
+
+
+func _on_shop_font_pressed(font_path: String, size_scale: float = 1.0) -> void:
+	var font := load(font_path) as Font
+	if font == null:
+		push_warning("DebugControls: no se pudo cargar fuente %s" % font_path)
+		return
+	var shop_ui := get_tree().get_first_node_in_group("shop_ui") as ShopUI
+	if shop_ui != null:
+		shop_ui.set_font(font, size_scale)
+
+
+func _on_hud_style_pressed(index: int) -> void:
+	var hud := get_tree().get_first_node_in_group("hud_view") as HudView
+	if hud != null:
+		hud.set_style(index)
+
+
 func _find_weapon_manager() -> WeaponManager:
 	return get_tree().get_first_node_in_group("weapon_manager") as WeaponManager
 
@@ -702,4 +822,36 @@ func _on_kill_boss_pressed() -> void:
 		var enemy := node as Enemy
 		if enemy != null and enemy.get_parent() is BossSpawner and not enemy.is_dead():
 			enemy.take_damage(999999.0, false, true)
+	_refresh_ui()
+
+
+func _refresh_upgrades_section() -> void:
+	for entry: Dictionary in _upgrade_entries:
+		var item := entry["item"] as Resource
+		var btn := entry["button"] as Button
+		var cur: int = ShopManager.get_item_level(item)
+		var max_lvl: int = 0
+		var item_name: String = ""
+		if item is UpgradeData:
+			var up := item as UpgradeData
+			item_name = up.nombre
+			max_lvl = up.nivel_maximo
+		elif item is FaithPowerData:
+			var fp := item as FaithPowerData
+			item_name = fp.nombre
+			max_lvl = fp.nivel_maximo
+		btn.text = "%s (%d/%d)" % [item_name, cur, max_lvl] if max_lvl > 0 else item_name
+		btn.tooltip_text = btn.text
+		btn.disabled = ShopManager.is_max_level(item)
+
+
+func _on_debug_upgrade_pressed(item: Resource) -> void:
+	if item == null or ShopManager.is_max_level(item):
+		return
+	ShopManager.register_purchase(item)
+	_refresh_ui()
+
+
+func _on_reset_upgrades_pressed() -> void:
+	ShopManager.reset_shop_state()
 	_refresh_ui()

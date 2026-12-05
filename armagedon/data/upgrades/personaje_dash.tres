@@ -11,6 +11,6 @@ nombre = "Dash"
 efecto = "Mejora el dash (más distancia o más cargas de estamina)"
 precio = 150
 valor_por_nivel = 1.0
-nivel_maximo = 3
+nivel_maximo = 6
 icon = ExtResource("2_icon")
 icon_disabled = ExtResource("3_icon_disabled")

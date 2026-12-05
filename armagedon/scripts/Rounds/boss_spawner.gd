@@ -65,14 +65,14 @@ func _on_round_started(round_number: int, is_boss_round: bool) -> void:
 		return
 	_spawn_request_id += 1
 	var request_id: int = _spawn_request_id
-	var is_circle_1: bool = round_number <= CIRCLE_1_MAX_ROUND
-	if is_circle_1:
+	var circle_idx: int = _circle_index_for_round(round_number)
+	if circle_idx > 0:
 		AudioManager.fade_out_music(BOSS_ENTRANCE_FADE_SECONDS)
 		await get_tree().create_timer(BOSS_ENTRANCE_FADE_SECONDS).timeout
 		if not _entrance_still_valid(request_id, round_number):
 			return
 	_last_boss_index = boss_index
-	_spawn_boss(BOSS_SCENES[boss_index], round_number, is_circle_1)
+	_spawn_boss(BOSS_SCENES[boss_index], round_number, circle_idx)
 
 
 ## Tras la espera de la entrada: el árbol, la solicitud y la ronda siguen vigentes.
@@ -86,7 +86,7 @@ func _entrance_still_valid(request_id: int, round_number: int) -> bool:
 	)
 
 
-func _spawn_boss(scene: PackedScene, round_number: int, is_circle_1: bool = false) -> void:
+func _spawn_boss(scene: PackedScene, round_number: int, circle_idx: int = 0) -> void:
 	var boss: Enemy = scene.instantiate() as Enemy
 	if boss == null:
 		push_error("BossSpawner: escena de jefe inválida en la ronda %d" % round_number)
@@ -99,9 +99,31 @@ func _spawn_boss(scene: PackedScene, round_number: int, is_circle_1: bool = fals
 	DebugLogger.log_spawn("BossSpawner", boss, boss.global_position, round_number)
 	_boss = boss
 	_on_boss_health_changed(boss.get_health(), boss.get_max_health())
-	if is_circle_1:
+	if circle_idx == 1:
 		AudioManager.play_boss_limbo_music()
+	elif circle_idx == 2:
+		AudioManager.play_boss_lujuria_music()
+	elif circle_idx == 3:
+		AudioManager.play_boss_gula_music()
+	elif circle_idx == 4:
+		AudioManager.play_boss_avaricia_music()
+	elif circle_idx == 5:
+		AudioManager.play_boss_ira_music()
 	boss_spawned.emit(boss)
+
+
+func _circle_index_for_round(round_number: int) -> int:
+	if round_number <= CIRCLE_1_MAX_ROUND:
+		return 1
+	if round_number <= AudioManager.CIRCLE_2_MAX_ROUND:
+		return 2
+	if round_number <= AudioManager.CIRCLE_3_MAX_ROUND:
+		return 3
+	if round_number <= AudioManager.CIRCLE_4_MAX_ROUND:
+		return 4
+	if round_number <= AudioManager.CIRCLE_5_MAX_ROUND:
+		return 5
+	return 0
 
 
 func _pick_boss_index() -> int:

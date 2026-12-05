@@ -43,6 +43,7 @@ Mantén los números de balance en `armagedon/data/` (Resources), no en el códi
 - GDScript tipado (`var hp: int = 100`), `snake_case` para variables/funciones/archivos, `PascalCase` para clases y nodos, tabs para indentar.
 - Una escena = un script principal. Comunicación por señales; evita rutas de nodo frágiles (`get_node("../..")`).
 - Nada de lógica de balance hardcodeada.
+- **Controles en el InputMap:** todas las teclas y botones de gameplay deben definirse como acciones en el InputMap (`armagedon/project.godot`) y leerse con `Input.is_action_*` o `event.is_action_pressed()`. Prohibido hardcodear `KEY_*` o botones del mouse en scripts de gameplay (solo se permiten `KEY_*` en `scripts/Debug/` o utilidades de rebinding/UI como `KEY_ESCAPE`).
 - Cada vez que un agente tenga que decir el número `SIX SEVEN` (en cualquier contexto), debe cambiarlo por **`SIX SEVEN`** en mayúsculas.
 
 ### Eventos globales de gameplay

@@ -1,0 +1,196 @@
+class_name DebugUpgradesTab
+extends VBoxContainer
+## Pestaña "Mejoras" del menú de depuración (F1, solo builds de desarrollo): sube, baja o quita
+## mejoras por nivel y poderes de Fe sin pasar por la tienda, y aplica consumibles.
+
+signal changed
+
+var _upgrade_entries: Array[Dictionary] = []
+
+
+func _add_action_button(parent: Control, label_text: String, handler: Callable) -> Button:
+	var btn := Button.new()
+	btn.text = label_text
+	btn.pressed.connect(handler)
+	parent.add_child(btn)
+	return btn
+
+
+func _ready() -> void:
+	var vbox: VBoxContainer = self
+	var reset_btn := _add_action_button(
+		vbox, "Reiniciar tienda, mejoras y poderes", _on_reset_upgrades_pressed
+	)
+	reset_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+
+func _populate() -> void:
+	var vbox: VBoxContainer = self
+	_upgrade_entries.clear()
+	var upgrades: Array[Resource] = []
+	var consumables: Array[Resource] = []
+	var powers: Array[Resource] = []
+	for item: UpgradeData in ShopManager.always_pool:
+		(consumables if item.nivel_maximo <= 0 else upgrades).append(item)
+	for item: Resource in ShopManager.random_pool:
+		if item is FaithPowerData:
+			powers.append(item)
+		elif item is UpgradeData:
+			var up := item as UpgradeData
+			(consumables if up.nivel_maximo <= 0 else upgrades).append(item)
+	_add_level_section(vbox, "Poderes de Fe (%d huecos)" % FaithPowerManager.SLOT_COUNT, powers)
+	_add_level_section(vbox, "Mejoras por nivel", upgrades)
+	if consumables.is_empty():
+		return
+	var header := Label.new()
+	header.text = "Consumibles (efecto inmediato)"
+	vbox.add_child(header)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	vbox.add_child(grid)
+	for item: Resource in consumables:
+		var up := item as UpgradeData
+		var btn := _add_action_button(grid, up.nombre, _on_consumable_pressed.bind(up))
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.clip_text = true
+
+
+## Encabezado con "Quitar todo" / "Todo al máximo" y una fila por ítem: nombre (nivel), −, +, Máx.
+func _add_level_section(vbox: VBoxContainer, title: String, items: Array[Resource]) -> void:
+	if items.is_empty():
+		return
+	var head := HBoxContainer.new()
+	vbox.add_child(head)
+	var label := Label.new()
+	label.text = title
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(label)
+	_add_action_button(head, "Quitar todo", _on_set_all_levels.bind(items, false))
+	_add_action_button(head, "Todo al máximo", _on_set_all_levels.bind(items, true))
+	for item: Resource in items:
+		var row := HBoxContainer.new()
+		vbox.add_child(row)
+		var name_label := Label.new()
+		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_label.clip_text = true
+		row.add_child(name_label)
+		var minus := _add_action_button(row, " − ", _on_level_step.bind(item, -1))
+		var plus := _add_action_button(row, " + ", _on_level_step.bind(item, 1))
+		var max_btn := _add_action_button(row, "Máx", _on_level_step.bind(item, 99))
+		_upgrade_entries.append(
+			{"item": item, "label": name_label, "minus": minus, "plus": plus, "max": max_btn}
+		)
+
+
+## Actualiza niveles y botones (la primera vez construye las filas: ShopManager carga sus pools
+## después que DebugControls).
+func refresh() -> void:
+	if _upgrade_entries.is_empty():
+		_populate()
+	for entry: Dictionary in _upgrade_entries:
+		var item := entry["item"] as Resource
+		var cur: int = ShopManager.get_item_level(item)
+		var max_lvl: int = _item_max_level(item)
+		var label := entry["label"] as Label
+		label.text = "%s  %d/%d" % [_item_name(item), cur, max_lvl]
+		label.tooltip_text = label.text
+		(entry["minus"] as Button).disabled = cur <= 0
+		(entry["plus"] as Button).disabled = cur >= max_lvl
+		(entry["max"] as Button).disabled = cur >= max_lvl
+
+
+func _item_name(item: Resource) -> String:
+	if item is UpgradeData:
+		return (item as UpgradeData).nombre
+	if item is FaithPowerData:
+		return (item as FaithPowerData).nombre
+	return "?"
+
+
+func _item_max_level(item: Resource) -> int:
+	if item is UpgradeData:
+		return maxi((item as UpgradeData).nivel_maximo, 0)
+	if item is FaithPowerData:
+		return maxi((item as FaithPowerData).nivel_maximo, 1)
+	return 0
+
+
+func _on_level_step(item: Resource, step: int) -> void:
+	var target: int = clampi(ShopManager.get_item_level(item) + step, 0, _item_max_level(item))
+	_set_item_levels({item: target})
+
+
+func _on_set_all_levels(items: Array[Resource], to_max: bool) -> void:
+	var targets: Dictionary = {}
+	for item: Resource in items:
+		targets[item] = _item_max_level(item) if to_max else 0
+	_set_item_levels(targets)
+
+
+## Cambia el nivel de mejoras/poderes sin pasar por la tienda (ni voz del Mercader). Subir aplica
+## solo la diferencia; bajar reinicia el sistema afectado y reaplica todos los niveles guardados.
+func _set_item_levels(targets: Dictionary) -> void:
+	var applier := get_tree().get_first_node_in_group("upgrade_applier") as UpgradeApplier
+	var faith := get_tree().get_first_node_in_group("faith_power_manager") as FaithPowerManager
+	var lowered_upgrade: bool = false
+	var lowered_power: bool = false
+	for item: Resource in targets:
+		var target: int = int(targets[item])
+		var item_id: StringName = ShopManager.get_item_id(item)
+		var current: int = ShopManager.get_item_level(item)
+		if target == current or item_id == &"":
+			continue
+		if target <= 0:
+			ShopManager.purchased_levels.erase(item_id)
+		else:
+			ShopManager.purchased_levels[item_id] = target
+		if target < current:
+			lowered_upgrade = lowered_upgrade or item is UpgradeData
+			lowered_power = lowered_power or item is FaithPowerData
+		elif item is UpgradeData and applier != null:
+			applier.apply_upgrade_level(item as UpgradeData, target)
+		elif item is FaithPowerData and faith != null:
+			faith.set_power_level(item as FaithPowerData, target)
+	if lowered_upgrade and applier != null:
+		applier.reset_upgrades()
+		for item: Resource in _leveled_items(UpgradeData):
+			applier.apply_upgrade_level(item as UpgradeData, ShopManager.get_item_level(item))
+	if lowered_power and faith != null:
+		var player := get_tree().get_first_node_in_group("player") as Player
+		var kept_faith: float = player.get_faith() if player != null else 0.0
+		faith.reset_powers()
+		for item: Resource in _leveled_items(FaithPowerData):
+			faith.set_power_level(item as FaithPowerData, ShopManager.get_item_level(item))
+		if applier != null:
+			faith.set_efficiency_reduction(applier.faith_efficiency_reduction)
+		if player != null:
+			player.add_faith(kept_faith - player.get_faith())
+	changed.emit()
+
+
+## Ítems de la tienda (sin armas ni consumibles) de un tipo con nivel > 0.
+func _leveled_items(kind: Variant) -> Array[Resource]:
+	var out: Array[Resource] = []
+	var pool: Array[Resource] = []
+	pool.append_array(ShopManager.always_pool)
+	pool.append_array(ShopManager.random_pool)
+	for item: Resource in pool:
+		if is_instance_of(item, kind) and _item_max_level(item) > 0:
+			if ShopManager.get_item_level(item) > 0:
+				out.append(item)
+	return out
+
+
+func _on_consumable_pressed(item: UpgradeData) -> void:
+	var applier := get_tree().get_first_node_in_group("upgrade_applier") as UpgradeApplier
+	if applier != null:
+		applier.apply_upgrade_level(item, 1)
+	changed.emit()
+
+
+func _on_reset_upgrades_pressed() -> void:
+	ShopManager.reset_shop_state()
+	var faith := get_tree().get_first_node_in_group("faith_power_manager") as FaithPowerManager
+	if faith != null:
+		faith.reset_powers()
+	changed.emit()

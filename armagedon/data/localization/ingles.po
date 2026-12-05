@@ -365,3 +365,6 @@ msgstr "Skeleton Boss"
 
 msgid "enemy.Jefe The Wrapped"
 msgstr "The Wrapped Boss"
+
+msgid "intro.skip_hint"
+msgstr "Hold ENTER to skip"

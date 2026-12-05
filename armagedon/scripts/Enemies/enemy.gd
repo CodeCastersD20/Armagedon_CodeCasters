@@ -261,10 +261,14 @@ func apply_round_scaling(round_number: int) -> void:
 	var multiplier: float = 1.0 + data.scaling_per_round * float(r - 1)
 	_max_health = data.max_health * multiplier
 	_contact_damage = data.contact_damage * multiplier
-	_move_speed = data.move_speed * multiplier
+	# La velocidad escala igual pero se congela en speed_scaling_max_round (GDD §9).
+	var speed_round: int = r
+	if data.speed_scaling_max_round > 0:
+		speed_round = mini(r, data.speed_scaling_max_round)
+	var speed_multiplier: float = 1.0 + data.scaling_per_round * float(speed_round - 1)
+	_move_speed = data.move_speed * speed_multiplier * speed_scale
 	_max_health *= health_scale
 	_contact_damage *= damage_scale
-	_move_speed *= speed_scale
 	_health = minf(_health, _max_health) if _health > 0.0 else _max_health
 	health_changed.emit(_health, _max_health)
 

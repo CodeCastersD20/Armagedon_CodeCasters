@@ -15,6 +15,10 @@ config/version="0.2.0"
 run/main_scene="res://scenes/UI/PlayMenu.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
+[armagedon]
+
+debug/always_play_intro=true
+
 [autoload]
 
 AudioManager="*res://scripts/audio_manager.gd"

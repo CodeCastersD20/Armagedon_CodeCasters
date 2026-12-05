@@ -27,6 +27,9 @@ const INTEGRITY_SALT: String = "armagedon-save-v1"
 var active_slot: int = 1
 var best_score: int = 0
 var best_round: int = 0
+## La cinemática de introducción (storyboard "Descenso al abismo") ya se vio en esta partida.
+## No entra en el checksum para no invalidar guardados anteriores.
+var intro_seen: bool = false
 var _applying_volumes: bool = false
 var _applying_settings: bool = false
 
@@ -49,6 +52,7 @@ func select_slot(slot: int) -> void:
 	else:
 		best_score = 0
 		best_round = 0
+		intro_seen = false
 		_apply_volumes_to_audio_manager(
 			DEFAULT_VOLUME, DEFAULT_VOLUME, DEFAULT_VOLUME, DEFAULT_VOLUME
 		)
@@ -128,6 +132,7 @@ func save_active_slot() -> void:
 	config.set_value(SECTION_META, "schema_version", SCHEMA_VERSION)
 	config.set_value(SECTION_PROGRESS, "best_score", safe_score)
 	config.set_value(SECTION_PROGRESS, "best_round", safe_round)
+	config.set_value(SECTION_PROGRESS, "intro_seen", intro_seen)
 	config.set_value(SECTION_AUDIO, "master", master_v)
 	config.set_value(SECTION_AUDIO, "music", music_v)
 	config.set_value(SECTION_AUDIO, "sfx", sfx_v)
@@ -175,12 +180,21 @@ func save_active_slot() -> void:
 		)
 
 
+## Marca la intro como vista y guarda el slot activo.
+func mark_intro_seen() -> void:
+	if intro_seen:
+		return
+	intro_seen = true
+	save_active_slot()
+
+
 func _load_slot(slot: int) -> void:
 	var config: ConfigFile = _load_verified_config(slot, true)
 	if config == null:
 		push_warning("SaveManager: no se pudo leer slot %d; usando valores por defecto" % slot)
 		best_score = 0
 		best_round = 0
+		intro_seen = false
 		_apply_volumes_to_audio_manager(
 			DEFAULT_VOLUME, DEFAULT_VOLUME, DEFAULT_VOLUME, DEFAULT_VOLUME
 		)
@@ -188,6 +202,8 @@ func _load_slot(slot: int) -> void:
 		return
 	best_score = _read_non_neg_int(config, SECTION_PROGRESS, "best_score", 0, MAX_SCORE)
 	best_round = _read_non_neg_int(config, SECTION_PROGRESS, "best_round", 0, MAX_ROUND)
+	var raw_intro: Variant = config.get_value(SECTION_PROGRESS, "intro_seen", false)
+	intro_seen = typeof(raw_intro) == TYPE_BOOL and bool(raw_intro)
 	var master_v: float = _read_volume(config, SECTION_AUDIO, "master", DEFAULT_VOLUME)
 	var music_v: float = _read_volume(config, SECTION_AUDIO, "music", DEFAULT_VOLUME)
 	var sfx_v: float = _read_volume(config, SECTION_AUDIO, "sfx", DEFAULT_VOLUME)

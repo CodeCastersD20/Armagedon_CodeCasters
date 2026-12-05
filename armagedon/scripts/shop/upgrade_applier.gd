@@ -119,6 +119,15 @@ func reset_upgrades() -> void:
 	_sync_weapons(0)
 
 
+## Aplica una mejora hasta `level` sin pasar por la tienda (menú de depuración). Solo sube niveles:
+## para bajar, llamar antes a reset_upgrades() y reaplicar cada mejora con su nivel.
+func apply_upgrade_level(upgrade: UpgradeData, level: int) -> void:
+	if upgrade == null:
+		return
+	_resolve_refs()
+	_apply_upgrade(upgrade, level)
+
+
 ## Aplica o retira un bono temporal de daño plano (Poderes de Fe #80) sin mutar los .tres.
 func set_temporary_damage_bonus(bonus: float) -> void:
 	var clamped: float = maxf(bonus, 0.0)

@@ -13,6 +13,7 @@
 [ext_resource type="Script" path="res://scripts/Player/double_jump_feathers.gd" id="26_feathers"]
 [ext_resource type="Shader" path="res://assets/shaders/slide_speed_lines.gdshader" id="27_slide_shader"]
 [ext_resource type="Shader" path="res://assets/shaders/stun_effect.gdshader" id="28_stun_shader"]
+[ext_resource type="PackedScene" path="res://scenes/Player/zahariel_arms.tscn" id="29_arms"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.35
@@ -53,6 +54,10 @@ bob_stats = ExtResource("4_bobstats")
 script = ExtResource("5_uiqp4")
 slot_1_data = ExtResource("7_sword")
 slot_2_data = ExtResource("6_pistol")
+
+[node name="ZaharielArms" parent="Head/Camera3D/WeaponHolder" node_paths=PackedStringArray("player") instance=ExtResource("29_arms")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 0.3, 0.5)
+player = NodePath("../../../..")
 
 [node name="Shield" type="Node3D" parent="Head/Camera3D" unique_id=1989403883]
 script = ExtResource("5_shield")

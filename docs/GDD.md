@@ -342,7 +342,7 @@ Valores base sincronizados con los recursos `.tres` de `armagedon/data/` (`upgra
 ## 9. Oleadas
 
 - **Cantidad constante:** 12 enemigos simultáneos en todas las rondas (1–100); al morir uno se repone otro. El tope duro de 30 (§17) es un límite de seguridad, no un objetivo de aparición.
-- **Escalado de stats:** la vida, el daño y la velocidad de cada enemigo se calculan con `stat = base × (1 + 0.1 × (ronda − 1))`. La velocidad se aplica como multiplicador sobre la velocidad base configurada en `data/`.
+- **Escalado de stats:** la vida, el daño y la velocidad de cada enemigo se calculan con `stat = base × (1 + 0.1 × (ronda − 1))`. La velocidad se aplica como multiplicador sobre la velocidad base configurada en `data/` y **tiene tope**: deja de subir en la primera ronda de Lujuria (ronda 11, ×2.0); desde ahí solo escalan vida y daño (`EnemyData.speed_scaling_max_round`).
 - **Composición por rango de rondas:**
 
   | Rondas | Enemigos en la horda |
@@ -461,6 +461,7 @@ Cada columna se evalúa de forma independiente al morir el enemigo (un mismo ene
 | Demonio del Averno | Max Damage — Zombie low-poly | Requiere atribución |
 | The Wrapped | Codyanka — THE WRAPPED | CC0 (dominio público) |
 | Personajes / monstruos (referencia de diseño) | Elbolilloduro — Characters PSX | Licencia propia: uso comercial y no comercial sin atribución; prohibido re-subir el pack |
+| Calavera de carnero (puerta de la intro) | Loïc Norgeot — Lowpoly Animal Skulls - 1 (Sketchfab), modificada a PSX | Requiere atribución (CC BY 4.0) |
 | `SFX_Sword_Slash` | CogFireStudios — Hit Swing Sword Small 3 (freesound 547041) | CC0 |
 | `SFX_Pistol_Fire` | Kodack — Pistol Shot (freesound 253736) | CC0 |
 | `SFX_Shotgun_Pump` | Dentrabert — Shotgun Pump (freesound 673320) | CC0 |
@@ -502,12 +503,25 @@ Efectos a 22.05 kHz / 16 bits.
 | Escena | Disparador | Cámara | Texto / voz | Audio |
 |---|---|---|---|---|
 | 1. Splash | Arranque | Cámara lenta orbitando a Zahariel | "ARMAGEDDON — Presiona [ENTER] para descender" | "Coro de Ceniza" |
-| 2. Caída | Inicio (8 s, omitible) | De ruinas grises a abismo rojo; el aura dorada se apaga | Narrador: "Purgar la Tierra no bastó. Al cruzar el umbral del Infierno, tu gracia divina se ha extinguido." Lucifer: "Bienvenido a mi reino, Zahariel... Aquí eres solo carne y hierro. ¡Que empiece la cacería!" | Caída, cristal roto, risa |
+| 2. Caída | Inicio. **Primera partida del slot:** cinemática "Descenso al abismo" en 3ª persona (~32 s, se salta manteniendo ENTER/ESC) y después la caída en 1ª persona. **Siguientes partidas:** solo la caída en 1ª persona | De ruinas grises a abismo rojo; el aura dorada se apaga | Narrador: "Purgar la Tierra no bastó. Al cruzar el umbral del Infierno, tu gracia divina se ha extinguido." Lucifer: "Bienvenido a mi reino, Zahariel... Aquí eres solo carne y hierro. ¡Que empiece la cacería!" | Caída, cristal roto, risa |
 | 3. Rondas | Ronda activa | FOV 90°, weapon bob | Ronda 4, aparece The Wrapped: "Mis torturadores reclaman tus huesos." | "Liturgia del Plomo" |
 | 4. Descanso | Fin de ronda | Aparece el Mercante | "Las almas que siegas pesan en tus manos, Arcángel... Dámelas, y te daré con qué matar a un dios." | Campana, "Santuario de Azufre" |
 | 5. Escape (nueva) | HP = 0 | Un aro de luz envuelve a Zahariel y lo eleva al Cielo | **[PENDIENTE]** línea | **[PENDIENTE]** |
 
-**Lámina de storyboard:** [PENDIENTE]
+**Lámina de storyboard "Descenso al abismo"** (`scenes/Cinematics/intro_descent.tscn`, solo la primera vez por slot; `SaveManager.intro_seen`):
+
+| Toma | Plano | Duración | Acción | Aura |
+|---|---|---|---|---|
+| 1 | General, cámara fija | 4 s | Ruinas grises bajo ceniza; Zahariel avanza por la avenida hacia las puertas | 100 % |
+| 2 | Medio largo, contrapicado (tilt ↑) | 3 s | Se detiene ante el umbral; la grieta entre las hojas late en rojo | 100 % |
+| 3 | General, cámara baja | 4 s | Puerta: muro de ladrillo, marco de piedra de castillo con arco apuntado, calavera con cuernos y un pentagrama en cada hoja. Las hojas se abren de par en par hacia dentro; luz roja inunda la avenida; Zahariel a contraluz | 100 % |
+| 4 | Primer plano, dolly in | 3 s | Cruza el umbral; el aura parpadea y saltan chispas de las alas | 40 % |
+| 5 | Detalle, cámara lateral | 3 s | El aura se extingue; el guantelete aprieta la empuñadura. Disuelve de gris a rojo | 0 % |
+| 6 | General, travelling lateral | 5 s | El abismo: ríos de lava, agujas de roca, cadenas colosales; Zahariel al borde del acantilado | 0 % |
+| 7 | General, contrapicado (tilt ↑) | 5 s | El Coliseo de la arena sobre una meseta en el mar de lava; tilt por la AgujaTrono hasta el trono de su cumbre, contra el sol rojo. **[PENDIENTE]** modelo de Lucifer sentado (hueco `LuciferSlot`) | 0 % |
+| 8 | Sobre el hombro, dolly in lento | 5 s | Desde el acantilado sur (como el spawn), la horda despierta sobre las murallas del Coliseo; funde a negro y sigue la caída en 1ª persona | 0 % |
+
+Clave de color: gris ceniza (Tierra, tomas 1-3), oro (gracia de Zahariel, se apaga en 4-5), rojo (Infierno, de la toma 4 al final). Voces y diálogos **[PENDIENTE]**: las graba el equipo.
 
 ---
 

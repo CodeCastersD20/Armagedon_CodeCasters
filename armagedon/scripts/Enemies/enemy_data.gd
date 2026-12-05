@@ -37,6 +37,9 @@ enum DeathExplosionType { BLOOD, BONES }
 ## Incremento de stats por ronda (GDD §9: propuesta 0.1 → +10% por ronda).
 # TODO(GDD): fórmula propuesta pendiente de confirmación (§366).
 @export var scaling_per_round: float = 0.1
+## Ronda a partir de la cual la velocidad deja de subir (vida y daño siguen escalando).
+## 11 = primera ronda de Lujuria (GDD §9). 0 = sin tope.
+@export var speed_scaling_max_round: int = 11
 
 ## Altura sobre el origen donde aparece el número de daño.
 @export var damage_number_height: float = 1.8

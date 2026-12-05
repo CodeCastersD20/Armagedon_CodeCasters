@@ -3,6 +3,11 @@ extends Control
 ## Pantalla de inicio (60 FPS) con botón Play y caída por el abismo de piedra/lava + brasas.
 
 const MAIN_SCENE_PATH: String = "res://scenes/main.tscn"
+## Cinemática "Descenso al abismo": solo la primera vez que se juega en el slot (GDD §15).
+const INTRO_SCENE_PATH: String = "res://scenes/Cinematics/intro_descent.tscn"
+## Solo en builds de desarrollo: Proyecto > Configuración > armagedon/debug/always_play_intro
+## reproduce la intro en cada partida (para revisarla). El juego exportado lo ignora.
+const ALWAYS_INTRO_SETTING: String = "armagedon/debug/always_play_intro"
 const MIN_ANIM_SECONDS: float = 1.30
 const EMBER_COUNT: int = 24
 
@@ -10,6 +15,7 @@ var _loading: bool = false
 var _elapsed: float = 0.0
 var _progress: Array = []
 var _packed_scene: PackedScene
+var _target_path: String = MAIN_SCENE_PATH
 var _embers: Array[ColorRect] = []
 var _ember_speeds: Array[float] = []
 
@@ -113,10 +119,15 @@ func _start_load() -> void:
 	_menu_box.visible = false
 	_slot_box.visible = false
 	_overlay.visible = true
+	var force_intro: bool = (
+		OS.is_debug_build() and bool(ProjectSettings.get_setting(ALWAYS_INTRO_SETTING, false))
+	)
+	var show_intro: bool = force_intro or not SaveManager.intro_seen
+	_target_path = INTRO_SCENE_PATH if show_intro else MAIN_SCENE_PATH
 
-	var err: Error = ResourceLoader.load_threaded_request(MAIN_SCENE_PATH)
+	var err: Error = ResourceLoader.load_threaded_request(_target_path)
 	if err != OK:
-		get_tree().change_scene_to_file(MAIN_SCENE_PATH)
+		get_tree().change_scene_to_file(_target_path)
 		return
 	set_process(true)
 
@@ -129,10 +140,10 @@ func _process(delta: float) -> void:
 
 	if _packed_scene == null:
 		var status: ResourceLoader.ThreadLoadStatus = ResourceLoader.load_threaded_get_status(
-			MAIN_SCENE_PATH, _progress
+			_target_path, _progress
 		)
 		if status == ResourceLoader.THREAD_LOAD_LOADED:
-			_packed_scene = ResourceLoader.load_threaded_get(MAIN_SCENE_PATH) as PackedScene
+			_packed_scene = ResourceLoader.load_threaded_get(_target_path) as PackedScene
 		elif (
 			status == ResourceLoader.THREAD_LOAD_FAILED
 			or status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE
@@ -142,7 +153,7 @@ func _process(delta: float) -> void:
 			_overlay.visible = false
 			_menu_box.visible = true
 			_play_button.grab_focus()
-			push_error("PlayMenu: fallo al cargar %s" % MAIN_SCENE_PATH)
+			push_error("PlayMenu: fallo al cargar %s" % _target_path)
 			return
 
 	if _packed_scene != null and _elapsed >= MIN_ANIM_SECONDS:

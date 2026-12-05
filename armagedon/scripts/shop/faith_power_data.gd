@@ -16,3 +16,5 @@ extends Resource
 @export var weight: float = 1.0  # Peso relativo en el sorteo de la tienda
 @export var icon: Texture2D
 @export var icon_disabled: Texture2D
+## Clip de la mano izquierda en ZaharielArms.glb al lanzar el poder (vacío = sin animación).
+@export var arms_anim: StringName = &""

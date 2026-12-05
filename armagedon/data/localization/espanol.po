@@ -365,3 +365,6 @@ msgstr "Jefe Esqueleto"
 
 msgid "enemy.Jefe The Wrapped"
 msgstr "Jefe The Wrapped"
+
+msgid "intro.skip_hint"
+msgstr "Mantén ENTER para saltar"

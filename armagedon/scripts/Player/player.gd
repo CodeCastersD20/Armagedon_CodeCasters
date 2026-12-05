@@ -17,12 +17,17 @@ signal player_escaped
 signal slam_landed(impact_pos: Vector3)
 ## Emite al realizar un doble salto en el aire (para partículas/plumas).
 signal double_jumped(origin: Vector3)
+## Empieza un dash (solo aviso visual: brazos y efectos).
+signal dashed
+## Empieza un slide (solo aviso visual: brazos y efectos).
+signal slid
 
 const FOOTSTEP_SOUNDS: Array[AudioStream] = [
-	preload("res://assets/audio/sfx/footsteps/Stone/Footstep Stone 1.ogg"),
-	preload("res://assets/audio/sfx/footsteps/Stone/Footstep Stone 2.ogg"),
-	preload("res://assets/audio/sfx/footsteps/Stone/Footstep Stone 3.ogg"),
-	preload("res://assets/audio/sfx/footsteps/Stone/Footstep Stone 4.ogg"),
+	preload("res://assets/audio/sfx/footsteps/Concrete/Footstep Concrete 1.ogg"),
+	preload("res://assets/audio/sfx/footsteps/Concrete/Footstep Concrete 2.ogg"),
+	preload("res://assets/audio/sfx/footsteps/Concrete/Footstep Concrete 3.ogg"),
+	preload("res://assets/audio/sfx/footsteps/Concrete/Footstep Concrete 4.ogg"),
+	preload("res://assets/audio/sfx/footsteps/Concrete/Footstep Concrete 5.ogg"),
 ]
 const STEP_DISTANCE_METERS: float = 2.2
 const FOOTSTEP_VOLUME_DB: float = -10.0
@@ -322,6 +327,7 @@ func _try_slide(direction: Vector3, _input_dir: Vector2, on_floor: bool) -> void
 	_slide_time_left = stats.slide_duration
 	_slide_cooldown_left = stats.slide_cooldown
 	_slide_velocity = direction * maxf(stats.slide_speed, current_horiz)
+	slid.emit()
 
 
 func _try_dash(direction: Vector3) -> void:
@@ -337,6 +343,7 @@ func _try_dash(direction: Vector3) -> void:
 	if not is_on_floor():
 		velocity.y = stats.dash_air_vertical_boost
 	stamina_changed.emit(_charges, stats.stamina)
+	dashed.emit()
 
 
 func _apply_horizontal_movement(delta: float, direction: Vector3, on_floor: bool) -> void:

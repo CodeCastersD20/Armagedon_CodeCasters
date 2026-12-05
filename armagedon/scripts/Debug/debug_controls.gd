@@ -47,6 +47,7 @@ var _status_label: Label
 var _god_toggle: CheckButton
 var _slash_toggle: CheckButton
 var _next_round_btn: Button
+var _round_spin: SpinBox
 var _toggle_rest_btn: Button
 var _add_shards_btn: Button
 var _add_faith_btn: Button
@@ -56,7 +57,7 @@ var _time_buttons: Dictionary = {}
 var _champion_toggle: CheckButton
 var _transition_buttons: Array[Button] = []
 var _transition_status: Label
-var _upgrade_entries: Array[Dictionary] = []
+var _upgrades_tab: DebugUpgradesTab
 ## Por hueco: un botón por cada arma de SLOT_WEAPONS.
 var _weapon_buttons: Array[Array] = []
 
@@ -215,7 +216,9 @@ func _build_ui() -> void:
 	_build_general_tab(_create_tab_vbox("General"))
 	_build_enemies_tab(_create_tab_vbox("Enemigos"))
 	_build_weapon_section(_create_tab_vbox("Armas"))
-	_build_upgrades_tab(_create_tab_vbox("Mejoras"))
+	_upgrades_tab = DebugUpgradesTab.new()
+	_upgrades_tab.changed.connect(_refresh_ui)
+	_create_tab_vbox("Mejoras").add_child(_upgrades_tab)
 	_build_hud_tab(_create_tab_vbox("HUD"))
 
 
@@ -284,6 +287,22 @@ func _build_general_tab(vbox: VBoxContainer) -> void:
 	_add_shards_btn = _add_action_button(game_row, "+1000 Esq.", _on_add_shards_pressed)
 	_add_shards_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
+	var jump_row := HBoxContainer.new()
+	jump_row.add_theme_constant_override("separation", 3)
+	vbox.add_child(jump_row)
+	var jump_label := Label.new()
+	jump_label.text = "Ir a ronda"
+	jump_row.add_child(jump_label)
+	_round_spin = SpinBox.new()
+	_round_spin.min_value = 1
+	_round_spin.max_value = 120
+	_round_spin.value = 100
+	_round_spin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	jump_row.add_child(_round_spin)
+	_add_action_button(jump_row, "Ir", _on_jump_round_pressed)
+	_add_action_button(jump_row, "R99", _jump_to_round.bind(99))
+	_add_action_button(jump_row, "R100 (Lucifer)", _jump_to_round.bind(100))
+
 	_build_transition_section(vbox)
 
 
@@ -302,30 +321,6 @@ func _build_enemies_tab(vbox: VBoxContainer) -> void:
 	var kill_btn := _add_action_button(spawn_row, "Matar todos", _on_kill_all_pressed)
 	kill_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_build_summon_section(vbox)
-
-
-func _build_upgrades_tab(vbox: VBoxContainer) -> void:
-	var reset_btn := _add_action_button(
-		vbox, "Reiniciar mejoras y poderes", _on_reset_upgrades_pressed
-	)
-	reset_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 4)
-	grid.add_theme_constant_override("v_separation", 3)
-	vbox.add_child(grid)
-	_upgrade_entries.clear()
-	var items: Array[Resource] = []
-	for item: UpgradeData in ShopManager.always_pool:
-		items.append(item)
-	for item: Resource in ShopManager.random_pool:
-		if not (item is ShopWeaponData):
-			items.append(item)
-	for item: Resource in items:
-		var btn := _add_action_button(grid, "", _on_debug_upgrade_pressed.bind(item))
-		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.clip_text = true
-		_upgrade_entries.append({"item": item, "button": btn})
 
 
 ## Sección "Invocar": un botón por enemigo (normales, variantes y jefes) + interruptor de Campeón.
@@ -425,7 +420,7 @@ func _refresh_ui() -> void:
 			)
 
 	_refresh_transition_section()
-	_refresh_upgrades_section()
+	_upgrades_tab.refresh()
 
 	var enemy_count: int = get_tree().get_nodes_in_group("enemies").size()
 	_status_label.text = (
@@ -632,6 +627,20 @@ func _on_next_round_pressed() -> void:
 		round_mgr.call("debug_next_round")
 
 
+func _on_jump_round_pressed() -> void:
+	_jump_to_round(int(_round_spin.value))
+
+
+## Empieza directamente la ronda `target` y cierra el menú para verla.
+func _jump_to_round(target: int) -> void:
+	var round_mgr := get_tree().get_first_node_in_group("round_manager") as RoundManager
+	if round_mgr == null:
+		return
+	if _is_open:
+		_toggle_menu()
+	round_mgr.debug_jump_to_round(target)
+
+
 func _on_toggle_rest_pressed() -> void:
 	var round_mgr := get_tree().get_first_node_in_group("round_manager") as RoundManager
 	if round_mgr == null:
@@ -822,36 +831,4 @@ func _on_kill_boss_pressed() -> void:
 		var enemy := node as Enemy
 		if enemy != null and enemy.get_parent() is BossSpawner and not enemy.is_dead():
 			enemy.take_damage(999999.0, false, true)
-	_refresh_ui()
-
-
-func _refresh_upgrades_section() -> void:
-	for entry: Dictionary in _upgrade_entries:
-		var item := entry["item"] as Resource
-		var btn := entry["button"] as Button
-		var cur: int = ShopManager.get_item_level(item)
-		var max_lvl: int = 0
-		var item_name: String = ""
-		if item is UpgradeData:
-			var up := item as UpgradeData
-			item_name = up.nombre
-			max_lvl = up.nivel_maximo
-		elif item is FaithPowerData:
-			var fp := item as FaithPowerData
-			item_name = fp.nombre
-			max_lvl = fp.nivel_maximo
-		btn.text = "%s (%d/%d)" % [item_name, cur, max_lvl] if max_lvl > 0 else item_name
-		btn.tooltip_text = btn.text
-		btn.disabled = ShopManager.is_max_level(item)
-
-
-func _on_debug_upgrade_pressed(item: Resource) -> void:
-	if item == null or ShopManager.is_max_level(item):
-		return
-	ShopManager.register_purchase(item)
-	_refresh_ui()
-
-
-func _on_reset_upgrades_pressed() -> void:
-	ShopManager.reset_shop_state()
 	_refresh_ui()

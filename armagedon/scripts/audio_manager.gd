@@ -20,6 +20,8 @@ const SFX_POOL_SIZE: int = 16
 const DEFAULT_DUCK_AMOUNT: float = 0.3
 const DEFAULT_DUCK_SECONDS: float = 3.0
 const DUCK_FADE_SECONDS: float = 0.25
+## Atenuación base de la música para dejar margen a SFX y diálogos sin bajar el slider a 10%.
+const MUSIC_BASE_DB: float = -16.0
 ## Por debajo de este nivel se trata como silencio (linear_to_db(0.0) es -inf).
 const SILENCE_DB: float = -80.0
 const CIRCLE_1_MAX_ROUND: int = 10
@@ -92,6 +94,7 @@ func _ready() -> void:
 	_ensure_bus(BUS_SFX)
 	_ensure_bus(BUS_VOICE)
 	_music = _new_player(BUS_MUSIC)
+	_music.volume_db = MUSIC_BASE_DB
 	_music.finished.connect(_on_music_finished)
 	_voice = _new_player(BUS_VOICE)
 	_voice.process_mode = Node.PROCESS_MODE_PAUSABLE

@@ -7,7 +7,7 @@ signal cooldown_updated(slot_index: int, remaining: float, duration: float, acti
 signal power_activated(slot_index: int, power: FaithPowerData, level: int)
 
 const SLOT_COUNT: int = 3
-const SLOT_KEYS: Array[int] = [KEY_1, KEY_2, KEY_3]
+const SLOT_ACTIONS: Array[StringName] = [&"faith_power_1", &"faith_power_2", &"faith_power_3"]
 const ID_BOLA_DE_FUEGO: StringName = &"bola_de_fuego"
 const ID_CURACION_PASIVA: StringName = &"curacion_pasiva"
 const ID_DANO_EXTRA_ARMA: StringName = &"dano_extra_arma"
@@ -67,6 +67,7 @@ var _damage_buff_amount: float = 0.0
 var _damage_buff_time_left: float = 0.0
 var _damage_buff_elapsed: float = 0.0
 var _damage_buff_slot_index: int = -1
+var _efficiency_reduction: float = 0.0
 
 var _flash_intensity: float = 0.0
 var _flash_color: Vector3 = Vector3(1.0, 0.8, 0.3)
@@ -109,12 +110,11 @@ func _exit_tree() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not (event is InputEventKey):
-		return
-	var key_event := event as InputEventKey
-	if not key_event.pressed or key_event.echo:
-		return
-	var slot_index: int = SLOT_KEYS.find(key_event.keycode)
+	var slot_index: int = -1
+	for i: int in SLOT_ACTIONS.size():
+		if event.is_action_pressed(SLOT_ACTIONS[i]):
+			slot_index = i
+			break
 	if slot_index < 0:
 		return
 	if get_tree().paused or _is_shop_open():
@@ -215,11 +215,12 @@ func try_activate_slot(slot_index: int) -> bool:
 	_resolve_refs()
 	if _player == null:
 		return false
-	var cost: float = maxf(power.costo_fe, 0.0)
+	var scale: float = maxf(1.0 - _efficiency_reduction, 0.25)
+	var cost: float = maxf(power.costo_fe * scale, 0.0)
 	if not _player.consume_faith(cost):
 		return false
 
-	_cooldowns[slot_index] = maxf(power.cooldown, 0.05)
+	_cooldowns[slot_index] = maxf(power.cooldown * scale, 0.05)
 	_execute_power(slot_index, power, level)
 	_last_cd_tenths[slot_index] = -1
 	_last_active_tenths[slot_index] = -1
@@ -231,6 +232,7 @@ func try_activate_slot(slot_index: int) -> bool:
 
 ## Reinicia poderes desbloqueados, cooldowns, buffs activos, proyectiles, VFX y Fe del jugador.
 func reset_powers() -> void:
+	_efficiency_reduction = 0.0
 	_clear_damage_buff()
 	_heal_per_second = 0.0
 	_heal_time_left = 0.0
@@ -257,6 +259,17 @@ func reset_powers() -> void:
 	slots_updated.emit(get_slots_snapshot())
 
 
+func set_efficiency_reduction(reduction: float) -> void:
+	_efficiency_reduction = maxf(reduction, 0.0)
+
+
+func _effective_cooldown(power: FaithPowerData) -> float:
+	if power == null:
+		return 0.0
+	var scale: float = maxf(1.0 - _efficiency_reduction, 0.25)
+	return maxf(power.cooldown * scale, 0.05)
+
+
 ## Devuelve el estado actual de los 3 slots para inicializar el HUD.
 func get_slots_snapshot() -> Array[Dictionary]:
 	var snapshot: Array[Dictionary] = []
@@ -270,7 +283,7 @@ func get_slots_snapshot() -> Array[Dictionary]:
 					"power": power,
 					"level": _levels[i],
 					"cooldown": _cooldowns[i],
-					"cooldown_max": power.cooldown if power != null else 0.0,
+					"cooldown_max": _effective_cooldown(power),
 					"active_remaining": _active_timers[i],
 				}
 			)
@@ -428,7 +441,7 @@ func _emit_slot_timer_if_changed(slot_index: int) -> void:
 	_last_cd_tenths[slot_index] = cd_tenths
 	_last_active_tenths[slot_index] = active_tenths
 	var power: FaithPowerData = _slots[slot_index]
-	var max_cd: float = power.cooldown if power != null else 0.0
+	var max_cd: float = _effective_cooldown(power)
 	cooldown_updated.emit(slot_index, cd, max_cd, active)
 
 

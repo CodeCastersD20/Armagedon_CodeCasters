@@ -3,7 +3,7 @@ extends Enemy
 
 const ANIM_LOD_NEAR_DIST_SQ: float = 100.0
 const ANIM_LOD_MID_DIST_SQ: float = 400.0
-const ANIM_LOD_MID_INTERVAL: float = 1.0 / 20.0
+const ANIM_LOD_MID_INTERVAL: float = 1.0 / 12.0
 const ANIM_LOD_FAR_INTERVAL: float = 1.0 / 8.0
 const CAM_CULL_DIST_SQ: float = 16.0
 const FRONT_HIT_MIN_DOT: float = 0.35
@@ -18,7 +18,7 @@ const FRONT_HIT_MIN_DOT: float = 0.35
 @export var animation_crossfade: float = 0.15
 @export var walk_animation_speed: float = 1.0
 ## FPS máximos de animación cerca del jugador (efecto PSX cuadrado pero legible).
-@export var animation_near_fps: float = 16.0
+@export var animation_near_fps: float = 12.0
 @export var fit_to_visual_mesh: bool = false
 @export var ground_offset: float = 0.0
 @export var idle_animation: String = "Zombie_Idle"

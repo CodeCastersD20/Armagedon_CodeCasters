@@ -30,6 +30,9 @@ msgstr "Back"
 msgid "menu.loading"
 msgstr "Falling into Hell..."
 
+msgid "menu.quit"
+msgstr "Quit"
+
 msgid "pause.title"
 msgstr "PAUSED"
 
@@ -54,11 +57,146 @@ msgstr "Music volume"
 msgid "pause.sfx_volume"
 msgstr "SFX volume"
 
+msgid "pause.voice_volume"
+msgstr "Dialogue volume"
+
 msgid "pause.language"
 msgstr "Language"
 
+msgid "pause.tab_general"
+msgstr "General"
+
+msgid "pause.tab_graphics"
+msgstr "Graphics"
+
+msgid "pause.window_mode"
+msgstr "Display"
+
+msgid "pause.mode_windowed"
+msgstr "Windowed"
+
+msgid "pause.mode_borderless"
+msgstr "Borderless"
+
+msgid "pause.mode_fullscreen"
+msgstr "Fullscreen"
+
+msgid "pause.resolution"
+msgstr "Resolution"
+
+msgid "pause.fps_limit"
+msgstr "FPS limit"
+
+msgid "pause.fps_unlimited"
+msgstr "Unlimited"
+
+msgid "pause.vsync"
+msgstr "V-Sync"
+
+msgid "pause.tab_controls"
+msgstr "Controls"
+
+msgid "pause.mouse_sensitivity"
+msgstr "Sensitivity"
+
+msgid "controls.move"
+msgstr "Move"
+
+msgid "controls.move_forward"
+msgstr "Move forward"
+
+msgid "controls.move_back"
+msgstr "Move back"
+
+msgid "controls.move_left"
+msgstr "Move left"
+
+msgid "controls.move_right"
+msgstr "Move right"
+
+msgid "controls.jump"
+msgstr "Jump"
+
+msgid "controls.dash"
+msgstr "Dash"
+
+msgid "controls.run"
+msgstr "Sprint"
+
+msgid "controls.run_toggle"
+msgstr "Sprint"
+
+msgid "controls.crouch"
+msgstr "Crouch / Slide"
+
+msgid "controls.attack"
+msgstr "Attack / Fire"
+
+msgid "controls.block"
+msgstr "Block"
+
+msgid "controls.reload"
+msgstr "Reload"
+
+msgid "controls.switch_weapon"
+msgstr "Switch weapon"
+
+msgid "controls.interact"
+msgstr "Interact"
+
+msgid "controls.ability"
+msgstr "Ability / Powers"
+
+msgid "controls.faith_power_1"
+msgstr "Faith Power 1"
+
+msgid "controls.faith_power_2"
+msgstr "Faith Power 2"
+
+msgid "controls.faith_power_3"
+msgstr "Faith Power 3"
+
+msgid "controls.next_round"
+msgstr "Next round"
+
+msgid "controls.press_key"
+msgstr "Press key..."
+
+msgid "controls.reset_defaults"
+msgstr "Reset controls"
+
+msgid "controls.key_space"
+msgstr "Space"
+
+msgid "controls.key_lmb"
+msgstr "Left Click"
+
+msgid "controls.key_rmb"
+msgstr "Right Click"
+
+msgid "controls.key_mmb"
+msgstr "Middle Click"
+
+msgid "controls.key_switch"
+msgstr "Q / Wheel"
+
 msgid "pause.back"
 msgstr "Back"
+
+msgid "pause.save_and_exit"
+msgstr "Save & Exit"
+
+msgid "pause.unsaved_title"
+msgstr "UNSAVED CHANGES"
+
+msgid "pause.unsaved_prompt"
+msgstr "Exit without saving changes?"
+
+msgid "pause.discard_and_exit"
+msgstr "Don't save & Exit"
+
+msgid "pause.cancel"
+msgstr "Cancel"
 
 msgid "language.spanish"
 msgstr "Español"

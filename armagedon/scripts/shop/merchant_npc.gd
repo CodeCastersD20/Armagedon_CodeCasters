@@ -23,6 +23,38 @@ const FALLBACK_BOB_SPEED: float = 2.2
 const WEAPON_AIM_LAYER: int = 8
 const WEAPON_AIM_RADIUS: float = 0.62
 const WEAPON_AIM_MAX_DISTANCE: float = 8.0
+const VOICE_EMERGE: Array[AudioStream] = [
+	preload("res://assets/audio/voice/merchant/merchant_emerge_01.ogg"),
+	preload("res://assets/audio/voice/merchant/merchant_emerge_02.ogg"),
+	preload("res://assets/audio/voice/merchant/merchant_emerge_03.ogg"),
+	preload("res://assets/audio/voice/merchant/merchant_emerge_04.ogg"),
+	preload("res://assets/audio/voice/merchant/merchant_emerge_05.ogg"),
+	preload("res://assets/audio/voice/merchant/merchant_emerge_06.ogg"),
+	preload("res://assets/audio/voice/merchant/merchant_emerge_07.ogg"),
+	preload("res://assets/audio/voice/merchant/merchant_emerge_08.ogg"),
+	preload("res://assets/audio/voice/merchant/merchant_emerge_09.ogg"),
+	preload("res://assets/audio/voice/merchant/merchant_emerge_10.ogg"),
+]
+const VOICE_GREET: Array[AudioStream] = [
+	preload("res://assets/audio/voice/merchant/merchant_greet_01.ogg"),
+	preload("res://assets/audio/voice/merchant/merchant_greet_02.ogg"),
+	preload("res://assets/audio/voice/merchant/merchant_greet_03.ogg"),
+	preload("res://assets/audio/voice/merchant/merchant_greet_04.ogg"),
+	preload("res://assets/audio/voice/merchant/merchant_greet_05.ogg"),
+]
+const VOICE_BUY: Array[AudioStream] = [
+	preload("res://assets/audio/voice/merchant/merchant_buy_01.ogg"),
+	preload("res://assets/audio/voice/merchant/merchant_buy_02.ogg"),
+	preload("res://assets/audio/voice/merchant/merchant_buy_03.ogg"),
+	preload("res://assets/audio/voice/merchant/merchant_buy_04.ogg"),
+	preload("res://assets/audio/voice/merchant/merchant_buy_05.ogg"),
+]
+const VOICE_BYE: Array[AudioStream] = [
+	preload("res://assets/audio/voice/merchant/merchant_bye_01.ogg"),
+	preload("res://assets/audio/voice/merchant/merchant_bye_02.ogg"),
+	preload("res://assets/audio/voice/merchant/merchant_bye_03.ogg"),
+	preload("res://assets/audio/voice/merchant/merchant_bye_04.ogg"),
+]
 
 @export var merchant_tint: Color = Color(0.42, 0.72, 1.0, 1.0)
 @export var raised_y: float = 0.0
@@ -43,6 +75,8 @@ var _model_base_y: float = 0.0
 var _display_slots: Array[Dictionary] = []
 var _weapon_display_cache: Dictionary = {}
 var _displayed_weapons: Dictionary = {}
+var _last_voice_idx: Dictionary = {}
+var _spoken_this_rest: Dictionary = {}
 
 var _tween: Tween
 var _anim_player: AnimationPlayer
@@ -133,6 +167,10 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not _is_active or get_tree().paused or _is_shop_open():
 		return
+	if event.is_action_pressed("next_round"):
+		_request_next_round()
+		get_viewport().set_input_as_handled()
+		return
 	if not event.is_action_pressed("interact"):
 		return
 	# F según contexto (GDD §4, §8): junto al Mercante abre la tienda; lejos salta el descanso.
@@ -162,6 +200,7 @@ func emerge(_round_number: int = 0) -> void:
 	_is_active = true
 	if not _rolled_this_rest:
 		_rolled_this_rest = true
+		_spoken_this_rest.clear()
 		ShopManager.begin_rest(RANDOM_OFFER_COUNT)
 	else:
 		_sync_weapon_displays(ShopManager.current_weapon_offers)
@@ -204,6 +243,7 @@ func emerge(_round_number: int = 0) -> void:
 				. set_ease(Tween.EASE_OUT)
 			)
 	_check_overlapping_player.call_deferred()
+	_play_merchant_voice(VOICE_EMERGE, &"emerge")
 
 
 ## Baja el puesto hasta lowered_y para sellar el hoyo al ras del suelo (Y = 0).
@@ -251,10 +291,12 @@ func retreat(_arg1: Variant = null, _arg2: Variant = null) -> void:
 
 func on_shop_opened() -> void:
 	_update_prompt_visibility()
+	_play_merchant_voice(VOICE_GREET, &"greet")
 
 
 func on_shop_closed() -> void:
 	_update_prompt_visibility()
+	_play_merchant_voice(VOICE_BYE, &"bye")
 
 
 func is_active() -> bool:
@@ -298,6 +340,7 @@ func _on_offer_generated(_always: Array[Resource], _random_items: Array[Resource
 
 
 func _on_item_purchased(item: Resource, _new_level: int, _weapon_slot: int = -1) -> void:
+	_play_merchant_voice(VOICE_BUY, &"buy")
 	var shop_weapon := item as ShopWeaponData
 	if shop_weapon == null:
 		return
@@ -861,3 +904,20 @@ func _kill_tween() -> void:
 	if _tween != null and _tween.is_running():
 		_tween.kill()
 	_tween = null
+
+
+func _play_merchant_voice(pool: Array[AudioStream], category: StringName) -> void:
+	if _spoken_this_rest.has(category):
+		return
+	if AudioManager.is_voice_playing():
+		return
+	var count: int = pool.size()
+	if count == 0:
+		return
+	var idx: int = randi() % count
+	var last_idx: int = int(_last_voice_idx.get(category, -1))
+	if count > 1 and idx == last_idx:
+		idx = (idx + 1 + (randi() % (count - 1))) % count
+	_last_voice_idx[category] = idx
+	_spoken_this_rest[category] = true
+	AudioManager.play_voice(pool[idx])

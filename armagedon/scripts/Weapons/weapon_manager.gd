@@ -173,13 +173,13 @@ func replace_weapon(data: WeaponData, slot: int = -1, equip: bool = false) -> vo
 	var old: Weapon = _slots[slot]
 	var new_weapon: Weapon = _spawn(data)
 	_slots[slot] = new_weapon
-	var was_equipped: bool = _current == null or _current == old
+	var should_equip: bool = equip or _current == null or _current == old
 	if old != null:
 		old.cancel_reload()
 		if old == _current:
 			_current = null
 		old.queue_free()
-	if was_equipped or equip:
+	if should_equip:
 		_equip(new_weapon)
 
 

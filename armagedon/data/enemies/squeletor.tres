@@ -6,6 +6,10 @@
 [ext_resource type="Resource" path="res://data/enemies/behaviors/esqueleto_chase.tres" id="b_esqueleto_chase"]
 [ext_resource type="Resource" path="res://data/enemies/behaviors/esqueleto_flank.tres" id="b_esqueleto_flank"]
 [ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/enemies/SFX_Skeleton_Rattle.wav" id="3_sfx"]
+[ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/enemies/SFX_Skeleton_Rattle_1.wav" id="sfx_var_1"]
+[ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/enemies/SFX_Skeleton_Rattle_2.wav" id="sfx_var_2"]
+[ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/enemies/SFX_Skeleton_Rattle_3.wav" id="sfx_var_3"]
+[ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/enemies/SFX_Skeleton_Rattle_4.wav" id="sfx_var_4"]
 
 [resource]
 script = ExtResource("1_edata")
@@ -15,3 +19,4 @@ death_explosion_type = 1
 drops = ExtResource("2_drops")
 behaviors = Array[ExtResource("b_script")]([ExtResource("b_esqueleto_chase"), ExtResource("b_esqueleto_flank")])
 sfx_proximity = ExtResource("3_sfx")
+sfx_proximity_variations = Array[AudioStream]([ExtResource("sfx_var_1"), ExtResource("sfx_var_2"), ExtResource("sfx_var_3"), ExtResource("sfx_var_4")])

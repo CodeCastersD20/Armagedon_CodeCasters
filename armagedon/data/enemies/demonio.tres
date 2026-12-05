@@ -6,6 +6,10 @@
 [ext_resource type="Resource" path="res://data/enemies/behaviors/demonio_ambush.tres" id="b_demonio_ambush"]
 [ext_resource type="Resource" path="res://data/enemies/behaviors/demonio_hit_and_run.tres" id="b_demonio_hit_and_run"]
 [ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/enemies/SFX_Demon_Roar.wav" id="3_sfx"]
+[ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/enemies/SFX_Demon_Roar_1.wav" id="sfx_var_1"]
+[ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/enemies/SFX_Demon_Roar_2.wav" id="sfx_var_2"]
+[ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/enemies/SFX_Demon_Roar_3.wav" id="sfx_var_3"]
+[ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/enemies/SFX_Demon_Roar_4.wav" id="sfx_var_4"]
 
 [resource]
 script = ExtResource("1_edata")
@@ -15,8 +19,9 @@ max_health = 80.0
 contact_damage = 21.0
 move_speed = 3.15
 contact_range = 1.84
-contact_hit_delay_seconds = 0.4
+contact_hit_delay_seconds = 0.52
 damage_number_height = 2.41
 drops = ExtResource("2_drops")
 behaviors = Array[ExtResource("b_script")]([ExtResource("b_demonio_ambush"), ExtResource("b_demonio_hit_and_run")])
 sfx_proximity = ExtResource("3_sfx")
+sfx_proximity_variations = Array[AudioStream]([ExtResource("sfx_var_1"), ExtResource("sfx_var_2"), ExtResource("sfx_var_3"), ExtResource("sfx_var_4")])

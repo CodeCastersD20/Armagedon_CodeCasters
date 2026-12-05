@@ -84,7 +84,7 @@ text = "pause.main_menu"
 [node name="SettingsPanel" type="VBoxContainer" parent="Root/Center/Panel/Margin"]
 visible = false
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 10
 
 [node name="Title" type="Label" parent="Root/Center/Panel/Margin/SettingsPanel"]
 layout_mode = 2
@@ -92,16 +92,25 @@ theme_override_font_sizes/font_size = 24
 text = "pause.settings_title"
 horizontal_alignment = 1
 
-[node name="MasterRow" type="HBoxContainer" parent="Root/Center/Panel/Margin/SettingsPanel"]
+[node name="Tabs" type="TabContainer" parent="Root/Center/Panel/Margin/SettingsPanel"]
+layout_mode = 2
+current_tab = 0
+
+[node name="GeneralTab" type="VBoxContainer" parent="Root/Center/Panel/Margin/SettingsPanel/Tabs"]
+layout_mode = 2
+theme_override_constants/separation = 10
+metadata/_tab_index = 0
+
+[node name="MasterRow" type="HBoxContainer" parent="Root/Center/Panel/Margin/SettingsPanel/Tabs/GeneralTab"]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="Label" type="Label" parent="Root/Center/Panel/Margin/SettingsPanel/MasterRow"]
+[node name="Label" type="Label" parent="Root/Center/Panel/Margin/SettingsPanel/Tabs/GeneralTab/MasterRow"]
 custom_minimum_size = Vector2(130, 0)
 layout_mode = 2
 text = "pause.master_volume"
 
-[node name="Slider" type="HSlider" parent="Root/Center/Panel/Margin/SettingsPanel/MasterRow"]
+[node name="Slider" type="HSlider" parent="Root/Center/Panel/Margin/SettingsPanel/Tabs/GeneralTab/MasterRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
@@ -109,22 +118,22 @@ max_value = 1.0
 step = 0.01
 value = 1.0
 
-[node name="Value" type="Label" parent="Root/Center/Panel/Margin/SettingsPanel/MasterRow"]
+[node name="Value" type="Label" parent="Root/Center/Panel/Margin/SettingsPanel/Tabs/GeneralTab/MasterRow"]
 custom_minimum_size = Vector2(44, 0)
 layout_mode = 2
 text = "100%"
 horizontal_alignment = 2
 
-[node name="MusicRow" type="HBoxContainer" parent="Root/Center/Panel/Margin/SettingsPanel"]
+[node name="MusicRow" type="HBoxContainer" parent="Root/Center/Panel/Margin/SettingsPanel/Tabs/GeneralTab"]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="Label" type="Label" parent="Root/Center/Panel/Margin/SettingsPanel/MusicRow"]
+[node name="Label" type="Label" parent="Root/Center/Panel/Margin/SettingsPanel/Tabs/GeneralTab/MusicRow"]
 custom_minimum_size = Vector2(130, 0)
 layout_mode = 2
 text = "pause.music_volume"
 
-[node name="Slider" type="HSlider" parent="Root/Center/Panel/Margin/SettingsPanel/MusicRow"]
+[node name="Slider" type="HSlider" parent="Root/Center/Panel/Margin/SettingsPanel/Tabs/GeneralTab/MusicRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
@@ -132,22 +141,22 @@ max_value = 1.0
 step = 0.01
 value = 1.0
 
-[node name="Value" type="Label" parent="Root/Center/Panel/Margin/SettingsPanel/MusicRow"]
+[node name="Value" type="Label" parent="Root/Center/Panel/Margin/SettingsPanel/Tabs/GeneralTab/MusicRow"]
 custom_minimum_size = Vector2(44, 0)
 layout_mode = 2
 text = "100%"
 horizontal_alignment = 2
 
-[node name="SfxRow" type="HBoxContainer" parent="Root/Center/Panel/Margin/SettingsPanel"]
+[node name="SfxRow" type="HBoxContainer" parent="Root/Center/Panel/Margin/SettingsPanel/Tabs/GeneralTab"]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="Label" type="Label" parent="Root/Center/Panel/Margin/SettingsPanel/SfxRow"]
+[node name="Label" type="Label" parent="Root/Center/Panel/Margin/SettingsPanel/Tabs/GeneralTab/SfxRow"]
 custom_minimum_size = Vector2(130, 0)
 layout_mode = 2
 text = "pause.sfx_volume"
 
-[node name="Slider" type="HSlider" parent="Root/Center/Panel/Margin/SettingsPanel/SfxRow"]
+[node name="Slider" type="HSlider" parent="Root/Center/Panel/Margin/SettingsPanel/Tabs/GeneralTab/SfxRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
@@ -155,26 +164,195 @@ max_value = 1.0
 step = 0.01
 value = 1.0
 
-[node name="Value" type="Label" parent="Root/Center/Panel/Margin/SettingsPanel/SfxRow"]
+[node name="Value" type="Label" parent="Root/Center/Panel/Margin/SettingsPanel/Tabs/GeneralTab/SfxRow"]
 custom_minimum_size = Vector2(44, 0)
 layout_mode = 2
 text = "100%"
 horizontal_alignment = 2
 
-[node name="LanguageRow" type="HBoxContainer" parent="Root/Center/Panel/Margin/SettingsPanel"]
+[node name="VoiceRow" type="HBoxContainer" parent="Root/Center/Panel/Margin/SettingsPanel/Tabs/GeneralTab"]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="Label" type="Label" parent="Root/Center/Panel/Margin/SettingsPanel/LanguageRow"]
+[node name="Label" type="Label" parent="Root/Center/Panel/Margin/SettingsPanel/Tabs/GeneralTab/VoiceRow"]
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+text = "pause.voice_volume"
+
+[node name="Slider" type="HSlider" parent="Root/Center/Panel/Margin/SettingsPanel/Tabs/GeneralTab/VoiceRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.01
+value = 1.0
+
+[node name="Value" type="Label" parent="Root/Center/Panel/Margin/SettingsPanel/Tabs/GeneralTab/VoiceRow"]
+custom_minimum_size = Vector2(44, 0)
+layout_mode = 2
+text = "100%"
+horizontal_alignment = 2
+
+[node name="LanguageRow" type="HBoxContainer" parent="Root/Center/Panel/Margin/SettingsPanel/Tabs/GeneralTab"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="Root/Center/Panel/Margin/SettingsPanel/Tabs/GeneralTab/LanguageRow"]
 custom_minimum_size = Vector2(130, 0)
 layout_mode = 2
 text = "pause.language"
 
-[node name="OptionButton" type="OptionButton" parent="Root/Center/Panel/Margin/SettingsPanel/LanguageRow"]
+[node name="OptionButton" type="OptionButton" parent="Root/Center/Panel/Margin/SettingsPanel/Tabs/GeneralTab/LanguageRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="BackButton" type="Button" parent="Root/Center/Panel/Margin/SettingsPanel"]
-custom_minimum_size = Vector2(0, 44)
+[node name="GraphicsTab" type="VBoxContainer" parent="Root/Center/Panel/Margin/SettingsPanel/Tabs"]
+visible = false
 layout_mode = 2
+theme_override_constants/separation = 10
+metadata/_tab_index = 1
+
+[node name="WindowModeRow" type="HBoxContainer" parent="Root/Center/Panel/Margin/SettingsPanel/Tabs/GraphicsTab"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="Root/Center/Panel/Margin/SettingsPanel/Tabs/GraphicsTab/WindowModeRow"]
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+text = "pause.window_mode"
+
+[node name="OptionButton" type="OptionButton" parent="Root/Center/Panel/Margin/SettingsPanel/Tabs/GraphicsTab/WindowModeRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ResolutionRow" type="HBoxContainer" parent="Root/Center/Panel/Margin/SettingsPanel/Tabs/GraphicsTab"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="Root/Center/Panel/Margin/SettingsPanel/Tabs/GraphicsTab/ResolutionRow"]
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+text = "pause.resolution"
+
+[node name="OptionButton" type="OptionButton" parent="Root/Center/Panel/Margin/SettingsPanel/Tabs/GraphicsTab/ResolutionRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="FpsRow" type="HBoxContainer" parent="Root/Center/Panel/Margin/SettingsPanel/Tabs/GraphicsTab"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="Root/Center/Panel/Margin/SettingsPanel/Tabs/GraphicsTab/FpsRow"]
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+text = "pause.fps_limit"
+
+[node name="OptionButton" type="OptionButton" parent="Root/Center/Panel/Margin/SettingsPanel/Tabs/GraphicsTab/FpsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="VsyncRow" type="HBoxContainer" parent="Root/Center/Panel/Margin/SettingsPanel/Tabs/GraphicsTab"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="Root/Center/Panel/Margin/SettingsPanel/Tabs/GraphicsTab/VsyncRow"]
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+text = "pause.vsync"
+
+[node name="CheckButton" type="CheckButton" parent="Root/Center/Panel/Margin/SettingsPanel/Tabs/GraphicsTab/VsyncRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ControlsTab" type="VBoxContainer" parent="Root/Center/Panel/Margin/SettingsPanel/Tabs"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 8
+metadata/_tab_index = 2
+
+[node name="SensitivityRow" type="HBoxContainer" parent="Root/Center/Panel/Margin/SettingsPanel/Tabs/ControlsTab"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="Root/Center/Panel/Margin/SettingsPanel/Tabs/ControlsTab/SensitivityRow"]
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+text = "pause.mouse_sensitivity"
+
+[node name="Slider" type="HSlider" parent="Root/Center/Panel/Margin/SettingsPanel/Tabs/ControlsTab/SensitivityRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = 0.0005
+max_value = 0.01
+step = 0.0005
+value = 0.002
+
+[node name="Value" type="Label" parent="Root/Center/Panel/Margin/SettingsPanel/Tabs/ControlsTab/SensitivityRow"]
+custom_minimum_size = Vector2(48, 0)
+layout_mode = 2
+text = "1.00x"
+horizontal_alignment = 2
+
+[node name="BindingsScroll" type="ScrollContainer" parent="Root/Center/Panel/Margin/SettingsPanel/Tabs/ControlsTab"]
+custom_minimum_size = Vector2(0, 120)
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="BindingsList" type="VBoxContainer" parent="Root/Center/Panel/Margin/SettingsPanel/Tabs/ControlsTab/BindingsScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="ResetControlsButton" type="Button" parent="Root/Center/Panel/Margin/SettingsPanel/Tabs/ControlsTab"]
+layout_mode = 2
+text = "controls.reset_defaults"
+
+[node name="ActionsRow" type="HBoxContainer" parent="Root/Center/Panel/Margin/SettingsPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="SaveExitButton" type="Button" parent="Root/Center/Panel/Margin/SettingsPanel/ActionsRow"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "pause.save_and_exit"
+
+[node name="BackButton" type="Button" parent="Root/Center/Panel/Margin/SettingsPanel/ActionsRow"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+size_flags_horizontal = 3
 text = "pause.back"
+
+[node name="UnsavedPanel" type="VBoxContainer" parent="Root/Center/Panel/Margin"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Root/Center/Panel/Margin/UnsavedPanel"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "pause.unsaved_title"
+horizontal_alignment = 1
+
+[node name="Prompt" type="Label" parent="Root/Center/Panel/Margin/UnsavedPanel"]
+layout_mode = 2
+text = "pause.unsaved_prompt"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="SaveExitButton" type="Button" parent="Root/Center/Panel/Margin/UnsavedPanel"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "pause.save_and_exit"
+
+[node name="DiscardButton" type="Button" parent="Root/Center/Panel/Margin/UnsavedPanel"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "pause.discard_and_exit"
+
+[node name="CancelButton" type="Button" parent="Root/Center/Panel/Margin/UnsavedPanel"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "pause.cancel"

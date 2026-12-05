@@ -6,8 +6,10 @@ extends Node
 ## set_bus_volume()/get_bus_volume(); guardarlo en user:// lo hace #91 (ConfigFile).
 
 signal bus_volume_changed(bus_name: String, linear: float)
+signal voice_started(stream: AudioStream)
+signal voice_finished
 
-enum MusicMode { NONE, MENU, CIRCLE_1, BOSS }
+enum MusicMode { NONE, MENU, CIRCLE_1, CIRCLE_2, CIRCLE_3, CIRCLE_4, CIRCLE_5, BOSS }
 
 const BUS_MUSIC: String = "Music"
 const BUS_SFX: String = "SFX"
@@ -21,13 +23,49 @@ const DUCK_FADE_SECONDS: float = 0.25
 ## Por debajo de este nivel se trata como silencio (linear_to_db(0.0) es -inf).
 const SILENCE_DB: float = -80.0
 const CIRCLE_1_MAX_ROUND: int = 10
+const CIRCLE_2_MAX_ROUND: int = 20
+const CIRCLE_3_MAX_ROUND: int = 30
+const CIRCLE_4_MAX_ROUND: int = 40
+const CIRCLE_5_MAX_ROUND: int = 50
 
 const MUSIC_MENU: AudioStream = preload("res://assets/audio/music/Seventh_Circle_Hymn.ogg")
 const MUSIC_BOSS_LIMBO: AudioStream = preload("res://assets/audio/music/Last_Gate_of_the_Maze.ogg")
+const MUSIC_BOSS_LUJURIA: AudioStream = preload(
+	"res://assets/audio/music/Throne_of_Velvet_Thorns.ogg"
+)
+const MUSIC_BOSS_GULA: AudioStream = preload("res://assets/audio/music/Maw_of_the_Third_Circle.ogg")
+const MUSIC_BOSS_AVARICIA: AudioStream = preload(
+	"res://assets/audio/music/The_Gilded_Suffocation.ogg"
+)
+const MUSIC_BOSS_IRA: AudioStream = preload("res://assets/audio/music/Mire_of_the_Fifth.ogg")
 const CIRCLE_1_TRACKS: Array[AudioStream] = [
 	MUSIC_MENU,
 	preload("res://assets/audio/music/The_Gatekeeper_s_Toll.ogg"),
 	preload("res://assets/audio/music/Piston_and_Bone.ogg"),
+]
+const CIRCLE_2_TRACKS: Array[AudioStream] = [
+	preload("res://assets/audio/music/Architecture_of_Want.ogg"),
+	preload("res://assets/audio/music/Black_Iron_Altar.ogg"),
+	preload("res://assets/audio/music/Pressure_at_Redline.ogg"),
+	preload("res://assets/audio/music/The_Iron_Maw.ogg"),
+]
+const CIRCLE_3_TRACKS: Array[AudioStream] = [
+	preload("res://assets/audio/music/Beneath_the_Grinding_Piston.ogg"),
+	preload("res://assets/audio/music/Maw_of_the_Leviathan.ogg"),
+	preload("res://assets/audio/music/Cathedral_of_Excess.ogg"),
+	preload("res://assets/audio/music/The_Grinding_Maw.ogg"),
+]
+const CIRCLE_4_TRACKS: Array[AudioStream] = [
+	preload("res://assets/audio/music/Weight_of_Possession.ogg"),
+	preload("res://assets/audio/music/A_Vault_of_Empty_Coin.ogg"),
+	preload("res://assets/audio/music/Scepter_of_Heavy_Gold.ogg"),
+	preload("res://assets/audio/music/Crushing_the_Iron_Altar.ogg"),
+]
+const CIRCLE_5_TRACKS: Array[AudioStream] = [
+	preload("res://assets/audio/music/Weight_of_the_Boiling_Mire.ogg"),
+	preload("res://assets/audio/music/The_Weight_of_the_Mire.ogg"),
+	preload("res://assets/audio/music/Tomb_for_the_Sunless.ogg"),
+	preload("res://assets/audio/music/Beneath_the_Boiling_Muck.ogg"),
 ]
 
 var _music: AudioStreamPlayer
@@ -43,7 +81,9 @@ var _duck_tween: Tween
 var _music_fade_factor: float = 1.0
 var _fade_tween: Tween
 var _music_mode: MusicMode = MusicMode.NONE
-var _last_circle_1_track: AudioStream
+var _last_circle_track: AudioStream
+var _active_boss_track: AudioStream = MUSIC_BOSS_LIMBO
+var _subtitle_overlay: SubtitleOverlay
 
 
 func _ready() -> void:
@@ -54,8 +94,14 @@ func _ready() -> void:
 	_music = _new_player(BUS_MUSIC)
 	_music.finished.connect(_on_music_finished)
 	_voice = _new_player(BUS_VOICE)
+	_voice.process_mode = Node.PROCESS_MODE_PAUSABLE
+	_voice.finished.connect(_on_voice_finished)
+	_subtitle_overlay = SubtitleOverlay.new()
+	add_child(_subtitle_overlay)
 	for _i in SFX_POOL_SIZE:
-		_sfx_pool.append(_new_player(BUS_SFX))
+		var sfx_player: AudioStreamPlayer = _new_player(BUS_SFX)
+		sfx_player.process_mode = Node.PROCESS_MODE_PAUSABLE
+		_sfx_pool.append(sfx_player)
 	_bus_linear = {"Master": 1.0, BUS_MUSIC: 1.0, BUS_SFX: 1.0, BUS_VOICE: 1.0}
 
 
@@ -135,25 +181,64 @@ func play_menu_music() -> void:
 	play_music(MUSIC_MENU)
 
 
-## Actualiza la música al iniciar una ronda (solo primer círculo: rondas 1..10).
+## Actualiza la música al iniciar una ronda (círculos 1..5: rondas 1..50).
 func on_round_started(round_number: int, is_boss_round: bool) -> void:
-	if round_number > CIRCLE_1_MAX_ROUND:
-		if _music_mode == MusicMode.CIRCLE_1 or _music_mode == MusicMode.BOSS:
+	if round_number > CIRCLE_5_MAX_ROUND:
+		if _music_mode != MusicMode.NONE and _music_mode != MusicMode.MENU:
 			_music_mode = MusicMode.NONE
 			fade_out_music(1.5)
 		return
 	if is_boss_round:
 		return
-	_music_mode = MusicMode.CIRCLE_1
-	if _music.playing and _music.stream in CIRCLE_1_TRACKS:
+	var target_mode: MusicMode = MusicMode.CIRCLE_5
+	var tracks: Array[AudioStream] = CIRCLE_5_TRACKS
+	if round_number <= CIRCLE_1_MAX_ROUND:
+		target_mode = MusicMode.CIRCLE_1
+		tracks = CIRCLE_1_TRACKS
+	elif round_number <= CIRCLE_2_MAX_ROUND:
+		target_mode = MusicMode.CIRCLE_2
+		tracks = CIRCLE_2_TRACKS
+	elif round_number <= CIRCLE_3_MAX_ROUND:
+		target_mode = MusicMode.CIRCLE_3
+		tracks = CIRCLE_3_TRACKS
+	elif round_number <= CIRCLE_4_MAX_ROUND:
+		target_mode = MusicMode.CIRCLE_4
+		tracks = CIRCLE_4_TRACKS
+	_music_mode = target_mode
+	if _music.playing and _music.stream in tracks:
 		return
-	_play_next_circle_1_track()
+	_play_next_circle_track(tracks)
 
 
-## Inicia la música del jefe del primer círculo.
+## Inicia la música del jefe del primer círculo (Limbo).
 func play_boss_limbo_music() -> void:
+	_play_boss_track(MUSIC_BOSS_LIMBO)
+
+
+## Inicia la música del jefe del segundo círculo (Lujuria).
+func play_boss_lujuria_music() -> void:
+	_play_boss_track(MUSIC_BOSS_LUJURIA)
+
+
+## Inicia la música del jefe del tercer círculo (Gula).
+func play_boss_gula_music() -> void:
+	_play_boss_track(MUSIC_BOSS_GULA)
+
+
+## Inicia la música del jefe del cuarto círculo (Avaricia y Prodigalidad).
+func play_boss_avaricia_music() -> void:
+	_play_boss_track(MUSIC_BOSS_AVARICIA)
+
+
+## Inicia la música del jefe del quinto círculo (Ira y Pereza).
+func play_boss_ira_music() -> void:
+	_play_boss_track(MUSIC_BOSS_IRA)
+
+
+func _play_boss_track(track: AudioStream) -> void:
+	_active_boss_track = track
 	_music_mode = MusicMode.BOSS
-	play_music(MUSIC_BOSS_LIMBO)
+	play_music(_active_boss_track)
 
 
 ## Baja poco a poco el volumen de la música actual hasta detenerla.
@@ -209,6 +294,19 @@ func play_voice(stream: AudioStream) -> void:
 	if AudioServer.get_driver_name() != "Dummy":
 		_voice.play()
 	duck_music()
+	voice_started.emit(stream)
+	if _subtitle_overlay != null:
+		_subtitle_overlay.show_for_stream(stream)
+
+
+func _on_voice_finished() -> void:
+	voice_finished.emit()
+	if _subtitle_overlay != null:
+		_subtitle_overlay.hide_subtitle()
+
+
+func is_voice_playing() -> bool:
+	return _voice != null and _voice.playing
 
 
 ## Atenua la música un `amount` (0..1) durante `seconds` segundos y luego la restaura.
@@ -276,25 +374,35 @@ func _on_music_finished() -> void:
 		MusicMode.MENU:
 			play_music(MUSIC_MENU)
 		MusicMode.CIRCLE_1:
-			_play_next_circle_1_track()
+			_play_next_circle_track(CIRCLE_1_TRACKS)
+		MusicMode.CIRCLE_2:
+			_play_next_circle_track(CIRCLE_2_TRACKS)
+		MusicMode.CIRCLE_3:
+			_play_next_circle_track(CIRCLE_3_TRACKS)
+		MusicMode.CIRCLE_4:
+			_play_next_circle_track(CIRCLE_4_TRACKS)
+		MusicMode.CIRCLE_5:
+			_play_next_circle_track(CIRCLE_5_TRACKS)
 		MusicMode.BOSS:
-			play_music(MUSIC_BOSS_LIMBO)
+			play_music(_active_boss_track)
 
 
-func _play_next_circle_1_track() -> void:
-	var count: int = CIRCLE_1_TRACKS.size()
+func _play_next_circle_track(tracks: Array[AudioStream]) -> void:
+	var count: int = tracks.size()
 	if count == 0:
 		return
 	if count == 1:
-		_last_circle_1_track = CIRCLE_1_TRACKS[0]
-		play_music(_last_circle_1_track)
+		_last_circle_track = tracks[0]
+		play_music(_last_circle_track)
 		return
 	var candidates: Array[AudioStream] = []
-	for track: AudioStream in CIRCLE_1_TRACKS:
-		if track != _last_circle_1_track:
+	for track: AudioStream in tracks:
+		if track != _last_circle_track:
 			candidates.append(track)
+	if candidates.is_empty():
+		candidates = tracks
 	var chosen: AudioStream = candidates[randi_range(0, candidates.size() - 1)]
-	_last_circle_1_track = chosen
+	_last_circle_track = chosen
 	play_music(chosen)
 
 

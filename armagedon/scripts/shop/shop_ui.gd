@@ -26,6 +26,8 @@ var _next_round_button: Button
 var _close_button: Button
 var _round_manager: RoundManager
 var _player: Player
+var _shop_theme: Theme
+var _font_scale: float = 1.0
 
 
 func _ready() -> void:
@@ -76,7 +78,10 @@ func _input(event: InputEvent) -> void:
 				close_shop()
 				get_viewport().set_input_as_handled()
 				return
-	if event.is_action_pressed("interact") and _can_start_next_round():
+	if (
+		(event.is_action_pressed("next_round") or event.is_action_pressed("interact"))
+		and _can_start_next_round()
+	):
 		_on_start_next_round_pressed()
 		get_viewport().set_input_as_handled()
 		return
@@ -131,6 +136,46 @@ func is_open() -> bool:
 	return _is_open
 
 
+## Aplica una fuente personalizada y escala solo a la UI de la tienda (DebugControls).
+func set_font(font: Font, size_scale: float = 1.0) -> void:
+	if _shop_theme == null:
+		_shop_theme = Theme.new()
+	_shop_theme.default_font = font
+	_font_scale = maxf(size_scale, 0.5)
+	_apply_shop_font()
+
+
+func _apply_shop_font() -> void:
+	if _shop_theme == null:
+		return
+	for child: Node in get_children():
+		var ctrl := child as Control
+		if ctrl != null:
+			ctrl.theme = _shop_theme
+			_apply_font_scale_recursive(ctrl)
+
+
+func _apply_font_scale_recursive(node: Node) -> void:
+	if node is RichTextLabel:
+		var rtl := node as RichTextLabel
+		if rtl.has_theme_font_size_override("normal_font_size") or rtl.has_meta("_base_normal_fs"):
+			if not rtl.has_meta("_base_normal_fs"):
+				rtl.set_meta("_base_normal_fs", rtl.get_theme_font_size("normal_font_size"))
+			var base_ns: int = int(rtl.get_meta("_base_normal_fs"))
+			rtl.add_theme_font_size_override(
+				"normal_font_size", roundi(float(base_ns) * _font_scale)
+			)
+	elif node is Control:
+		var ctrl := node as Control
+		if ctrl.has_theme_font_size_override("font_size") or ctrl.has_meta("_base_fs"):
+			if not ctrl.has_meta("_base_fs"):
+				ctrl.set_meta("_base_fs", ctrl.get_theme_font_size("font_size"))
+			var base_fs: int = int(ctrl.get_meta("_base_fs"))
+			ctrl.add_theme_font_size_override("font_size", roundi(float(base_fs) * _font_scale))
+	for child: Node in node.get_children():
+		_apply_font_scale_recursive(child)
+
+
 func _connect_scene_refs() -> void:
 	if _round_manager == null or not is_instance_valid(_round_manager):
 		_round_manager = get_tree().get_first_node_in_group("round_manager") as RoundManager
@@ -157,6 +202,7 @@ func _populate_offers() -> void:
 		_always_container.add_child(entry["root"] as Control)
 		_always_entries.append(entry)
 
+	_random_grid.columns = 3 if ShopManager.current_random_offers.size() > 4 else 2
 	for item: Resource in ShopManager.current_random_offers:
 		var handler: Callable = _on_offer_pressed.bind(item, false)
 		var entry: Dictionary = _builder.create_random_card(item, handler)
@@ -165,6 +211,7 @@ func _populate_offers() -> void:
 
 	_refresh_all_cards()
 	_wire_focus_navigation()
+	_apply_shop_font()
 
 
 func _clear_offer_container(container: Control) -> void:

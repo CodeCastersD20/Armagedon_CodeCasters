@@ -8,6 +8,35 @@ extends Node
 
 const WHITE_PORTAL_SHADER: Shader = preload("res://assets/shaders/white_portal.gdshader")
 const PLAY_MENU_SCENE_PATH: String = "res://scenes/UI/PlayMenu.tscn"
+const LUCIFER_INTRO_VOICES: Array[AudioStream] = [
+	preload("res://assets/audio/voice/lucifer/lucifer_intro_01.ogg"),
+	preload("res://assets/audio/voice/lucifer/lucifer_intro_02.ogg"),
+	preload("res://assets/audio/voice/lucifer/lucifer_intro_03.ogg"),
+]
+const LUCIFER_ROUND_VOICES: Array[AudioStream] = [
+	preload("res://assets/audio/voice/lucifer/lucifer_round_01.ogg"),
+	preload("res://assets/audio/voice/lucifer/lucifer_round_02.ogg"),
+	preload("res://assets/audio/voice/lucifer/lucifer_round_03.ogg"),
+]
+const LUCIFER_LOW_HP_VOICES: Array[AudioStream] = [
+	preload("res://assets/audio/voice/lucifer/lucifer_low_hp_01.ogg"),
+	preload("res://assets/audio/voice/lucifer/lucifer_low_hp_02.ogg"),
+	preload("res://assets/audio/voice/lucifer/lucifer_low_hp_03.ogg"),
+	preload("res://assets/audio/voice/lucifer/lucifer_low_hp_04.ogg"),
+]
+const LUCIFER_BOSS_ANNOUNCE_VOICES: Array[AudioStream] = [
+	preload("res://assets/audio/voice/lucifer/lucifer_boss_announce_01.ogg"),
+	preload("res://assets/audio/voice/lucifer/lucifer_boss_announce_02.ogg"),
+]
+const LUCIFER_DAMAGE_VOICES: Array[AudioStream] = [
+	preload("res://assets/audio/voice/lucifer/lucifer_damage_01.ogg"),
+	preload("res://assets/audio/voice/lucifer/lucifer_damage_02.ogg"),
+	preload("res://assets/audio/voice/lucifer/lucifer_damage_03.ogg"),
+]
+const LOW_HP_VOICE_RATIO: float = 0.20
+const LOW_HP_VOICE_RESET_RATIO: float = 0.25
+const DAMAGE_VOICE_CHANCE: float = 0.18
+const DAMAGE_VOICE_COOLDOWN_MS: int = 12000
 const SKY_START_Y: float = 34.0
 const DIVINE_RELEASE_Y: float = 15.0
 const PORTAL_Y: float = 42.0
@@ -43,6 +72,13 @@ var _player_camera: Camera3D
 var _weapon_holder: Node3D
 var _shield: Shield
 var _light_halo: MeshInstance3D
+var _last_round_voice_idx: int = -1
+var _last_low_hp_voice_idx: int = -1
+var _was_low_hp: bool = false
+var _last_boss_voice_idx: int = -1
+var _last_damage_voice_idx: int = -1
+var _prev_health: float = -1.0
+var _damage_voice_next_ms: int = 0
 var _streak_ring: Node3D
 var _streak_speeds: Array[float] = []
 var _white_portal: MeshInstance3D
@@ -160,6 +196,7 @@ func _run_entry_cinematic() -> void:
 	_streak_ring.visible = true
 	set_process(true)
 	_atmosphere.set_fade_immediate(Color(1.0, 0.96, 0.85, 0.55), true)
+	AudioManager.play_voice(LUCIFER_INTRO_VOICES[randi() % LUCIFER_INTRO_VOICES.size()])
 
 	# 1. Descenso lento místico: un poder divino te baja poco a poco mientras miras la arena.
 	var release_y: float = _entry_land_pos.y + DIVINE_RELEASE_Y
@@ -633,6 +670,22 @@ func _process(delta: float) -> void:
 func _on_round_started(round_number: int, is_boss: bool) -> void:
 	_atmosphere.apply_circle_fog(round_number, false)
 	AudioManager.on_round_started(round_number, is_boss)
+	if round_number == 100 or AudioManager.is_voice_playing():
+		return
+	if is_boss:
+		var count: int = LUCIFER_BOSS_ANNOUNCE_VOICES.size()
+		var idx: int = 0 if round_number == 10 else randi() % count
+		if count > 1 and round_number != 10 and idx == _last_boss_voice_idx:
+			idx = (idx + 1) % count
+		_last_boss_voice_idx = idx
+		AudioManager.play_voice(LUCIFER_BOSS_ANNOUNCE_VOICES[idx])
+	elif round_number >= 2:
+		var count: int = LUCIFER_ROUND_VOICES.size()
+		var idx: int = randi() % count
+		if count > 1 and idx == _last_round_voice_idx:
+			idx = (idx + 1 + (randi() % (count - 1))) % count
+		_last_round_voice_idx = idx
+		AudioManager.play_voice(LUCIFER_ROUND_VOICES[idx])
 
 
 ## Índice del círculo (0..10) al que pertenece una ronda.
@@ -705,6 +758,35 @@ func _on_player_slam_landed(impact_pos: Vector3) -> void:
 func _on_player_health_changed(current: float, maximum: float) -> void:
 	_vignette.on_health_changed(current, maximum)
 	_update_process_state()
+	var took_damage: bool = _prev_health >= 0.0 and current < _prev_health
+	_prev_health = current
+	if _in_transition or maximum <= 0.0 or current <= 0.0:
+		return
+	var ratio: float = current / maximum
+	if ratio > LOW_HP_VOICE_RESET_RATIO:
+		_was_low_hp = false
+	elif not _was_low_hp and (ratio <= LOW_HP_VOICE_RATIO or current <= 20.0):
+		_was_low_hp = true
+		if not AudioManager.is_voice_playing():
+			var count: int = LUCIFER_LOW_HP_VOICES.size()
+			var idx: int = randi() % count
+			if count > 1 and idx == _last_low_hp_voice_idx:
+				idx = (idx + 1 + (randi() % (count - 1))) % count
+			_last_low_hp_voice_idx = idx
+			AudioManager.play_voice(LUCIFER_LOW_HP_VOICES[idx])
+			return
+	if not took_damage or AudioManager.is_voice_playing():
+		return
+	var now_ms: int = Time.get_ticks_msec()
+	if now_ms < _damage_voice_next_ms or randf() > DAMAGE_VOICE_CHANCE:
+		return
+	var dmg_count: int = LUCIFER_DAMAGE_VOICES.size()
+	var dmg_idx: int = randi() % dmg_count
+	if dmg_count > 1 and dmg_idx == _last_damage_voice_idx:
+		dmg_idx = (dmg_idx + 1 + (randi() % (dmg_count - 1))) % dmg_count
+	_last_damage_voice_idx = dmg_idx
+	_damage_voice_next_ms = now_ms + DAMAGE_VOICE_COOLDOWN_MS
+	AudioManager.play_voice(LUCIFER_DAMAGE_VOICES[dmg_idx])
 
 
 func _update_process_state() -> void:

@@ -13,6 +13,7 @@ enum WeaponSlot {
 @export_multiline var efecto: String = ""
 
 @export var precio_tienda: int = 200
+@export var weight: float = 1.0  # Peso relativo en el sorteo de la tienda
 @export var weapon_data: WeaponData
 @export var weapon_scene: PackedScene
 @export var display_model: PackedScene

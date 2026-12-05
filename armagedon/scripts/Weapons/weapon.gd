@@ -17,6 +17,7 @@ const IMPACT_DURATION: float = 1.5
 const MIN_ATTACK_INTERVAL: float = 0.03
 const MIN_INTERVAL_SCALE: float = 0.25
 const ENEMY_IMPACT_SCALE: float = 2.0
+const MULTISHOT_SPREAD_RAD: float = 0.04363323  # 2.5 grados entre proyectiles
 ## World (capa 2 = 2) | Enemy (capa 3 = 4).
 const HIT_MASK: int = 6
 const _HITSCAN_TRACER = preload("res://scripts/Weapons/hitscan_tracer.gd")
@@ -43,6 +44,8 @@ var _player_body: CollisionObject3D
 var _player_exclude_cache: Array[RID] = []
 var _base_recoil_tween: Tween
 var _initial_rot_x: float = 0.0
+var _multishot_bonus: int = 0
+var _pierce_bonus: int = 0
 var _initial_pos_y: float = 0.0
 
 
@@ -180,7 +183,10 @@ func apply_upgrade_modifiers(
 	crit_damage_bonus: float,
 	fire_rate_reduction: float = 0.0,
 	mag_size_bonus: int = 0,
-	added_mag_bullets: int = 0
+	added_mag_bullets: int = 0,
+	multishot_bonus: int = 0,
+	reload_reduction: float = 0.0,
+	pierce_bonus: int = 0
 ) -> void:
 	if _base_data == null or data == null:
 		return
@@ -189,10 +195,15 @@ func apply_upgrade_modifiers(
 	data.crit_chance = clampf(_base_data.crit_chance + crit_chance_bonus, 0.0, 1.0)
 	data.crit_multiplier = maxf(_base_data.crit_multiplier + crit_damage_bonus, 1.0)
 	if not is_melee():
+		_multishot_bonus = maxi(multishot_bonus, 0)
+		_pierce_bonus = maxi(pierce_bonus, 0)
 		var interval_scale: float = maxf(1.0 - fire_rate_reduction, MIN_INTERVAL_SCALE)
 		data.attack_interval = maxf(
 			_base_data.attack_interval * interval_scale, MIN_ATTACK_INTERVAL
 		)
+		if _base_data.reload_seconds > 0.0:
+			var reload_scale: float = maxf(1.0 - reload_reduction, 0.25)
+			data.reload_seconds = maxf(_base_data.reload_seconds * reload_scale, 0.2)
 		if _base_data.magazine_size > 0:
 			data.magazine_size = maxi(_base_data.magazine_size + mag_size_bonus, 1)
 			if added_mag_bullets > 0:
@@ -204,7 +215,7 @@ func apply_upgrade_modifiers(
 
 ## Restaura los stats del arma a los valores base del WeaponData original.
 func reset_upgrade_modifiers() -> void:
-	apply_upgrade_modifiers(0.0, 0.0, 0.0, 0.0, 0.0, 0, 0)
+	apply_upgrade_modifiers(0.0, 0.0, 0.0, 0.0, 0.0, 0, 0, 0, 0.0, 0)
 
 
 ## Devuelve el Resource original sin modificadores para comparaciones en menús/tienda.
@@ -220,33 +231,56 @@ func _perform_attack() -> void:
 	if camera == null:
 		return
 	var from: Vector3 = camera.global_position
-	var to: Vector3 = from - camera.global_basis.z * data.max_range
-	if _ray_query == null:
-		_ray_query = PhysicsRayQueryParameters3D.new()
-	_ray_query.collision_mask = HIT_MASK
-	_ray_query.from = from
-	_ray_query.to = to
-	_ray_query.exclude = _player_exclude()
-	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(_ray_query)
+	var base_dir: Vector3 = -camera.global_basis.z
+	var up_axis: Vector3 = camera.global_basis.y
+	var tracer_from: Vector3 = _muzzle_flash.global_position if _muzzle_flash != null else from
 	_show_muzzle_flash()
 	_apply_fire_camera_feedback()
 	_play_base_recoil()
-	var tracer_from: Vector3 = _muzzle_flash.global_position if _muzzle_flash != null else from
-	if hit.is_empty():
-		if data.tracer_enabled:
-			_spawn_tracer(tracer_from, to)
-		return
-	var hit_pos: Vector3 = hit["position"]
-	var hit_norm: Vector3 = hit["normal"]
+	var shots: int = 1 + _multishot_bonus
+	for i: int in shots:
+		var yaw: float = (float(i) - float(shots - 1) * 0.5) * MULTISHOT_SPREAD_RAD
+		var dir: Vector3 = base_dir.rotated(up_axis, yaw) if shots > 1 else base_dir
+		_fire_single_ray(from, dir, tracer_from)
+
+
+func _fire_single_ray(from: Vector3, dir: Vector3, tracer_from: Vector3) -> void:
+	if _ray_query == null:
+		_ray_query = PhysicsRayQueryParameters3D.new()
+	var exclude: Array[RID] = _player_exclude().duplicate()
+	var end_pos: Vector3 = from + dir * data.max_range
+	var cur_from: Vector3 = from
+	var max_hits: int = 1 + _pierce_bonus
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	for _hit_idx: int in max_hits:
+		var remaining_dist: float = cur_from.distance_to(end_pos)
+		if remaining_dist <= 0.05:
+			break
+		_ray_query.collision_mask = HIT_MASK
+		_ray_query.from = cur_from
+		_ray_query.to = end_pos
+		_ray_query.exclude = exclude
+		var hit: Dictionary = space.intersect_ray(_ray_query)
+		if hit.is_empty():
+			break
+		var hit_pos: Vector3 = hit["position"]
+		var hit_norm: Vector3 = hit["normal"]
+		var collider: Object = hit["collider"]
+		var is_enemy: bool = collider != null and collider.has_method("take_damage")
+		_spawn_impact(hit_pos, hit_norm, ENEMY_IMPACT_SCALE if is_enemy else 1.0)
+		if is_enemy:
+			var roll: Dictionary = roll_damage()
+			collider.call("take_damage", roll["damage"], roll["crit"])
+		hit_target.emit(collider, hit_pos, hit_norm)
+		if not is_enemy or not (collider is CollisionObject3D):
+			end_pos = hit_pos
+			break
+		exclude.append((collider as CollisionObject3D).get_rid())
+		cur_from = hit_pos + dir * 0.05
+		if _hit_idx == max_hits - 1:
+			end_pos = hit_pos
 	if data.tracer_enabled:
-		_spawn_tracer(tracer_from, hit_pos)
-	var collider: Object = hit["collider"]
-	var is_enemy: bool = collider != null and collider.has_method("take_damage")
-	_spawn_impact(hit_pos, hit_norm, ENEMY_IMPACT_SCALE if is_enemy else 1.0)
-	if is_enemy:
-		var roll: Dictionary = roll_damage()
-		collider.call("take_damage", roll["damage"], roll["crit"])
-	hit_target.emit(collider, hit_pos, hit_norm)
+		_spawn_tracer(tracer_from, end_pos)
 
 
 func _apply_fire_camera_feedback() -> void:

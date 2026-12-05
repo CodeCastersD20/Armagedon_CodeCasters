@@ -11,6 +11,6 @@ max_health = 30000.0
 contact_damage = 150.0
 move_speed = 3.15
 contact_range = 3.0
-contact_hit_delay_seconds = 0.4
+contact_hit_delay_seconds = 0.52
 damage_number_height = 4.8
 drops = ExtResource("2_drops")

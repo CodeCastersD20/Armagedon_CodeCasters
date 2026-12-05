@@ -4,9 +4,9 @@
 
 [resource]
 script = ExtResource("1_drop")
-shard_probability = 1.0
-shard_min = 10
-shard_max = 10
+shard_probability = 0.8
+shard_min = 6
+shard_max = 8
 shard_pickups_min = 1
 shard_pickups_max = 1
 faith_probability = 0.15

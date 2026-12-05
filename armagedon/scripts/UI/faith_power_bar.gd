@@ -44,10 +44,15 @@ func _ready() -> void:
 	_init_styles()
 	_build_slot_cards()
 	_build_sword_divider_and_slot()
+	_refresh_key_badges()
+	if not DisplayConfig.changed.is_connected(_refresh_key_badges):
+		DisplayConfig.changed.connect(_refresh_key_badges)
 	_connect_sources.call_deferred()
 
 
 func _exit_tree() -> void:
+	if DisplayConfig.changed.is_connected(_refresh_key_badges):
+		DisplayConfig.changed.disconnect(_refresh_key_badges)
 	if is_instance_valid(_manager):
 		if _manager.slots_updated.is_connected(_on_slots_updated):
 			_manager.slots_updated.disconnect(_on_slots_updated)
@@ -95,6 +100,125 @@ func _init_styles() -> void:
 	_style_key_sword = ShopTheme.make_box(
 		ShopTheme.COLOR_CRIMSON_BG, ShopTheme.COLOR_GOLD, 1, 2.0, 0.0, false
 	)
+
+
+## Re-viste la barra con el estilo de HUD elegido (colores, tamaño y posición).
+func apply_hud_style(style: HudStyleData) -> void:
+	if style == null:
+		return
+	var classic: bool = style.layout == HudStyleData.Layout.CLASSIC
+	var tiles: bool = not classic and style.powers_tiles
+	if classic:
+		_init_styles()
+	elif tiles:
+		_init_tile_styles(style)
+	else:
+		_init_hud_styles(style)
+	_place_for_style(style, classic)
+	if _slot_widgets.is_empty():
+		return
+	_place_key_badges(tiles)
+	_refresh_all_slots()
+	_refresh_sword_slot()
+	_refresh_key_badges()
+
+
+func _init_hud_styles(style: HudStyleData) -> void:
+	var bg: Color = style.color_bg
+	var width: int = 2
+	var dim_border: Color = style.color_main.darkened(0.65)
+	_style_empty = ShopTheme.make_box(
+		Color(bg, bg.a * 0.6), style.color_dim, width, 0.0, 0.0, false
+	)
+	_style_ready = ShopTheme.make_box(bg, style.color_main, width, 0.0, 0.0, false)
+	_style_low_faith = ShopTheme.make_box(bg, dim_border, width, 0.0, 0.0, false)
+	_style_cooldown = ShopTheme.make_box(bg, Color(0.5, 0.5, 0.55), width, 0.0, 0.0, false)
+	_style_active = ShopTheme.make_box(bg, style.color_faith, width, 0.0, 0.0, false)
+	_style_sword_ready = ShopTheme.make_box(bg, style.color_low, width, 0.0, 0.0, false)
+	_style_key_active = ShopTheme.make_box(bg, style.color_main, 1, 2.0, 0.0, false)
+	_style_key_empty = ShopTheme.make_box(bg, style.color_dim, 1, 2.0, 0.0, false)
+	_style_key_sword = ShopTheme.make_box(
+		style.color_low.darkened(0.6), style.color_main, 1, 2.0, 0.0, false
+	)
+
+
+## Fichas claras (estilo Overwatch): fondo hueso, línea de color abajo y la tecla debajo.
+func _init_tile_styles(style: HudStyleData) -> void:
+	var light := Color(0.9, 0.87, 0.82, 0.95)
+	_style_empty = ShopTheme.make_box(
+		Color(0.06, 0.03, 0.04, 0.55), style.color_dim, 1, 0.0, 0.0, false
+	)
+	_style_ready = _tile_box(light, style.color_accent, 3)
+	_style_low_faith = _tile_box(Color(0.6, 0.57, 0.54, 0.9), style.color_accent.darkened(0.6), 3)
+	_style_cooldown = _tile_box(Color(0.38, 0.36, 0.36, 0.9), Color(0.5, 0.5, 0.55), 3)
+	_style_active = ShopTheme.make_box(
+		Color(0.95, 0.92, 0.86), style.color_faith, 3, 0.0, 0.0, false
+	)
+	_style_sword_ready = _tile_box(light, style.color_low, 3)
+	var key_bg := Color(0.0, 0.0, 0.0, 0.65)
+	_style_key_active = ShopTheme.make_box(key_bg, style.color_accent, 1, 3.0, 0.0, false)
+	_style_key_empty = ShopTheme.make_box(key_bg, style.color_dim, 1, 3.0, 0.0, false)
+	_style_key_sword = ShopTheme.make_box(key_bg, style.color_low, 1, 3.0, 0.0, false)
+
+
+func _tile_box(bg: Color, line: Color, line_width: int) -> StyleBoxFlat:
+	return ShopTheme.make_asym_box(bg, line, 0, 0, 0, line_width, 0.0, 0.0, false)
+
+
+## Tecla debajo de la ficha (`below`) o en la esquina superior izquierda (original).
+func _place_key_badges(below: bool) -> void:
+	var all_widgets: Array[Dictionary] = _slot_widgets.duplicate()
+	if not _sword_widgets.is_empty():
+		all_widgets.append(_sword_widgets)
+	for widgets: Dictionary in all_widgets:
+		var badge := widgets["key_badge"] as PanelContainer
+		var min_size: Vector2 = badge.get_combined_minimum_size()
+		if below:
+			badge.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+			badge.grow_horizontal = Control.GROW_DIRECTION_BOTH
+			badge.grow_vertical = Control.GROW_DIRECTION_END
+			badge.offset_left = -min_size.x * 0.5
+			badge.offset_right = min_size.x * 0.5
+			badge.offset_top = 4.0
+			badge.offset_bottom = 4.0 + min_size.y
+		else:
+			badge.set_anchors_preset(Control.PRESET_TOP_LEFT)
+			badge.grow_horizontal = Control.GROW_DIRECTION_END
+			badge.grow_vertical = Control.GROW_DIRECTION_END
+			badge.offset_left = 1.0
+			badge.offset_top = 1.0
+			badge.offset_right = 1.0 + min_size.x
+			badge.offset_bottom = 1.0 + min_size.y
+
+
+func _place_for_style(style: HudStyleData, classic: bool) -> void:
+	var width: float = 226.0
+	var height: float = 50.0
+	var margin: float = 12.0 if classic else float(style.margin)
+	var extra: float = 0.0 if classic else style.powers_extra_bottom
+	var anchor_x: float = 0.5
+	var pivot_x: float = width * 0.5
+	if not classic and style.powers_anchor == HudStyleData.PowersAnchor.BOTTOM_LEFT:
+		anchor_x = 0.0
+		pivot_x = 0.0
+	elif not classic and style.powers_anchor == HudStyleData.PowersAnchor.BOTTOM_RIGHT:
+		anchor_x = 1.0
+		pivot_x = width
+	anchor_left = anchor_x
+	anchor_right = anchor_x
+	anchor_top = 1.0
+	anchor_bottom = 1.0
+	var left_edge: float = -width * 0.5
+	if anchor_x == 0.0:
+		left_edge = margin
+	elif anchor_x == 1.0:
+		left_edge = -margin - width
+	offset_left = left_edge
+	offset_right = left_edge + width
+	offset_bottom = -(margin + extra)
+	offset_top = offset_bottom - height
+	pivot_offset = Vector2(pivot_x, height)
+	scale = Vector2.ONE * (1.0 if classic else style.powers_scale)
 
 
 func _build_slot_cards() -> void:
@@ -546,3 +670,34 @@ func _set_slot_icon(icon_rect: TextureRect, tex: Texture2D) -> void:
 func _set_label_text(label: Label, value: String) -> void:
 	if label.text != value:
 		label.text = value
+
+
+func _refresh_key_badges() -> void:
+	var power_actions: Array[StringName] = [
+		&"faith_power_1",
+		&"faith_power_2",
+		&"faith_power_3",
+	]
+	for i: int in mini(_slot_widgets.size(), power_actions.size()):
+		var widgets: Dictionary = _slot_widgets[i]
+		var lbl := widgets.get("key_label") as Label
+		if lbl != null:
+			_set_label_text(lbl, _short_key_label(power_actions[i]))
+	var sword_lbl := _sword_widgets.get("key_label") as Label
+	if sword_lbl != null:
+		_set_label_text(sword_lbl, _short_key_label(&"ability"))
+
+
+func _short_key_label(action: StringName) -> String:
+	var ev: InputEvent = DisplayConfig.get_action_event(action)
+	if ev is InputEventMouseButton:
+		var btn: MouseButton = (ev as InputEventMouseButton).button_index
+		if btn == MOUSE_BUTTON_LEFT:
+			return "LMB"
+		if btn == MOUSE_BUTTON_RIGHT:
+			return "RMB"
+		if btn == MOUSE_BUTTON_MIDDLE:
+			return "MMB"
+		return "M%d" % int(btn)
+	var text: String = DisplayConfig.format_event_label(ev)
+	return text.substr(0, 4) if text.length() > 4 else text

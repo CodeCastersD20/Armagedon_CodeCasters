@@ -9,7 +9,8 @@ const MIN_SPAWN_SEPARATION: float = 0.85
 const NAV_UPDATE_INTERVAL: float = 0.15
 const FALL_LIMIT_Y: float = -20.0
 const CENTER_HOLE_RADIUS: float = 5.4
-const SFX_REROLL_SECONDS: float = 0.5
+const SFX_REROLL_SECONDS: float = 0.7
+const GLOBAL_SFX_MIN_GAP_MS: int = 850
 const HIT_STOP_SCALE: float = 0.0
 const HIT_STOP_CRIT_SECONDS: float = 0.045
 const HIT_STOP_KILL_SECONDS: float = 0.06
@@ -28,6 +29,8 @@ const _DROP_MANAGER := preload("res://scripts/Enemies/drop_manager.gd")
 
 static var _hit_stop_id: int = 0
 static var _hit_flash_material: StandardMaterial3D
+static var _global_sfx_next_ms: int = 0
+static var _last_sfx_stream: AudioStream
 
 @export var data: EnemyData
 ## Ronda usada para el escalado inicial de stats (GDD §9).
@@ -597,21 +600,53 @@ func _try_contact_damage(distance: float) -> void:
 		_contact_timer = data.contact_cooldown * maxf(contact_cooldown_scale, 0.01)
 		if _behavior != null:
 			_behavior.on_contact_attack()
+		_on_contact_attack()
+
+
+func _on_contact_attack() -> void:
+	pass
 
 
 ## Reproduce el SFX del enemigo al azar mientras está cerca del jugador (GDD §14).
 ## No suena al golpear: cada chequeo tira `sfx_proximity_chance` y, si suena, el siguiente
 ## llega tras un tiempo aleatorio entre 1x y 2x `sfx_proximity_cooldown`.
 func _try_proximity_sfx(distance: float) -> void:
-	if data == null or data.sfx_proximity == null or _sfx_timer > 0.0:
+	if data == null or _sfx_timer > 0.0:
+		return
+	var stream: AudioStream = _pick_proximity_sfx()
+	if stream == null:
 		return
 	if distance > data.sfx_proximity_range:
+		return
+	var now_ms: int = Time.get_ticks_msec()
+	if now_ms < _global_sfx_next_ms:
+		_sfx_timer = SFX_REROLL_SECONDS
 		return
 	if randf() > data.sfx_proximity_chance:
 		_sfx_timer = SFX_REROLL_SECONDS
 		return
 	_sfx_timer = randf_range(data.sfx_proximity_cooldown, data.sfx_proximity_cooldown * 2.0)
-	AudioManager.play_sfx(data.sfx_proximity, data.sfx_proximity_volume_db)
+	_global_sfx_next_ms = now_ms + GLOBAL_SFX_MIN_GAP_MS
+	_last_sfx_stream = stream
+	AudioManager.play_sfx(stream, data.sfx_proximity_volume_db)
+
+
+func _pick_proximity_sfx() -> AudioStream:
+	var pool: Array[AudioStream] = []
+	if data.sfx_proximity != null:
+		pool.append(data.sfx_proximity)
+	for v: AudioStream in data.sfx_proximity_variations:
+		if v != null and not pool.has(v):
+			pool.append(v)
+	var count: int = pool.size()
+	if count == 0:
+		return null
+	if count == 1:
+		return pool[0]
+	var idx: int = randi() % count
+	if pool[idx] == _last_sfx_stream:
+		idx = (idx + 1 + (randi() % (count - 1))) % count
+	return pool[idx]
 
 
 func _look_toward_direction(direction: Vector3) -> void:

@@ -30,6 +30,9 @@ msgstr "Volver"
 msgid "menu.loading"
 msgstr "Cayendo al Infierno..."
 
+msgid "menu.quit"
+msgstr "Salir"
+
 msgid "pause.title"
 msgstr "PAUSA"
 
@@ -54,11 +57,146 @@ msgstr "Volumen música"
 msgid "pause.sfx_volume"
 msgstr "Volumen efectos"
 
+msgid "pause.voice_volume"
+msgstr "Volumen diálogos"
+
 msgid "pause.language"
 msgstr "Idioma"
 
+msgid "pause.tab_general"
+msgstr "General"
+
+msgid "pause.tab_graphics"
+msgstr "Gráficos"
+
+msgid "pause.window_mode"
+msgstr "Pantalla"
+
+msgid "pause.mode_windowed"
+msgstr "Ventana"
+
+msgid "pause.mode_borderless"
+msgstr "Ventana sin bordes"
+
+msgid "pause.mode_fullscreen"
+msgstr "Pantalla completa"
+
+msgid "pause.resolution"
+msgstr "Resolución"
+
+msgid "pause.fps_limit"
+msgstr "Límite FPS"
+
+msgid "pause.fps_unlimited"
+msgstr "Ilimitado"
+
+msgid "pause.vsync"
+msgstr "V-Sync"
+
+msgid "pause.tab_controls"
+msgstr "Controles"
+
+msgid "pause.mouse_sensitivity"
+msgstr "Sensibilidad"
+
+msgid "controls.move"
+msgstr "Moverse"
+
+msgid "controls.move_forward"
+msgstr "Avanzar"
+
+msgid "controls.move_back"
+msgstr "Retroceder"
+
+msgid "controls.move_left"
+msgstr "Izquierda"
+
+msgid "controls.move_right"
+msgstr "Derecha"
+
+msgid "controls.jump"
+msgstr "Saltar"
+
+msgid "controls.dash"
+msgstr "Dash"
+
+msgid "controls.run"
+msgstr "Correr"
+
+msgid "controls.run_toggle"
+msgstr "Correr"
+
+msgid "controls.crouch"
+msgstr "Agacharse / Deslizar"
+
+msgid "controls.attack"
+msgstr "Atacar / Disparar"
+
+msgid "controls.block"
+msgstr "Bloquear"
+
+msgid "controls.reload"
+msgstr "Recargar"
+
+msgid "controls.switch_weapon"
+msgstr "Cambiar arma"
+
+msgid "controls.interact"
+msgstr "Interactuar"
+
+msgid "controls.ability"
+msgstr "Habilidad / Poderes"
+
+msgid "controls.faith_power_1"
+msgstr "Poder de Fe 1"
+
+msgid "controls.faith_power_2"
+msgstr "Poder de Fe 2"
+
+msgid "controls.faith_power_3"
+msgstr "Poder de Fe 3"
+
+msgid "controls.next_round"
+msgstr "Siguiente ronda"
+
+msgid "controls.press_key"
+msgstr "Pulsa tecla..."
+
+msgid "controls.reset_defaults"
+msgstr "Restablecer controles"
+
+msgid "controls.key_space"
+msgstr "Espacio"
+
+msgid "controls.key_lmb"
+msgstr "Click Izq."
+
+msgid "controls.key_rmb"
+msgstr "Click Der."
+
+msgid "controls.key_mmb"
+msgstr "Click Medio"
+
+msgid "controls.key_switch"
+msgstr "Q / Rueda"
+
 msgid "pause.back"
 msgstr "Volver"
+
+msgid "pause.save_and_exit"
+msgstr "Guardar y salir"
+
+msgid "pause.unsaved_title"
+msgstr "CAMBIOS SIN GUARDAR"
+
+msgid "pause.unsaved_prompt"
+msgstr "¿Salir sin guardar los cambios?"
+
+msgid "pause.discard_and_exit"
+msgstr "No guardar y salir"
+
+msgid "pause.cancel"
+msgstr "Cancelar"
 
 msgid "language.spanish"
 msgstr "Español"

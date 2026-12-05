@@ -15,6 +15,7 @@ var _ember_speeds: Array[float] = []
 
 @onready var _menu_box: CenterContainer = $Center
 @onready var _play_button: Button = $Center/VBox/PlayButton
+@onready var _quit_button: Button = $Center/VBox/QuitButton
 @onready var _slot_box: CenterContainer = $SlotCenter
 @onready var _back_button: Button = $SlotCenter/VBox/BackButton
 @onready var _slot_play_buttons: Array[Button] = [
@@ -38,6 +39,7 @@ func _ready() -> void:
 	_build_embers_once()
 	_slot_box.visible = false
 	_play_button.pressed.connect(_open_slot_selector)
+	_quit_button.pressed.connect(_on_quit_pressed)
 	_back_button.pressed.connect(_close_slot_selector)
 	for i: int in _slot_play_buttons.size():
 		var slot: int = i + 1
@@ -60,6 +62,10 @@ func _close_slot_selector() -> void:
 	_slot_box.visible = false
 	_menu_box.visible = true
 	_play_button.grab_focus()
+
+
+func _on_quit_pressed() -> void:
+	get_tree().quit()
 
 
 func _on_slot_selected(slot: int) -> void:

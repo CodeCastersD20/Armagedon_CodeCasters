@@ -6,5 +6,5 @@
 script = ExtResource("1_g8nub")
 id = &"subfusil"
 nombre = "Subfusil"
-efecto = "Reemplaza el arma de fuego equipada por el subfusil"
+efecto = "Reemplaza el arma equipada por el subfusil"
 precio_tienda = 250

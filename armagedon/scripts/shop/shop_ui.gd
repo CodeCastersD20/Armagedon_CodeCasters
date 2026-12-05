@@ -12,7 +12,7 @@ const RANDOM_OFFER_COUNT: int = 4
 @export var sfx_upgrade_buy: AudioStream
 
 var _is_open: bool = false
-var _purchased_random_ids: Dictionary = {}
+var _purchased_ids: Dictionary = {}
 var _always_entries: Array[Dictionary] = []
 var _random_entries: Array[Dictionary] = []
 var _builder: ShopCardBuilder
@@ -91,10 +91,11 @@ func open_shop(roll_new: bool = true) -> void:
 	var no_offers: bool = (
 		ShopManager.current_always_offers.is_empty()
 		and ShopManager.current_random_offers.is_empty()
+		and ShopManager.current_weapon_offers.is_empty()
 	)
 	if roll_new or no_offers:
 		ShopManager.roll_offers(RANDOM_OFFER_COUNT)
-		_purchased_random_ids.clear()
+		_purchased_ids.clear()
 	_is_open = true
 	visible = true
 	# TODO(#85): reproducir SFX/voz del Mercante al abrir la tienda
@@ -121,7 +122,7 @@ func close_shop() -> void:
 
 
 func on_rest_ended(_round_number: int = 0) -> void:
-	_purchased_random_ids.clear()
+	_purchased_ids.clear()
 	if _is_open:
 		close_shop()
 
@@ -182,7 +183,7 @@ func _refresh_all_cards() -> void:
 		var item_id: StringName = ShopManager.get_item_id(item)
 		var price: int = _builder.get_item_price(item)
 		var affordable: bool = CurrencyManager.can_afford(price)
-		var already_bought: bool = _purchased_random_ids.has(item_id)
+		var already_bought: bool = _purchased_ids.has(item_id)
 		var maxed: bool = ShopManager.is_max_level(item)
 		_builder.refresh_random_card(entry, price, affordable, already_bought, maxed)
 
@@ -191,7 +192,7 @@ func _on_offer_pressed(item: Resource, is_always: bool) -> void:
 	if not _is_open or item == null:
 		return
 	var item_id: StringName = ShopManager.get_item_id(item)
-	if not is_always and _purchased_random_ids.has(item_id):
+	if not is_always and _purchased_ids.has(item_id):
 		return
 	if ShopManager.is_max_level(item):
 		return
@@ -200,7 +201,7 @@ func _on_offer_pressed(item: Resource, is_always: bool) -> void:
 		return
 	var new_level: int = ShopManager.register_purchase(item)
 	if not is_always and item_id != &"":
-		_purchased_random_ids[item_id] = true
+		_purchased_ids[item_id] = true
 	if sfx_upgrade_buy != null:
 		AudioManager.play_sfx(sfx_upgrade_buy)
 	purchase_completed.emit(item, new_level)
@@ -227,7 +228,7 @@ func _on_player_faith_changed(current: float, maximum: float) -> void:
 
 
 func _on_offer_generated(_always: Array[Resource], _random: Array[Resource]) -> void:
-	_purchased_random_ids.clear()
+	_purchased_ids.clear()
 
 
 func _on_start_next_round_pressed() -> void:

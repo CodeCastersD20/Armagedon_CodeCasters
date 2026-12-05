@@ -328,7 +328,7 @@ func _sync_existing_purchases() -> void:
 			_register_power(power, level)
 
 
-func _on_item_purchased(item: Resource, new_level: int) -> void:
+func _on_item_purchased(item: Resource, new_level: int, _weapon_slot: int = -1) -> void:
 	var power := item as FaithPowerData
 	if power == null:
 		return

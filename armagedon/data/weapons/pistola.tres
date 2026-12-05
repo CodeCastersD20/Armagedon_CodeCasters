@@ -8,7 +8,7 @@
 script = ExtResource("1_yniqm")
 id = &"pistola"
 nombre = "Pistola"
-efecto = "Reemplaza el arma de fuego equipada por la pistola"
+efecto = "Reemplaza el arma equipada por la pistola"
 precio_tienda = 150
 weapon_data = ExtResource("2_wdata")
 display_model = ExtResource("3_dmodel")

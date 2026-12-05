@@ -261,10 +261,9 @@ func apply_round_scaling(round_number: int) -> void:
 	var multiplier: float = 1.0 + data.scaling_per_round * float(r - 1)
 	_max_health = data.max_health * multiplier
 	_contact_damage = data.contact_damage * multiplier
-	_move_speed = data.move_speed * multiplier
+	_move_speed = data.move_speed * speed_scale
 	_max_health *= health_scale
 	_contact_damage *= damage_scale
-	_move_speed *= speed_scale
 	_health = minf(_health, _max_health) if _health > 0.0 else _max_health
 	health_changed.emit(_health, _max_health)
 

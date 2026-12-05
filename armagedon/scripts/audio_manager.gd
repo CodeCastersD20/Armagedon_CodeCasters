@@ -6,6 +6,8 @@ extends Node
 ## set_bus_volume()/get_bus_volume(); guardarlo en user:// lo hace #91 (ConfigFile).
 
 signal bus_volume_changed(bus_name: String, linear: float)
+signal voice_started(stream: AudioStream)
+signal voice_finished
 
 enum MusicMode { NONE, MENU, CIRCLE_1, CIRCLE_2, CIRCLE_3, CIRCLE_4, CIRCLE_5, BOSS }
 
@@ -81,6 +83,7 @@ var _fade_tween: Tween
 var _music_mode: MusicMode = MusicMode.NONE
 var _last_circle_track: AudioStream
 var _active_boss_track: AudioStream = MUSIC_BOSS_LIMBO
+var _subtitle_overlay: SubtitleOverlay
 
 
 func _ready() -> void:
@@ -92,6 +95,9 @@ func _ready() -> void:
 	_music.finished.connect(_on_music_finished)
 	_voice = _new_player(BUS_VOICE)
 	_voice.process_mode = Node.PROCESS_MODE_PAUSABLE
+	_voice.finished.connect(_on_voice_finished)
+	_subtitle_overlay = SubtitleOverlay.new()
+	add_child(_subtitle_overlay)
 	for _i in SFX_POOL_SIZE:
 		var sfx_player: AudioStreamPlayer = _new_player(BUS_SFX)
 		sfx_player.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -288,6 +294,15 @@ func play_voice(stream: AudioStream) -> void:
 	if AudioServer.get_driver_name() != "Dummy":
 		_voice.play()
 	duck_music()
+	voice_started.emit(stream)
+	if _subtitle_overlay != null:
+		_subtitle_overlay.show_for_stream(stream)
+
+
+func _on_voice_finished() -> void:
+	voice_finished.emit()
+	if _subtitle_overlay != null:
+		_subtitle_overlay.hide_subtitle()
 
 
 func is_voice_playing() -> bool:

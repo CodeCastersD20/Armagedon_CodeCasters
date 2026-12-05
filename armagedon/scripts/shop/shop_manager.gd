@@ -2,7 +2,7 @@ extends Node
 ## Autoload de la tienda del Mercante Anónimo: carga pools, sortea ofertas y registra compras.
 
 signal offer_generated(always_items: Array[Resource], random_items: Array[Resource])
-signal item_purchased(item: Resource, new_level: int)
+signal item_purchased(item: Resource, new_level: int, weapon_slot: int)
 signal shop_state_reset
 
 const UPGRADES_DIR: String = "res://data/upgrades/"
@@ -12,6 +12,7 @@ const MIN_REST_FOR_WEAPONS: int = 2
 
 var always_pool: Array[UpgradeData] = []
 var random_pool: Array[Resource] = []
+var weapon_pool: Array[ShopWeaponData] = []
 
 ## Cantidad de descansos transcurridos en la partida actual (armas a partir del 2.º).
 var rest_count: int = 0
@@ -22,6 +23,8 @@ var purchased_levels: Dictionary = {}
 ## Oferta actual generada para el descanso
 var current_always_offers: Array[Resource] = []
 var current_random_offers: Array[Resource] = []
+## Armas disponibles en este descanso (se congelan al empezar para no reofrecer las reemplazadas).
+var current_weapon_offers: Array[Resource] = []
 
 
 func _ready() -> void:
@@ -31,6 +34,7 @@ func _ready() -> void:
 func _load_all_shop_data() -> void:
 	always_pool.clear()
 	random_pool.clear()
+	weapon_pool.clear()
 
 	# 1. Cargar Upgrades (filtrando currency_config.tres)
 	for res: Resource in _load_resources_from_dir(UPGRADES_DIR):
@@ -46,10 +50,10 @@ func _load_all_shop_data() -> void:
 		if res is FaithPowerData:
 			random_pool.append(res)
 
-	# 3. Cargar Armas de tienda
+	# 3. Cargar Armas de tienda (menú propio, fuera del sorteo aleatorio)
 	for res: Resource in _load_resources_from_dir(WEAPONS_DIR):
 		if res is ShopWeaponData:
-			random_pool.append(res)
+			weapon_pool.append(res as ShopWeaponData)
 
 
 func _load_resources_from_dir(dir_path: String) -> Array[Resource]:
@@ -99,11 +103,34 @@ func roll_offers(random_count: int = 4) -> Dictionary:
 	for i: int in range(count):
 		current_random_offers.append(eligible[i])
 
+	_roll_weapon_offers()
 	offer_generated.emit(current_always_offers, current_random_offers)
 	return {
 		"always": current_always_offers,
 		"random": current_random_offers,
+		"weapons": current_weapon_offers,
 	}
+
+
+## Armas del menú del descanso: todas las válidas que el jugador no lleve equipadas.
+func _roll_weapon_offers() -> void:
+	current_weapon_offers.clear()
+	if not can_offer_weapons():
+		return
+	for item: ShopWeaponData in weapon_pool:
+		if item == null or item.weapon_data == null:
+			continue
+		if _is_weapon_owned(item.weapon_data):
+			continue
+		current_weapon_offers.append(item)
+	current_weapon_offers.sort_custom(
+		func(a: Resource, b: Resource) -> bool:
+			var weapon_a := a as ShopWeaponData
+			var weapon_b := b as ShopWeaponData
+			if weapon_a.precio_tienda == weapon_b.precio_tienda:
+				return weapon_a.nombre < weapon_b.nombre
+			return weapon_a.precio_tienda < weapon_b.precio_tienda
+	)
 
 
 func get_item_id(item: Resource) -> StringName:
@@ -133,13 +160,13 @@ func is_max_level(item: Resource) -> bool:
 	return false
 
 
-func register_purchase(item: Resource) -> int:
+func register_purchase(item: Resource, weapon_slot: int = -1) -> int:
 	var item_id: StringName = get_item_id(item)
 	if item_id == &"":
 		return 0
 	var new_level: int = get_item_level(item) + 1
 	purchased_levels[item_id] = new_level
-	item_purchased.emit(item, new_level)
+	item_purchased.emit(item, new_level, weapon_slot)
 	return new_level
 
 
@@ -149,20 +176,13 @@ func reset_shop_state() -> void:
 	purchased_levels.clear()
 	current_always_offers.clear()
 	current_random_offers.clear()
+	current_weapon_offers.clear()
 	shop_state_reset.emit()
 
 
 func _is_item_eligible(item: Resource) -> bool:
 	if is_max_level(item):
 		return false
-	if item is ShopWeaponData:
-		if not can_offer_weapons():
-			return false
-		var shop_weapon := item as ShopWeaponData
-		if shop_weapon.weapon_data == null:
-			return false
-		if _is_weapon_owned(shop_weapon.weapon_data):
-			return false
 	return true
 
 

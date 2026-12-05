@@ -21,6 +21,9 @@ const EJECT_MARGIN: float = 0.65
 const EJECT_SPEED: float = 14.0
 const FALLBACK_BOB_AMPLITUDE: float = 0.04
 const FALLBACK_BOB_SPEED: float = 2.2
+const WEAPON_AIM_LAYER: int = 8
+const WEAPON_AIM_RADIUS: float = 0.62
+const WEAPON_AIM_MAX_DISTANCE: float = 8.0
 
 @export var merchant_tint: Color = Color(0.42, 0.72, 1.0, 1.0)
 @export var raised_y: float = 0.0
@@ -47,10 +50,13 @@ var _anim_player: AnimationPlayer
 var _player: Player
 var _shop_ui: ShopUI
 var _round_manager: RoundManager
+var _weapon_manager: WeaponManager
 var _weapon_cache_root: Node3D
 var _prompt_layer: CanvasLayer
 var _prompt_panel: PanelContainer
+var _prompt_action_label: Label
 var _skip_rest_panel: PanelContainer
+var _aim_query: PhysicsRayQueryParameters3D
 
 @onready var _elevator_root: AnimatableBody3D = $PlataformaMercader
 @onready var _model_pivot: Node3D = $PlataformaMercader/ModelPivot
@@ -118,6 +124,7 @@ func _process(delta: float) -> void:
 			_model_base_y + sin(_fallback_bob_time * FALLBACK_BOB_SPEED) * FALLBACK_BOB_AMPLITUDE
 		)
 	_animate_weapon_displays(delta)
+	_update_aim_prompt()
 	_rotate_toward_player(delta)
 
 
@@ -133,6 +140,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not _player_in_range or not event.is_action_pressed("interact"):
 		return
 	_resolve_refs()
+	var aimed: ShopWeaponData = _get_aimed_weapon_offer()
+	if aimed != null:
+		_purchase_weapon(aimed)
+		get_viewport().set_input_as_handled()
+		return
 	if _shop_ui == null:
 		return
 	var roll_new: bool = not _rolled_this_rest
@@ -151,7 +163,7 @@ func emerge(_round_number: int = 0) -> void:
 		_rolled_this_rest = true
 		ShopManager.begin_rest(RANDOM_OFFER_COUNT)
 	else:
-		_sync_weapon_displays(ShopManager.current_random_offers)
+		_sync_weapon_displays(ShopManager.current_weapon_offers)
 	_model_pivot.visible = true
 	_interaction_area.set_deferred("monitoring", true)
 	_mystic_light.visible = true
@@ -273,16 +285,96 @@ func _on_escape_started(_round_number: int) -> void:
 	CurrencyManager.reset_balance()
 
 
-func _on_offer_generated(_always: Array[Resource], random_items: Array[Resource]) -> void:
+func _on_offer_generated(_always: Array[Resource], _random_items: Array[Resource]) -> void:
 	if _is_active:
-		_sync_weapon_displays(random_items)
+		_sync_weapon_displays(ShopManager.current_weapon_offers)
 
 
-func _on_item_purchased(item: Resource, _new_level: int) -> void:
+func _on_item_purchased(item: Resource, _new_level: int, _weapon_slot: int = -1) -> void:
 	var shop_weapon := item as ShopWeaponData
 	if shop_weapon == null:
 		return
 	_hide_weapon_display_by_id(shop_weapon.id)
+	ShopManager.current_weapon_offers.erase(shop_weapon)
+
+
+## Devuelve el arma del sorteo que el jugador está apuntando con la mira, o null.
+func _get_aimed_weapon_offer() -> ShopWeaponData:
+	if _displayed_weapons.is_empty():
+		return null
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	if camera == null:
+		return null
+	if _aim_query == null:
+		_aim_query = PhysicsRayQueryParameters3D.new()
+	_aim_query.collision_mask = WEAPON_AIM_LAYER
+	_aim_query.collide_with_areas = true
+	_aim_query.collide_with_bodies = false
+	_aim_query.from = camera.global_position
+	_aim_query.to = _aim_query.from - camera.global_basis.z * WEAPON_AIM_MAX_DISTANCE
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(_aim_query)
+	if hit.is_empty():
+		return null
+	var collider: Object = hit["collider"]
+	for slot: Dictionary in _display_slots:
+		var aim_area := slot["aim_area"] as Area3D
+		if aim_area == null or aim_area != collider:
+			continue
+		var offer := slot["offer"] as ShopWeaponData
+		if offer == null or offer.weapon_data == null:
+			return null
+		return offer
+	return null
+
+
+## Compra el arma apuntada pagando su precio y reemplaza el arma equipada.
+func _purchase_weapon(shop_weapon: ShopWeaponData) -> void:
+	if shop_weapon == null or shop_weapon.weapon_data == null:
+		return
+	_resolve_refs()
+	if _weapon_manager == null or not is_instance_valid(_weapon_manager):
+		return
+	var target_slot: int = _weapon_manager.get_current_slot()
+	if target_slot < 0 or target_slot >= WeaponManager.SLOT_COUNT:
+		target_slot = 0
+	if _weapon_manager.get_slot_data(target_slot) == shop_weapon.weapon_data:
+		return
+	var price: int = maxi(shop_weapon.precio_tienda, 0)
+	if not CurrencyManager.spend(price):
+		return
+	ShopManager.register_purchase(shop_weapon, target_slot)
+	_update_aim_prompt()
+
+
+## Refresca el texto del panel F: comprar el arma apuntada o hablar con el Mercader.
+func _update_aim_prompt() -> void:
+	if _prompt_action_label == null:
+		return
+	if not _is_active or not _player_in_range or _is_shop_open():
+		_set_prompt_text(PROMPT_TEXT, ShopTheme.COLOR_BONE_TEXT)
+		return
+	var aimed: ShopWeaponData = _get_aimed_weapon_offer()
+	if aimed == null:
+		_set_prompt_text(PROMPT_TEXT, ShopTheme.COLOR_BONE_TEXT)
+		return
+	var price: int = maxi(aimed.precio_tienda, 0)
+	if not CurrencyManager.can_afford(price):
+		_set_prompt_text("%s · SIN ESQUIRLAS" % aimed.nombre.to_upper(), ShopTheme.COLOR_CRIMSON)
+		return
+	var slot: int = 0
+	if _weapon_manager != null and is_instance_valid(_weapon_manager):
+		slot = clampi(_weapon_manager.get_current_slot(), 0, WeaponManager.SLOT_COUNT - 1)
+	_set_prompt_text(
+		"COMPRAR %s · ◆ %d · H%d" % [aimed.nombre.to_upper(), price, slot + 1],
+		ShopTheme.COLOR_GOLD_BRIGHT
+	)
+
+
+func _set_prompt_text(text: String, color: Color) -> void:
+	if _prompt_action_label == null:
+		return
+	_prompt_action_label.text = text
+	_prompt_action_label.add_theme_color_override("font_color", color)
 
 
 func _request_next_round() -> void:
@@ -365,6 +457,8 @@ func _resolve_refs() -> void:
 		_shop_ui = get_tree().get_first_node_in_group("shop_ui") as ShopUI
 	if _round_manager == null or not is_instance_valid(_round_manager):
 		_round_manager = get_tree().get_first_node_in_group("round_manager") as RoundManager
+	if _weapon_manager == null or not is_instance_valid(_weapon_manager):
+		_weapon_manager = get_tree().get_first_node_in_group("weapon_manager") as WeaponManager
 
 
 func _is_shop_open() -> bool:
@@ -528,6 +622,7 @@ func _build_prompt_ui() -> void:
 	)
 	_prompt_panel.name = "MerchantPromptPanel"
 	_prompt_panel.visible = false
+	_prompt_action_label = _prompt_panel.find_child("ActionLabel", true, false) as Label
 	bottom_center.add_child(_prompt_panel)
 
 	var top_center := CenterContainer.new()
@@ -585,8 +680,28 @@ func _setup_weapon_displays() -> void:
 			"light": light,
 			"weapon_id": &"",
 			"model": null,
+			"offer": null,
+			"aim_area": _create_aim_area(slot_root),
 		}
 		_display_slots.append(slot_entry)
+
+
+## Área invisible sobre el arma flotante para detectar hacia dónde apunta la mira.
+func _create_aim_area(slot_root: Node3D) -> Area3D:
+	var area := Area3D.new()
+	area.name = "AimArea"
+	area.collision_layer = 0
+	area.collision_mask = 0
+	area.monitoring = false
+	area.monitorable = true
+	var shape := CollisionShape3D.new()
+	var sphere := SphereShape3D.new()
+	sphere.radius = WEAPON_AIM_RADIUS
+	shape.shape = sphere
+	shape.position.y = WEAPON_ANCHOR_BASE_Y
+	area.add_child(shape)
+	slot_root.add_child(area)
+	return area
 
 
 func _sync_weapon_displays(offers: Array[Resource]) -> void:
@@ -607,6 +722,7 @@ func _sync_weapon_displays(offers: Array[Resource]) -> void:
 		var slot_root := slot["root"] as Node3D
 		var anchor := slot["anchor"] as Node3D
 		var light := slot["light"] as OmniLight3D
+		var aim_area := slot["aim_area"] as Area3D
 		_attach_display_model(model, anchor)
 		anchor.position.y = WEAPON_ANCHOR_BASE_Y
 		slot_root.visible = true
@@ -614,8 +730,11 @@ func _sync_weapon_displays(offers: Array[Resource]) -> void:
 			light.visible = true
 			var is_tweening: bool = _tween != null and _tween.is_running()
 			light.light_energy = 0.0 if is_tweening else WEAPON_LIGHT_ENERGY
+		if aim_area != null:
+			aim_area.collision_layer = WEAPON_AIM_LAYER
 		slot["weapon_id"] = shop_weapon.id
 		slot["model"] = model
+		slot["offer"] = shop_weapon
 		_displayed_weapons[shop_weapon.id] = slot_idx
 		slot_idx += 1
 
@@ -640,6 +759,7 @@ func _clear_display_slot(slot: Dictionary) -> void:
 	var slot_root := slot["root"] as Node3D
 	var light := slot["light"] as OmniLight3D
 	var model := slot["model"] as Node3D
+	var aim_area := slot["aim_area"] as Area3D
 	if model != null and is_instance_valid(model):
 		model.visible = false
 		if _weapon_cache_root != null and model.get_parent() != _weapon_cache_root:
@@ -649,8 +769,11 @@ func _clear_display_slot(slot: Dictionary) -> void:
 	if light != null:
 		light.light_energy = 0.0
 		light.visible = false
+	if aim_area != null:
+		aim_area.collision_layer = 0
 	slot["weapon_id"] = &""
 	slot["model"] = null
+	slot["offer"] = null
 
 
 func _attach_display_model(model: Node3D, target_parent: Node3D) -> void:

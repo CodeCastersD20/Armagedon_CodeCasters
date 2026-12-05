@@ -156,8 +156,9 @@ func _animate_draw() -> void:
 
 
 ## Reemplaza el arma de un hueco por otra de cualquier tipo (tienda en el descanso).
-## `slot` = -1 reemplaza la equipada. La anterior se elimina.
-func replace_weapon(data: WeaponData, slot: int = -1) -> void:
+## `slot` = -1 reemplaza la equipada; `equip` fuerza a activar la nueva. La anterior se
+## elimina. Las mejoras globales del tipo se reaplican desde UpgradeApplier (GDD §8).
+func replace_weapon(data: WeaponData, slot: int = -1, equip: bool = false) -> void:
 	if data == null:
 		push_error("replace_weapon recibió WeaponData nulo")
 		return
@@ -178,7 +179,7 @@ func replace_weapon(data: WeaponData, slot: int = -1) -> void:
 		if old == _current:
 			_current = null
 		old.queue_free()
-	if was_equipped:
+	if was_equipped or equip:
 		_equip(new_weapon)
 
 

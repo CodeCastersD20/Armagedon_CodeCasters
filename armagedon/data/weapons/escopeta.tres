@@ -8,7 +8,7 @@
 script = ExtResource("1_btmfw")
 id = &"escopeta"
 nombre = "Escopeta"
-efecto = "Reemplaza el arma de fuego equipada por la escopeta"
+efecto = "Reemplaza el arma equipada por la escopeta"
 precio_tienda = 250
 weapon_data = ExtResource("2_wdata")
 display_model = ExtResource("3_dmodel")

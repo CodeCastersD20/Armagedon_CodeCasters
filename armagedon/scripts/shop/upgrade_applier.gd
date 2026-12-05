@@ -131,10 +131,10 @@ func _sync_existing_purchases() -> void:
 			_apply_upgrade(upgrade, level)
 
 
-func _on_item_purchased(item: Resource, new_level: int) -> void:
+func _on_item_purchased(item: Resource, new_level: int, weapon_slot: int = -1) -> void:
 	if item is ShopWeaponData:
 		_resolve_refs()
-		_apply_weapon_purchase(item as ShopWeaponData)
+		_apply_weapon_purchase(item as ShopWeaponData, weapon_slot)
 		return
 	var upgrade := item as UpgradeData
 	if upgrade == null:
@@ -143,16 +143,21 @@ func _on_item_purchased(item: Resource, new_level: int) -> void:
 	_apply_upgrade(upgrade, new_level)
 
 
-func _apply_weapon_purchase(shop_weapon: ShopWeaponData) -> void:
+## Sustituye el arma del hueco elegido, la equipa y reaplica las mejoras globales del tipo:
+## el arma nueva conserva las mejoras ya compradas (GDD §8).
+func _apply_weapon_purchase(shop_weapon: ShopWeaponData, weapon_slot: int = -1) -> void:
 	if shop_weapon == null or shop_weapon.weapon_data == null:
 		return
 	if _weapon_manager == null:
 		return
-	var target_slot: int = _resolve_weapon_replace_slot(shop_weapon)
-	_weapon_manager.replace_weapon(shop_weapon.weapon_data, target_slot)
+	var target_slot: int = weapon_slot
+	if target_slot < 0 or target_slot >= WeaponManager.SLOT_COUNT:
+		target_slot = _resolve_weapon_replace_slot(shop_weapon)
+	_weapon_manager.replace_weapon(shop_weapon.weapon_data, target_slot, true)
 	_sync_weapons(0)
 
 
+## Hueco a reemplazar: el del mismo tipo si existe; si no, el equipado (-1).
 func _resolve_weapon_replace_slot(shop_weapon: ShopWeaponData) -> int:
 	var wants_melee: bool = shop_weapon.slot == ShopWeaponData.WeaponSlot.MELEE
 	var current_weapon: Weapon = _weapon_manager.get_current_weapon()

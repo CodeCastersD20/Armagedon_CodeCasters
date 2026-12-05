@@ -121,6 +121,7 @@ static func make_prompt_ribbon(
 	keycap.add_child(key_label)
 
 	var action_label := Label.new()
+	action_label.name = "ActionLabel"
 	action_label.text = action_text
 	action_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	action_label.mouse_filter = Control.MOUSE_FILTER_IGNORE

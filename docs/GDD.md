@@ -146,7 +146,7 @@ Slide omnidireccional (`C` en el suelo mientras te mueves, `1.15 s` en `data/pla
 | Regeneración | Tras varios segundos sin recibir daño, regenera **1 HP cada 1.2 s**. Espera de **5 s** sin recibir daño antes de empezar (ajustable en QA) |
 | Estamina | 3 cargas. Cada dash consume **1 carga**; cada carga se recupera en **3 s** (ajustable en QA) |
 | Dash | Shift |
-| Armas | Dos huecos de cualquier tipo; solo una equipada (Q/rueda). Ambas se pueden **reemplazar por otra** en cada descanso |
+| Armas | Dos huecos de cualquier tipo; solo una equipada (Q/rueda). Ambas se pueden **reemplazar por otra** desde el 2.º descanso |
 | Arma inicial | Espada + escudo |
 
 ### 5.1 Fe
@@ -161,7 +161,7 @@ Los enemigos sueltan **esferas rojas** que restauran vida.
 
 Munición **infinita**: el número de munición es el tamaño del cargador antes de recargar.
 
-**Dos huecos de arma, cualquier tipo:** el jugador lleva dos armas y solo una equipada (Q o rueda alternan). Cada hueco acepta cualquier arma: espada + escudo y una de fuego, o dos armas de fuego. Al comprar un arma en la tienda reemplaza a la que esté equipada; la anterior se pierde.
+**Dos huecos de arma, cualquier tipo:** el jugador lleva dos armas y solo una equipada (Q o rueda alternan). Cada hueco acepta cualquier arma: espada + escudo y una de fuego, o dos armas de fuego. Al comprar un arma en el puesto del Mercante se reemplaza el arma del **hueco equipado**: la nueva queda equipada y el arma anterior de ese hueco se pierde. Las mejoras globales de fuego o melee ya compradas se conservan en el arma nueva.
 
 ### 6.1 Cuerpo a cuerpo
 
@@ -294,8 +294,8 @@ Los enemigos no persiguen todos en línea recta: cada tipo tiene una forma de ac
 El Mercante aparece **40 segundos** entre rondas. Al entrar a la tienda:
 
 - **Siempre se ofrecen:** Vida y Fe.
-- **Además se sortean 4 opciones** entre armas, mejoras y habilidades.
-- Aquí también se puede **reemplazar el arma** equipada por cualquier otra (fuego o melee, en cualquiera de los dos huecos).
+- **Además se sortean 4 opciones** entre mejoras, habilidades y poderes de Fe. Las armas ya no entran en el sorteo aleatorio.
+- **Sorteo de armas sobre el puesto:** desde el **segundo descanso** el Mercader expone hasta 3 armas que el jugador no lleve equipadas como modelos girando sobre peanas, junto al menú. Para comprar una, el jugador **apunta con la mira** al arma y pulsa `interact` (F): se paga su precio y reemplaza el arma del hueco equipado. Las mejoras globales de ese tipo ya compradas se conservan en el arma nueva. El menú de la tienda solo muestra consumibles, mejoras y Fe; las armas se compran sobre el puesto. La **espada + escudo** inicial vuelve a estar disponible en el sorteo si se reemplaza, para poder recuperar el pasivo.
 
 Moneda: Esquirlas de Alma. **[PENDIENTE]** confirmar.
 
@@ -326,10 +326,11 @@ Valores base sincronizados con los recursos `.tres` de `armagedon/data/` (`upgra
 | Curación pasiva | Poder de Fe | Poder de Fe: aumenta la regeneración de vida | 150 Esq. | +2 HP/s (costo: 20 Fe · CD: 8 s) | 3 |
 | Daño extra al arma equipada | Poder de Fe | Poder de Fe: suma daño al arma que esté equipada | 150 Esq. | +15 daño (costo: 30 Fe · CD: 10 s) | 3 |
 | La Espada en Llamas | Armas y Habilidades | Habilidad de espada: se carga con E y lanza una media luna de fuego que atraviesa enemigos | 200 Esq. | Desbloqueo de habilidad | 1 |
-| Pistola | Armas y Habilidades | Reemplaza el arma equipada por la pistola | 150 Esq. | Reemplazo de arma (ver §6.2) | Reemplazable (sin límite) |
-| Escopeta | Armas y Habilidades | Reemplaza el arma equipada por la escopeta | 250 Esq. | Reemplazo de arma (ver §6.2) | Reemplazable (sin límite) |
-| Subfusil | Armas y Habilidades | Reemplaza el arma equipada por el subfusil | 250 Esq. | Reemplazo de arma (ver §6.2) | Reemplazable (sin límite) |
-| Rifle FX-05 | Armas y Habilidades | Reemplaza el arma equipada por el rifle | 350 Esq. | Reemplazo de arma (ver §6.2) | Reemplazable (sin límite) |
+| Pistola | Armas y Habilidades | Reemplaza el arma del hueco equipado por la pistola | 150 Esq. | Reemplazo de arma (ver §6.2) | Reemplazable (sin límite) |
+| Escopeta | Armas y Habilidades | Reemplaza el arma del hueco equipado por la escopeta | 250 Esq. | Reemplazo de arma (ver §6.2) | Reemplazable (sin límite) |
+| Subfusil | Armas y Habilidades | Reemplaza el arma del hueco equipado por el subfusil | 250 Esq. | Reemplazo de arma (ver §6.2) | Reemplazable (sin límite) |
+| Rifle FX-05 | Armas y Habilidades | Reemplaza el arma del hueco equipado por el rifle | 350 Esq. | Reemplazo de arma (ver §6.2) | Reemplazable (sin límite) |
+| Espada + escudo | Armas y Habilidades | Reemplaza el arma del hueco equipado por la espada + escudo (recupera el pasivo espada+escudo) | 200 Esq. | Reemplazo de arma (ver §6.2) | Reemplazable (sin límite) |
 | Habilidades de otras armas | Armas y Habilidades | Una habilidad única por arma **[FUTURO]** | **[PENDIENTE]** | Desbloqueo de habilidad **[PENDIENTE]** | 1 **[PENDIENTE]** |
 
 > **Notas de balance y economía:**

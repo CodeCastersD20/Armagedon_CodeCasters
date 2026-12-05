@@ -357,40 +357,46 @@ Sobre la horda pueden salir variantes con habilidad y campeones (§7.1). Configu
 
 - **Ronda con jefe:** cada 10 rondas aparece el jefe junto a la horda, nunca solo.
 - **Eventos especiales:** ninguno por ahora.
-- **Arena y puntos de aparición:** coliseo circular (`coliseo.tscn`, radio `25 m`, ver §10) con 4 `SpawnPoints` en `(±16.5, 1, ±16.5)`, pilares en `(±14, 1.75, ±14)`, `HuecoCentral` (radio `5 m`) y `PlataformaMercader` central. En el cielo (`World.tscn`), la luna (`moon_glow.gdshader`) cambia entre 8 fases por ronda y en el círculo de Lucifer (`91–100`) se fuerza luna llena roja.
+- **Arena y puntos de aparición:** coliseo circular (`coliseo.tscn`, radio `25 m`, ver §10 y `docs/arena_layout.md`) con 4 `SpawnPoints` en `(±15.2, 0.5, ±15.2)` junto a portones diagonales, 6 coberturas en anillo `r ≈ 14 m`, 4 zonas perimetrales de movilidad, `HuecoCentral` (radio `5 m`) y `PlataformaMercader` central (parámetros en `armagedon/data/arena_layout.tres`). En el cielo (`World.tscn`), la luna (`moon_glow.gdshader`) cambia entre 8 fases por ronda y en el círculo de Lucifer (`91–100`) se fuerza luna llena roja.
 
 ---
 
 ## 10. Arena
 
+Diseño completo, diagrama cenital y justificación de flujo en `docs/arena_layout.md`. Parámetros de balance y límites en `armagedon/data/arena_layout.tres` (`ArenaLayoutData`).
+
 ### 10.1 Forma y medidas base
-- **Geometría:** Coliseo circular poligonal (24 lados, estética PSX) con suelo plano y muralla perimetral cerrada.
-- **Radio jugable (suelo):** `25.0 m` (diámetro total `50.0 m`, área ≈ `1,963 m²`).
+- **Geometría:** Coliseo circular poligonal (`24` lados, estética low-poly PSX) en `armagedon/scenes/World/coliseo.tscn`, con suelo plano, muralla perimetral cerrada y texturizado `TEXTURE_FILTER_NEAREST` compatible con el tinte dinámico de `CircleAtmosphere`.
+- **Radio jugable (suelo):** `25.0 m` (diámetro total `50.0 m`, área total `1,963.5 m²`, `~1,885 m²` fuera del foso central).
 - **Muralla exterior:** Radio externo `27.0 m` (grosor `2.0 m`), altura `12.0 m`.
-- **Punto focal (Norte, `Z = -26 m`):** Aguja de roca elevada (`Height: 24.0 m`, `Radius: 5.0 m`) incrustada en el muro norte, donde se ubica el trono de Lucifer observando la arena.
-- **Implementación:** Blockout inicial con CSG (`#52`); versión final con `StaticBody3D` + formas simples (§17.2).
+- **Punto focal (Norte, `Z = -26 m`):** Aguja de roca elevada (`AgujaTrono`, `Height: 24.0 m`, `Radius: 5.0 m`) incrustada en el muro norte, con línea de visión despejada desde el centro y el spawn del jugador `(0, 0.1, 15)`. La muralla Sur (`(0, 0, 24.6)`) queda libre para la compuerta de transición de círculo (`GateStairsTransition`).
+- **Colisiones y rendimiento (§17):** Suelo físico en 8 losas simples (`SueloColision`), un único `StaticBody3D` (`CoberturasColision`) con `BoxShape3D` simples para coberturas y rampas, y cero colisiones en props decorativos, portones o escombros.
 
 ### 10.2 Flujo y capacidad (tope de 30 enemigos)
-Diseñada para permitir *kiting* constante sin que el tope de 30 enemigos se trabe en el `NavigationRegion3D` (`#53`):
-- **Anillo interior libre:** Pasillo de `7.0 m` entre la zona del Mercante (`r = 5 m`) y el anillo de coberturas (`r = 12 m`).
-- **Anillo exterior libre:** Pasillo de `9.0 m` entre las coberturas (`r = 16 m`) y la muralla (`r = 25 m`).
-- **Separación mínima entre coberturas:** ≥ `6.0 m` entre cada obstáculo.
+Diseñada para permitir *kiting* continuo sin callejones sin salida ni atascos con el tope de **30 enemigos simultáneos** (`~62.8 m²` transitables por enemigo):
+- **Anillo interior libre:** Pasillo continuo de `7.2 m` entre el reborde del Mercante (`r = 5.4 m`) y las coberturas (`r ≈ 12.6 m`).
+- **Anillo exterior libre:** Pasillo continuo de `9.2 m` entre las coberturas (`r ≈ 15.8 m`) y la muralla (`r = 25.0 m`).
+- **Corredor mínimo garantizado:** ≥ `6.0 m` en todo el circuito (`6.4 m` entre terrazas laterales E/O y ruinas laterales; `≥ 8.3 m` entre coberturas adyacentes).
 
-### 10.3 Coberturas
-- **Cantidad:** `4` pilares / ruinas distribuidos simétricamente en el anillo intermedio (`r = 14.0 m`, ángulos `0°`, `90°`, `180°`, `270°`).
-- **Medidas por pilar:** Base de `2.5 m × 2.5 m`, altura de `3.5 m` (corta línea de visión sin tapar el trono de Lucifer).
+### 10.3 Coberturas y movilidad vertical
+- **Anillo de 6 coberturas (`r ≈ 14.0 m`, `coliseo_arena.gd`):**
+  - `2` pilares monumentales al Norte en `(±10, 0, -10)` (base `2.2 m × 2.2 m`, altura `6.2 m`) que enmarcan `AgujaTrono` sin taparla.
+  - `2` pilares fracturados al Sur en `(±10, 0, 10)` (base `2.2 m × 2.2 m`, altura `3.8 m`) para mantener líneas de tiro limpias desde el spawn del jugador.
+  - `2` ruinas bajas laterales en `(±14, 0, 0)` (muro en ruina al Oeste y columna caída al Este, altura `3.0–3.2 m`) que rompen el anillo lateral sin cerrar el paso.
+- **4 zonas perimetrales de movilidad:**
+  - `2` terrazas con escalera ancha adosadas a los muros Este y Oeste (`X = ±22.1..24.0`, `Z = 0`, altura `1.3 m`) con colisión en rampa inclinada suave (sin peldaños que traben *dash* o enemigos).
+  - `2` bordillos bajos flanqueando `AgujaTrono` en `(±7.2, 0, -21.8)` (altura `1.15 m`, base `2.8 m × 2.8 m`) diseñados para encadenar salto, doble salto y dash aéreo.
 
 ### 10.4 Puntos de aparición de enemigos (`#54`)
-- **Ubicación:** `4` portales/compuertas en la muralla perimetral (`r = 25.0 m`) en las diagonales: **NE (`45°`)**, **NO (`-45°`)**, **SE (`135°`)** y **SO (`-135°`)**.
-- **Ancho de salida:** `4.0 m` por portal con `Marker3D` dedicado para evitar atascos al salir en grupo.
+- **Portones visuales:** `4` arcos con reja (`arch.fbx` + `arch_fence.fbx`, sin colisión) adosados a la muralla interior (`r = 24.3 m`) en las diagonales **NE (`45°`)**, **NO (`-45°`)**, **SE (`135°`)** y **SO (`-135°`)**, acompañados de luces cálidas parpadeantes sin sombras y ceniza ambiental ligera.
+- **Marcadores de spawn (`SpawnPoints`):** `4` `Marker3D` en `(±15.2, 0.5, ±15.2)` (`r = 21.5 m`). `HordeSpawner` y `BossSpawner` validan cada aparición contra `arena_layout.tres` (margen al muro, `HuecoCentral`, coberturas, bordillos y separación mínima) y hacen cumplir el tope duro de `30` enemigos simultáneos.
 
 ### 10.5 Zona del Mercante (`#55`)
-- **Ubicación:** Centro exacto de la arena `(0, 0, 0)`.
-- **Dimensiones:** Plataforma circular elevadora (`AnimatableBody3D`) de `5.0 m` de radio (`10.0 m` de diámetro).
-- **Comportamiento:**
-  - *Durante la ronda:* A ras del suelo (`y = 0`) dejando el centro transitable.
-  - *En reposo* queda a ras del suelo (sin escalón).
-  - *Durante el descanso (40 s):* Asciende `+0.5 m` revelando al Mercante Anónimo y su tienda.
+- **Ubicación:** Centro exacto de la arena `(0, 0, 0)`, dentro de `HuecoCentral` (radio `5.0 m`, diámetro `10.0 m`, reborde metálico decorativo a `r = 5.4 m`).
+- **Estética:** Quiosco circular gótico de 8 lados (`merchant_npc.tscn` + `merchant_stall_props.gd`) con base de piedra/metal oscuro, mostrador circular bajo de madera envejecida, 8 postes delgados, techo cónico octogonal con remate superior, una sola linterna interior cálida y props decorativos sin colisión (barriles, cajas, cofre, velas y cajas de munición).
+- **Comportamiento del elevador (`PlataformaMercader` / `KioskBody`):**
+  - *Durante la ronda:* La base circular sella `HuecoCentral` al ras del suelo (`y = 0.0 m`) y el quiosco permanece retraído en `y = -5.4 m` (oculto), dejando el centro completamente transitable.
+  - *Durante el descanso (40 s):* El quiosco asciende en `1.5 s` hasta `y = 0.0 m`, revelando al Mercante Anónimo, la interacción `[F]`, el atajo `[N]` para iniciar la siguiente ronda y los 3 aros de luz alrededor del puesto con armas 3D a partir del 2.º descanso.
 
 ## 11. Objetos y drops
 
@@ -665,7 +671,7 @@ Reglas que se aplican desde el inicio (la lista operativa vive en `AGENTS.md`, �
 6. ~~Tabla de mejoras (precios y valores) — §8.1~~ (resuelto, §8.1; valores base sincronizados con `armagedon/data/`, sujetos a ajuste en QA).
 7. ~~Multiplicador de combo, puntos de jefe/ronda/Fe, golpe recibido, rangos~~ (resuelto, §16; parámetros configurables en `armagedon/data/` para `#101–#106` y `#95`).
 8. ~~Drops: cantidad y probabilidad~~ (resuelto, §11; valores base configurables en `armagedon/data/`, sujetos a ajuste en `#64` y `#95`).
-9. Arena, boceto y storyboard.
+9. ~~Arena~~ (resuelto, §10 y `docs/arena_layout.md`); boceto y storyboard.
 10. Menús (pausa, opciones, pantalla de escape).
 11. ~~Confirmar licencias marcadas como "Verificar"~~ (resuelto, §13: Rifle FX-05 y The Wrapped = CC0; Characters PSX de Elbolilloduro con licencia propia: uso comercial/no comercial sin atribución y sin re-subir el pack; verificado el 2026-12-01 en la página de cada autor).
 12. Rendimiento (§17): tabla de capas de colisión, intervalo y desfase del recálculo de IA, FPS por defecto.

@@ -7,8 +7,8 @@ const IDLE_ANIM_NAME: StringName = &"Armature|Idle"
 const PROMPT_TEXT: String = "HABLAR CON EL MERCANTE"
 const SKIP_REST_TEXT: String = "INICIAR SIGUIENTE RONDA"
 const RANDOM_OFFER_COUNT: int = 4
-const LIGHT_ENERGY_ACTIVE: float = 3.0
-const WEAPON_LIGHT_ENERGY: float = 1.8
+const LIGHT_ENERGY_ACTIVE: float = 1.65
+const WEAPON_LIGHT_ENERGY: float = 1.0
 const WEAPON_SPIN_SPEED: float = 1.35
 const WEAPON_BOB_AMPLITUDE: float = 0.08
 const WEAPON_BOB_SPEED: float = 2.4
@@ -16,8 +16,7 @@ const WEAPON_ANCHOR_BASE_Y: float = 0.98
 const WEAPON_DISPLAY_TARGET_SIZE: float = 0.92
 const LOOK_RANGE_SQ: float = 256.0
 const MAX_TURN_RADIANS: float = 1.05
-const ROOF_TOP_LOCAL_Y: float = 3.2
-const EJECT_MARGIN: float = 0.65
+const KIOSK_EJECT_RADIUS: float = 2.65
 const EJECT_SPEED: float = 14.0
 const FALLBACK_BOB_AMPLITUDE: float = 0.04
 const FALLBACK_BOB_SPEED: float = 2.2
@@ -27,10 +26,10 @@ const WEAPON_AIM_MAX_DISTANCE: float = 8.0
 
 @export var merchant_tint: Color = Color(0.42, 0.72, 1.0, 1.0)
 @export var raised_y: float = 0.0
-@export var lowered_y: float = -3.2
+@export var lowered_y: float = -5.4
 @export var transition_seconds: float = 1.5
 @export var hole_radius: float = 5.0
-@export var interaction_radius: float = 4.2
+@export var interaction_radius: float = 4.5
 @export var turn_speed: float = 5.0
 
 var _is_active: bool = false
@@ -52,17 +51,19 @@ var _shop_ui: ShopUI
 var _round_manager: RoundManager
 var _weapon_manager: WeaponManager
 var _weapon_cache_root: Node3D
+var _stall_props_root: Node3D
 var _prompt_layer: CanvasLayer
 var _prompt_panel: PanelContainer
 var _prompt_action_label: Label
 var _skip_rest_panel: PanelContainer
 var _aim_query: PhysicsRayQueryParameters3D
 
-@onready var _elevator_root: AnimatableBody3D = $PlataformaMercader
-@onready var _model_pivot: Node3D = $PlataformaMercader/ModelPivot
-@onready var _model_root: Node3D = $PlataformaMercader/ModelPivot/MaleVillager
-@onready var _mystic_light: OmniLight3D = $PlataformaMercader/MysticLight
-@onready var _weapon_displays: Node3D = $PlataformaMercader/WeaponDisplays
+@onready var _elevator_root: AnimatableBody3D = $PlataformaMercader/KioskBody
+@onready var _kiosk_collision: CollisionShape3D = $PlataformaMercader/KioskBody/KioskCollision
+@onready var _model_pivot: Node3D = $PlataformaMercader/KioskBody/ModelPivot
+@onready var _model_root: Node3D = $PlataformaMercader/KioskBody/ModelPivot/MaleVillager
+@onready var _mystic_light: OmniLight3D = $PlataformaMercader/KioskBody/MysticLight
+@onready var _weapon_displays: Node3D = $PlataformaMercader/KioskBody/WeaponDisplays
 @onready var _interaction_area: Area3D = $InteractionArea
 @onready var _interaction_shape: CollisionShape3D = $InteractionArea/InteractionShape
 
@@ -71,6 +72,7 @@ func _ready() -> void:
 	add_to_group("merchant_npc")
 	_model_base_y = _model_root.position.y
 	_apply_psx_blue_style()
+	_stall_props_root = MerchantStallProps.populate(_elevator_root)
 	_setup_idle_animation()
 	_setup_weapon_displays()
 	_setup_interaction_area()
@@ -131,13 +133,12 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not _is_active or get_tree().paused or _is_shop_open():
 		return
-	if event is InputEventKey:
-		var key_event := event as InputEventKey
-		if key_event.pressed and not key_event.echo and key_event.keycode == KEY_N:
-			_request_next_round()
-			get_viewport().set_input_as_handled()
-			return
-	if not _player_in_range or not event.is_action_pressed("interact"):
+	if not event.is_action_pressed("interact"):
+		return
+	# F según contexto (GDD §4, §8): junto al Mercante abre la tienda; lejos salta el descanso.
+	if not _player_in_range:
+		_request_next_round()
+		get_viewport().set_input_as_handled()
 		return
 	_resolve_refs()
 	var aimed: ShopWeaponData = _get_aimed_weapon_offer()
@@ -164,7 +165,13 @@ func emerge(_round_number: int = 0) -> void:
 		ShopManager.begin_rest(RANDOM_OFFER_COUNT)
 	else:
 		_sync_weapon_displays(ShopManager.current_weapon_offers)
+	_elevator_root.visible = true
+	if _kiosk_collision != null:
+		_kiosk_collision.set_deferred("disabled", false)
+	_push_player_out_of_shaft(0.0, true)
 	_model_pivot.visible = true
+	if _stall_props_root != null:
+		_stall_props_root.visible = true
 	_interaction_area.set_deferred("monitoring", true)
 	_mystic_light.visible = true
 	_play_idle_animation()
@@ -388,8 +395,13 @@ func _set_lowered_immediate() -> void:
 	_is_retreating = false
 	_player_in_range = false
 	_elevator_root.position.y = lowered_y
+	_elevator_root.visible = false
+	if _kiosk_collision != null:
+		_kiosk_collision.set_deferred("disabled", true)
 	_model_pivot.visible = false
 	_model_pivot.rotation.y = 0.0
+	if _stall_props_root != null:
+		_stall_props_root.visible = false
 	_interaction_area.set_deferred("monitoring", false)
 	_mystic_light.light_energy = 0.0
 	_mystic_light.visible = false
@@ -399,30 +411,26 @@ func _set_lowered_immediate() -> void:
 	set_process(false)
 
 
-## Evita que Zahariel quede atrapado dentro del puesto o bajo la tapa al descender.
+## Evita que Zahariel quede atrapado dentro del quiosco al subir o descender.
 func _push_player_out_of_shaft(delta: float, immediate_snap: bool) -> void:
 	_resolve_refs()
 	if _player == null or not is_instance_valid(_player):
 		return
-	var safe_radius: float = hole_radius + EJECT_MARGIN
 	var offset: Vector3 = _player.global_position - global_position
 	var horiz := Vector3(offset.x, 0.0, offset.z)
 	var dist: float = horiz.length()
-	if dist >= safe_radius:
-		return
-	var roof_world_y: float = _elevator_root.global_position.y + ROOF_TOP_LOCAL_Y
-	if _player.global_position.y >= roof_world_y - 0.15:
+	if dist >= KIOSK_EJECT_RADIUS:
 		return
 	var dir: Vector3 = horiz / dist if dist > 0.01 else Vector3.BACK
 	if immediate_snap or _player.global_position.y < global_position.y - 0.15:
 		_player.global_position = Vector3(
-			global_position.x + dir.x * safe_radius,
+			global_position.x + dir.x * KIOSK_EJECT_RADIUS,
 			maxf(_player.global_position.y, global_position.y + 0.05),
-			global_position.z + dir.z * safe_radius
+			global_position.z + dir.z * KIOSK_EJECT_RADIUS
 		)
 		_player.velocity.y = maxf(_player.velocity.y, 0.0)
 	else:
-		var step: float = minf(EJECT_SPEED * maxf(delta, 0.016), safe_radius - dist)
+		var step: float = minf(EJECT_SPEED * maxf(delta, 0.016), KIOSK_EJECT_RADIUS - dist)
 		_player.global_position += dir * step
 		if _player.global_position.y < global_position.y:
 			_player.global_position.y = global_position.y + 0.05
@@ -481,21 +489,6 @@ func _apply_psx_blue_style() -> void:
 				tinted_material = mat.duplicate() as ShaderMaterial
 				tinted_material.set_shader_parameter("albedo_color", merchant_tint)
 			mi.set_surface_override_material(surface, tinted_material)
-	var kiosk_meshes: Array[String] = [
-		"PlatformMesh",
-		"PillarFL",
-		"PillarFR",
-		"PillarBL",
-		"PillarBR",
-		"CounterMesh",
-		"CounterTopMesh",
-		"BackWallMesh",
-		"RoofLidMesh",
-	]
-	for mesh_name: String in kiosk_meshes:
-		var mi := _elevator_root.get_node_or_null(mesh_name) as MeshInstance3D
-		if mi != null:
-			PsxStyle.apply(mi)
 
 
 func _setup_idle_animation() -> void:
@@ -637,7 +630,7 @@ func _build_prompt_ui() -> void:
 	anchor.add_child(top_center)
 
 	_skip_rest_panel = ShopTheme.make_prompt_ribbon(
-		"N",
+		"F",
 		SKIP_REST_TEXT,
 		ShopTheme.COLOR_CRIMSON_BG,
 		ShopTheme.COLOR_GOLD,
@@ -655,7 +648,8 @@ func _update_prompt_visibility() -> void:
 	if _prompt_panel != null:
 		_prompt_panel.visible = _is_active and _player_in_range and not shop_open
 	if _skip_rest_panel != null:
-		_skip_rest_panel.visible = _is_active and not shop_open
+		# Junto al Mercante, F abre la tienda; el salto directo se muestra solo fuera de rango.
+		_skip_rest_panel.visible = _is_active and not shop_open and not _player_in_range
 
 
 func _setup_weapon_displays() -> void:

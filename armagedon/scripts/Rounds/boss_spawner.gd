@@ -18,6 +18,9 @@ const SPAWN_DISTANCE: float = 8.0
 const MIN_CLEARANCE: float = 3.0
 const BOSS_ENTRANCE_FADE_SECONDS: float = 1.8
 const CIRCLE_1_MAX_ROUND: int = 10
+const DEFAULT_ARENA_LAYOUT: ArenaLayoutData = preload("res://data/arena_layout.tres")
+
+@export var arena_layout: ArenaLayoutData
 
 var _round_manager: RoundManager
 var _boss: Enemy
@@ -27,6 +30,8 @@ var _spawn_request_id: int = 0
 
 func _ready() -> void:
 	add_to_group("boss_spawner")
+	if arena_layout == null:
+		arena_layout = DEFAULT_ARENA_LAYOUT
 	_connect_round_manager.call_deferred()
 
 
@@ -142,6 +147,8 @@ func _find_spawn_point(boss: Enemy) -> Vector3:
 			)
 			if _is_spot_clear(candidate, occupied, clearance, avoid_center):
 				return candidate
+	if arena_layout != null and not arena_layout.spawn_points.is_empty():
+		return arena_layout.spawn_points[randi() % arena_layout.spawn_points.size()]
 	return desired
 
 
@@ -160,7 +167,15 @@ func _get_body_radius(boss: Enemy) -> float:
 func _is_spot_clear(
 	pos: Vector3, occupied: Array[Node], clearance: float, avoid_center: bool = false
 ) -> bool:
-	if (
+	if arena_layout != null:
+		var layout_ok: bool = (
+			arena_layout.is_within_walkable_bounds(pos, avoid_center, 1.0)
+			and arena_layout.is_clear_of_covers(pos, clearance * 0.35)
+			and arena_layout.is_clear_of_ledges(pos, 0.6)
+		)
+		if not layout_ok:
+			return false
+	elif (
 		avoid_center
 		and (
 			Vector2(pos.x, pos.z).length_squared()

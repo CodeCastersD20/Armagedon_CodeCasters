@@ -55,7 +55,9 @@ var _circle_tween: Tween
 var _fade_rect: ColorRect
 var _current_circle_idx: int = -1
 var _arena_shapes: Array[CSGPrimitive3D] = []
-var _arena_materials: Dictionary = {}
+var _arena_base_colors: Array[Color] = []
+var _arena_tinted_mats: Array[StandardMaterial3D] = []
+var _coliseo_arena: Node
 
 
 func setup(
@@ -180,20 +182,35 @@ func _apply_arena_tint(circle_idx: int) -> void:
 			return
 		for node in structure.find_children("*", "CSGPrimitive3D", true, false):
 			var shape := node as CSGPrimitive3D
-			if shape != null and shape.operation == CSGShape3D.OPERATION_UNION:
-				_arena_shapes.append(shape)
-	var material: StandardMaterial3D = null
-	if circle_idx > 0:
-		if not _arena_materials.has(circle_idx):
-			var tinted := StandardMaterial3D.new()
-			var fog: Color = CIRCLE_FOG_COLORS[circle_idx]
-			tinted.albedo_color = ARENA_STONE_COLOR.lerp(fog.lightened(0.25), ARENA_TINT_AMOUNT)
-			tinted.roughness = 1.0
-			_arena_materials[circle_idx] = tinted
-		material = _arena_materials[circle_idx]
-	for shape in _arena_shapes:
-		if shape.material != material:
-			shape.material = material
+			if shape == null:
+				continue
+			if shape.name == "HuecoCentral":
+				continue
+			var src_mat := shape.material as StandardMaterial3D
+			var mat: StandardMaterial3D
+			var base_color: Color = ARENA_STONE_COLOR
+			if src_mat != null:
+				mat = src_mat.duplicate() as StandardMaterial3D
+				base_color = src_mat.albedo_color
+			else:
+				mat = StandardMaterial3D.new()
+				mat.albedo_color = ARENA_STONE_COLOR
+				mat.roughness = 1.0
+			shape.material = mat
+			_arena_shapes.append(shape)
+			_arena_base_colors.append(base_color)
+			_arena_tinted_mats.append(mat)
+	var fog: Color = CIRCLE_FOG_COLORS[circle_idx]
+	var tinted_fog: Color = fog.lightened(0.28)
+	for i: int in _arena_tinted_mats.size():
+		var base: Color = _arena_base_colors[i]
+		_arena_tinted_mats[i].albedo_color = (
+			base.lerp(tinted_fog, ARENA_TINT_AMOUNT) if circle_idx > 0 else base
+		)
+	if _coliseo_arena == null or not is_instance_valid(_coliseo_arena):
+		_coliseo_arena = get_tree().get_first_node_in_group("coliseo_arena")
+	if _coliseo_arena != null and _coliseo_arena.has_method("apply_circle_tint"):
+		_coliseo_arena.call("apply_circle_tint", fog, ARENA_TINT_AMOUNT, circle_idx > 0)
 
 
 func _apply_moon_for_round(

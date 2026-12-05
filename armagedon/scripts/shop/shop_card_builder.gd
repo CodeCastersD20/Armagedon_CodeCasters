@@ -586,7 +586,7 @@ func _build_footer(
 
 	var next_button := Button.new()
 	next_button.name = "StartNextRoundButton"
-	next_button.text = "[N] INICIAR SIGUIENTE RONDA"
+	next_button.text = "[F] INICIAR SIGUIENTE RONDA"
 	next_button.focus_mode = Control.FOCUS_ALL
 	next_button.custom_minimum_size = Vector2(182.0, 22.0)
 	next_button.add_theme_font_size_override("font_size", 9)

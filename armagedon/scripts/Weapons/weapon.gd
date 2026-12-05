@@ -47,6 +47,8 @@ var _initial_rot_x: float = 0.0
 var _multishot_bonus: int = 0
 var _pierce_bonus: int = 0
 var _initial_pos_y: float = 0.0
+## Daño acumulado del disparo actual por enemigo (collider -> suma de multiplicadores).
+var _pending_hits: Dictionary = {}
 
 
 func _ready() -> void:
@@ -168,6 +170,11 @@ func cancel_reload() -> void:
 	position.z = 0.0
 
 
+## Actualiza enfriamientos pasivos mientras el arma está guardada (WeaponManager la llama).
+func tick_holstered(_delta: float) -> void:
+	pass
+
+
 ## Devuelve el daño del golpe; tira el crítico. Sin relación con headshot ni Score.
 func roll_damage() -> Dictionary:
 	var is_crit: bool = randf() < data.crit_chance
@@ -237,11 +244,53 @@ func _perform_attack() -> void:
 	_show_muzzle_flash()
 	_apply_fire_camera_feedback()
 	_play_base_recoil()
-	var shots: int = 1 + _multishot_bonus
-	for i: int in shots:
-		var yaw: float = (float(i) - float(shots - 1) * 0.5) * MULTISHOT_SPREAD_RAD
-		var dir: Vector3 = base_dir.rotated(up_axis, yaw) if shots > 1 else base_dir
-		_fire_single_ray(from, dir, tracer_from)
+	_pending_hits.clear()
+	var pellets: int = maxi(data.pellet_count, 1)
+	if pellets > 1:
+		var right_axis: Vector3 = camera.global_basis.x
+		var spread: float = deg_to_rad(data.pellet_spread_degrees)
+		for _i: int in pellets + _multishot_bonus:
+			var dir: Vector3 = _random_cone_dir(base_dir, up_axis, right_axis, spread)
+			_fire_single_ray(from, dir, tracer_from)
+	else:
+		var shots: int = 1 + _multishot_bonus
+		for i: int in shots:
+			var yaw: float = (float(i) - float(shots - 1) * 0.5) * MULTISHOT_SPREAD_RAD
+			var dir: Vector3 = base_dir.rotated(up_axis, yaw) if shots > 1 else base_dir
+			_fire_single_ray(from, dir, tracer_from)
+	_apply_pending_hits(1.0 / float(pellets))
+
+
+## Dirección aleatoria dentro de un cono (distribución uniforme en el disco).
+static func _random_cone_dir(
+	base_dir: Vector3, up_axis: Vector3, right_axis: Vector3, half_angle: float
+) -> Vector3:
+	if half_angle <= 0.0:
+		return base_dir
+	var radius: float = sqrt(randf()) * half_angle
+	var theta: float = randf() * TAU
+	var dir: Vector3 = base_dir.rotated(up_axis, cos(theta) * radius)
+	return dir.rotated(right_axis, sin(theta) * radius).normalized()
+
+
+## Multiplicador de daño según la distancia (1 si el arma no tiene caída configurada).
+func _falloff_multiplier(distance: float) -> float:
+	if data.falloff_end_distance <= 0.0:
+		return 1.0
+	var span: float = maxf(data.falloff_end_distance - data.falloff_start_distance, 0.01)
+	var t: float = clampf((distance - data.falloff_start_distance) / span, 0.0, 1.0)
+	return lerpf(1.0, data.falloff_min_multiplier, t)
+
+
+## Aplica el daño acumulado del disparo: un take_damage y una tirada de crítico por enemigo.
+func _apply_pending_hits(per_ray_scale: float) -> void:
+	for raw: Variant in _pending_hits.keys():
+		var factor: float = _pending_hits[raw]
+		if not is_instance_valid(raw):
+			continue
+		var roll: Dictionary = roll_damage()
+		(raw as Object).call("take_damage", roll["damage"] * factor * per_ray_scale, roll["crit"])
+	_pending_hits.clear()
 
 
 func _fire_single_ray(from: Vector3, dir: Vector3, tracer_from: Vector3) -> void:
@@ -269,8 +318,8 @@ func _fire_single_ray(from: Vector3, dir: Vector3, tracer_from: Vector3) -> void
 		var is_enemy: bool = collider != null and collider.has_method("take_damage")
 		_spawn_impact(hit_pos, hit_norm, ENEMY_IMPACT_SCALE if is_enemy else 1.0)
 		if is_enemy:
-			var roll: Dictionary = roll_damage()
-			collider.call("take_damage", roll["damage"], roll["crit"])
+			var factor: float = _falloff_multiplier(from.distance_to(hit_pos))
+			_pending_hits[collider] = float(_pending_hits.get(collider, 0.0)) + factor
 		hit_target.emit(collider, hit_pos, hit_norm)
 		if not is_enemy or not (collider is CollisionObject3D):
 			end_pos = hit_pos

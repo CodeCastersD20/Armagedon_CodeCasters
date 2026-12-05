@@ -38,6 +38,19 @@ enum Kind { FIRE, MELEE }
 ## Ajuste de volumen en dB para los SFX de esta arma (0 = original, negativo = más bajo).
 @export_range(-40.0, 12.0, 0.5) var sfx_volume_db: float = 0.0
 
+@export_group("Perdigones y caída de daño (armas de fuego)")
+## Rayos por disparo. `damage` es el total si todos impactan a quemarropa: cada perdigón
+## hace damage / pellet_count. 1 = disparo normal.
+@export_range(1, 32) var pellet_count: int = 1
+## Medio ángulo del cono de dispersión de los perdigones, en grados.
+@export_range(0.0, 45.0, 0.5) var pellet_spread_degrees: float = 0.0
+## Hasta esta distancia (m) el daño es completo. Con falloff_end_distance <= 0 no hay caída.
+@export var falloff_start_distance: float = 0.0
+## Desde esta distancia (m) el daño queda en falloff_min_multiplier.
+@export var falloff_end_distance: float = 0.0
+## Multiplicador de daño a partir de falloff_end_distance.
+@export_range(0.0, 1.0, 0.05) var falloff_min_multiplier: float = 1.0
+
 @export_group("Animación procedural (armas de fuego)")
 ## Cuánto sube el cañón al disparar (grados). 0 = sin recoil.
 @export var recoil_kick_degrees: float = 0.0

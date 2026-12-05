@@ -49,7 +49,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		_current.release_ability()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	for weapon: Weapon in _slots:
+		if weapon != null and weapon != _current:
+			weapon.tick_holstered(delta)
 	if _current == null or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
 	if _current.data.automatic and Input.is_action_pressed("attack") and _can_attack():

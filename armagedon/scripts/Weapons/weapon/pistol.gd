@@ -298,12 +298,25 @@ void fragment() {
 	add_child(_overheat_particles)
 
 
+func tick_holstered(delta: float) -> void:
+	_cool_ricochet_heat(delta)
+	var target_heat: float = float(_ricochet_heat) / float(MAX_RICOCHET_HEAT)
+	_visual_heat = move_toward(_visual_heat, target_heat, delta * 3.5)
+
+
+func _cool_ricochet_heat(delta: float) -> void:
+	if _ricochet_heat <= 0 or _charging:
+		return
+	_heat_cool_timer -= delta
+	while _heat_cool_timer <= 0.0 and _ricochet_heat > 0:
+		_ricochet_heat -= 1
+		_heat_cool_timer += RICOCHET_COOL_INTERVAL if _ricochet_heat > 0 else 0.0
+	if _ricochet_heat <= 0:
+		_heat_cool_timer = 0.0
+
+
 func _update_overheat(delta: float) -> void:
-	if _ricochet_heat > 0 and not _charging:
-		_heat_cool_timer -= delta
-		if _heat_cool_timer <= 0.0:
-			_ricochet_heat = maxi(_ricochet_heat - 1, 0)
-			_heat_cool_timer = RICOCHET_COOL_INTERVAL if _ricochet_heat > 0 else 0.0
+	_cool_ricochet_heat(delta)
 	var target_heat: float = float(_ricochet_heat) / float(MAX_RICOCHET_HEAT)
 	_visual_heat = move_toward(_visual_heat, target_heat, delta * 3.5)
 	if _gun_mesh != null:

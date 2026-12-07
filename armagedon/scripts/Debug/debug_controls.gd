@@ -811,7 +811,7 @@ func _refresh_transition_section() -> void:
 	var director := _find_transition_director()
 	var selected: CircleTransitionData = director.get_selected() if director != null else null
 	for btn in _transition_buttons:
-		btn.disabled = director == null or btn.get_meta("transition_data") == selected
+		btn.disabled = director == null or btn.get_meta("transition_data", null) == selected
 	if _transition_status != null:
 		var state: String = "en curso" if director != null and director.is_active() else "lista"
 		_transition_status.text = "Transición de círculo (%s)" % state

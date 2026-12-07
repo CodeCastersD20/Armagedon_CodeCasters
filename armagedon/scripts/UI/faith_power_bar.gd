@@ -6,8 +6,8 @@ extends Control
 const SLOT_COUNT: int = 3
 const SLOT_SIZE: float = 36.0
 const ICON_SIZE: float = 20.0
-const DOCK_WIDTH: float = 178.0
-const DOCK_HEIGHT: float = 46.0
+const DOCK_WIDTH: float = 194.0
+const DOCK_HEIGHT: float = 52.0
 const MAX_LEVEL_PIPS: int = 5
 const DEFAULT_STYLE: HudStyleData = preload("res://data/ui/hud/gothic.tres")
 const ICON_FLAME_SWORD: Texture2D = preload("res://assets/icons/shop/icon_flame_sword.png")

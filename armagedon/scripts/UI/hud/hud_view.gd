@@ -8,9 +8,13 @@ extends Control
 ## - Superior derecha: ronda y cronómetro en texto directo (deja libre el centro para el jefe).
 
 const STYLE: HudStyleData = preload("res://data/ui/hud/gothic.tres")
-const COMBAT_PLATE_MIN_SIZE := Vector2(102.0, 50.0)
+const COMBAT_PLATE_MIN_SIZE := Vector2(120.0, 50.0)
 const WEAPON_ICON_SIDE: float = 26.0
 const STAT_ICON_SIDE: float = 12.0
+const COLOR_BLOOD_RED := Color(0.92, 0.16, 0.16, 1.0)
+const COLOR_SHARD_RED := Color(0.96, 0.22, 0.22, 1.0)
+const COLOR_WEAPON_ICON := Color(1.0, 0.92, 0.68, 1.0)
+const PENTAGRAM_WATERMARK_SIZE := Vector2(108.0, 108.0)
 
 ## Mira del juego; este HUD le aplica los parámetros del estilo.
 @export var crosshair_path: NodePath = NodePath("")
@@ -134,8 +138,7 @@ func _rebuild() -> void:
 	add_child(_holder)
 	_build_vitals_cluster()
 	_build_combat_plate()
-	_build_score_block()
-	_build_round_header()
+	_build_top_left_cluster()
 
 
 ## Esquina inferior izquierda: multirrecurso compacto unificado (HP + Fe + Estamina).
@@ -146,7 +149,7 @@ func _build_vitals_cluster() -> void:
 	_vitals.setup(_style, _override_font, _override_font_scale)
 
 
-## Esquina inferior derecha: placa de hierro y cadenas nivelada con el bloque izquierdo.
+## Esquina inferior derecha: placa de hierro y cadenas (izquierda esquirlas+munición, derecha arma).
 func _build_combat_plate() -> void:
 	var plate := PanelContainer.new()
 	plate.name = "CombatPlate"
@@ -158,10 +161,34 @@ func _build_combat_plate() -> void:
 	var row := _hbox(plate, 7)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 
+	var stats_col := _vbox(row, 1)
+	stats_col.alignment = BoxContainer.ALIGNMENT_CENTER
+
+	var shards_row := _hbox(stats_col, 3)
+	shards_row.alignment = BoxContainer.ALIGNMENT_BEGIN
+	_icon(shards_row, &"shard", COLOR_SHARD_RED, STAT_ICON_SIDE)
+	var shard_label := _label(shards_row, "shards", "0", 17, Color(0.98, 0.93, 0.84, 1.0), true)
+	shard_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+
+	var ammo_row := _hbox(stats_col, 3)
+	ammo_row.alignment = BoxContainer.ALIGNMENT_BEGIN
+	_icon(ammo_row, &"ammo", Color(0.92, 0.80, 0.56, 1.0), STAT_ICON_SIDE, "ammo_icon")
+	var ammo_label := _label(ammo_row, "ammo", "∞", 19, Color(0.98, 0.94, 0.86, 1.0), true)
+	ammo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var max_label := _label(ammo_row, "ammo_max", "", 13, Color(0.78, 0.70, 0.58, 0.94), true)
+	max_label.size_flags_vertical = Control.SIZE_SHRINK_END
+
+	var sep := ColorRect.new()
+	sep.custom_minimum_size = Vector2(1.0, 28.0)
+	sep.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sep.color = Color(0.42, 0.34, 0.30, 0.65)
+	sep.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(sep)
+
 	var weapon_icon := TextureRect.new()
 	weapon_icon.name = "WeaponIcon"
 	weapon_icon.texture = _style.resolve_texture(&"melee")
-	weapon_icon.modulate = _style.color_accent
+	weapon_icon.modulate = COLOR_WEAPON_ICON
 	weapon_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	weapon_icon.custom_minimum_size = Vector2(WEAPON_ICON_SIDE, WEAPON_ICON_SIDE)
 	weapon_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -171,49 +198,41 @@ func _build_combat_plate() -> void:
 	row.add_child(weapon_icon)
 	_slots["weapon_icon"] = weapon_icon
 
-	var sep := ColorRect.new()
-	sep.custom_minimum_size = Vector2(1.0, 30.0)
-	sep.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	sep.color = Color(0.42, 0.34, 0.30, 0.65)
-	sep.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(sep)
 
-	var stats_col := _vbox(row, 1)
-	stats_col.alignment = BoxContainer.ALIGNMENT_CENTER
+## Esquina superior izquierda: ronda/timer en rojo sangre + Score/Combo sobre pentagrama tenue.
+func _build_top_left_cluster() -> void:
+	var cluster := Control.new()
+	cluster.name = "TopLeftCluster"
+	cluster.custom_minimum_size = Vector2(156.0, 88.0)
+	_anchor_control(cluster, Control.PRESET_TOP_LEFT, _style.margin)
 
-	var ammo_row := _hbox(stats_col, 3)
-	ammo_row.alignment = BoxContainer.ALIGNMENT_END
-	_icon(ammo_row, &"ammo", Color(0.92, 0.80, 0.56, 1.0), STAT_ICON_SIDE, "ammo_icon")
-	var ammo_label := _label(ammo_row, "ammo", "∞", 19, Color(0.98, 0.94, 0.86, 1.0), true)
-	ammo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	var max_label := _label(ammo_row, "ammo_max", "", 13, Color(0.76, 0.68, 0.58, 0.92), true)
-	max_label.size_flags_vertical = Control.SIZE_SHRINK_END
+	var watermark := TextureRect.new()
+	watermark.name = "PentagramWatermark"
+	watermark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	watermark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	watermark.texture = _style.resolve_texture(&"score_watermark")
+	watermark.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	watermark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	watermark.position = Vector2(-6.0, -6.0)
+	watermark.custom_minimum_size = PENTAGRAM_WATERMARK_SIZE
+	watermark.size = PENTAGRAM_WATERMARK_SIZE
+	watermark.self_modulate = Color(0.85, 0.85, 0.85, _style.score_watermark_alpha)
+	cluster.add_child(watermark)
 
-	var shards_row := _hbox(stats_col, 3)
-	shards_row.alignment = BoxContainer.ALIGNMENT_END
-	_icon(shards_row, &"shard", _style.color_accent, STAT_ICON_SIDE)
-	var shard_label := _label(shards_row, "shards", "0", 17, _style.color_accent, true)
-	shard_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var stack := _vbox(cluster, 1)
+	stack.name = "TopLeftStack"
+	stack.position = Vector2.ZERO
 
+	var round_row := _hbox(stack, 4)
+	round_row.name = "RoundHeader"
+	round_row.alignment = BoxContainer.ALIGNMENT_BEGIN
+	_icon(round_row, &"round", COLOR_BLOOD_RED, 12.0)
+	_label(round_row, "round", "1  00:00", 15, COLOR_BLOOD_RED, true)
 
-## Esquina superior izquierda: Score y combo transparentes sobre emblema de runas tenue.
-func _build_score_block() -> void:
 	var meter := HudStyleMeter.new()
 	meter.name = "ScoreMeter"
-	_anchor_control(meter, Control.PRESET_TOP_LEFT, _style.margin)
-	meter.setup(_score_manager, _style)
-
-
-## Esquina superior derecha: ronda y cronómetro en texto pixelado directo (sin caja opaca).
-func _build_round_header() -> void:
-	var box := HBoxContainer.new()
-	box.name = "RoundHeader"
-	box.add_theme_constant_override("separation", 4)
-	box.alignment = BoxContainer.ALIGNMENT_END
-	_anchor_control(box, Control.PRESET_TOP_RIGHT, _style.margin)
-	_icon(box, &"round", _style.color_accent, 11.0)
-	var round_lbl := _label(box, "round", "1  00:00", 14, Color(0.96, 0.91, 0.82, 0.94), true)
-	round_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	stack.add_child(meter)
+	meter.setup(_score_manager, _style, false)
 
 
 # ------------------------------------------------------------------- helpers UI
@@ -439,6 +458,8 @@ func _apply_crosshair() -> void:
 	crosshair.arm_length = _style.cross_arm
 	crosshair.thickness = _style.cross_thickness
 	crosshair.color = _style.crosshair_color
+	crosshair.cardinal_color = _style.crosshair_cardinal_color
+	crosshair.outline_color = _style.crosshair_outline_color
 	crosshair.queue_redraw()
 
 

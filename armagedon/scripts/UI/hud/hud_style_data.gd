@@ -10,6 +10,9 @@ const DEFAULT_ICON_SHARD: Texture2D = preload("res://assets/icons/hud/icon_shard
 const DEFAULT_ICON_ROUND: Texture2D = preload("res://assets/icons/hud/icon_round.png")
 const DEFAULT_ICON_GUN: Texture2D = preload("res://assets/icons/hud/icon_gun.png")
 const DEFAULT_ICON_MELEE: Texture2D = preload("res://assets/icons/hud/icon_melee.png")
+const DEFAULT_PANEL_IRON: Texture2D = preload("res://assets/ui/shop/panel_wood_iron.png")
+const DEFAULT_BTN_IRON: Texture2D = preload("res://assets/ui/shop/btn_iron.png")
+const DEFAULT_PENTAGRAM: Texture2D = preload("res://assets/ui/pause/blood_pentagram.png")
 
 @export var display_name: String = ""
 
@@ -33,7 +36,9 @@ const DEFAULT_ICON_MELEE: Texture2D = preload("res://assets/icons/hud/icon_melee
 @export var ability_slot_texture: Texture2D
 @export var ability_chain_texture: Texture2D
 @export var score_watermark_texture: Texture2D
-@export_range(0.0, 1.0, 0.05) var score_watermark_alpha: float = 0.25
+@export_range(0.0, 1.0, 0.05) var score_watermark_alpha: float = 0.18
+@export var icon_faith_cross: Texture2D
+@export var icon_stamina_chevron: Texture2D
 @export var icon_weapon_gun: Texture2D
 @export var icon_weapon_sword: Texture2D
 @export var icon_weapon_scythe: Texture2D
@@ -92,8 +97,10 @@ const DEFAULT_ICON_MELEE: Texture2D = preload("res://assets/icons/hud/icon_melee
 @export var dot_radius: float = 1.0
 @export var cross_gap: float = 1.0
 @export var cross_arm: float = 2.0
-@export var cross_thickness: float = 1.0
-@export var crosshair_color: Color = Color(0.98, 0.94, 0.84, 0.92)
+@export var cross_thickness: float = 2.0
+@export var crosshair_color: Color = Color(1.0, 0.95, 0.80, 0.96)
+@export var crosshair_cardinal_color: Color = Color(0.68, 0.10, 0.10, 0.84)
+@export var crosshair_outline_color: Color = Color(0.02, 0.01, 0.01, 0.92)
 
 
 ## Devuelve la textura personalizada del recurso o el respaldo procedural PSX de HudPixelArt.
@@ -145,11 +152,7 @@ func resolve_texture(key: StringName) -> Texture2D:
 				else HudPixelArt.get_stamina_over()
 			)
 		&"iron_plate":
-			result = (
-				iron_plate_texture
-				if iron_plate_texture != null
-				else HudPixelArt.get_iron_plate_texture()
-			)
+			result = iron_plate_texture if iron_plate_texture != null else DEFAULT_PANEL_IRON
 		&"ability_slot":
 			result = (
 				ability_slot_texture
@@ -164,9 +167,17 @@ func resolve_texture(key: StringName) -> Texture2D:
 			)
 		&"score_watermark":
 			result = (
-				score_watermark_texture
-				if score_watermark_texture != null
-				else HudPixelArt.get_score_runes_watermark()
+				score_watermark_texture if score_watermark_texture != null else DEFAULT_PENTAGRAM
+			)
+		&"faith_cross":
+			result = (
+				icon_faith_cross if icon_faith_cross != null else HudPixelArt.get_faith_cross_icon()
+			)
+		&"stamina_chevron":
+			result = (
+				icon_stamina_chevron
+				if icon_stamina_chevron != null
+				else HudPixelArt.get_stamina_chevron_icon()
 			)
 		&"gun":
 			result = icon_weapon_gun if icon_weapon_gun != null else DEFAULT_ICON_GUN
@@ -189,8 +200,17 @@ func resolve_texture(key: StringName) -> Texture2D:
 func make_combat_plate_style() -> StyleBox:
 	if combat_plate_style != null:
 		return combat_plate_style
-	return _make_nine_slice(
-		resolve_texture(&"iron_plate"), Color(0.94, 0.90, 0.92, 0.92), 5.0, 9.0, 5.0
+	return _make_nine_slice_asym(
+		resolve_texture(&"iron_plate"),
+		Color(0.84, 0.78, 0.78, 0.94),
+		52.0,
+		14.0,
+		52.0,
+		14.0,
+		12.0,
+		12.0,
+		7.0,
+		7.0,
 	)
 
 
@@ -198,8 +218,17 @@ func make_combat_plate_style() -> StyleBox:
 func make_ability_dock_style() -> StyleBox:
 	if ability_dock_style != null:
 		return ability_dock_style
-	return _make_nine_slice(
-		resolve_texture(&"iron_plate"), Color(0.92, 0.88, 0.90, 0.92), 5.0, 6.0, 4.0
+	return _make_nine_slice_asym(
+		resolve_texture(&"iron_plate"),
+		Color(0.84, 0.78, 0.80, 0.94),
+		52.0,
+		14.0,
+		52.0,
+		14.0,
+		14.0,
+		14.0,
+		8.0,
+		8.0,
 	)
 
 
@@ -234,4 +263,32 @@ static func _make_nine_slice(
 	box.content_margin_right = pad_x
 	box.content_margin_top = pad_y
 	box.content_margin_bottom = pad_y
+	return box
+
+
+static func _make_nine_slice_asym(
+	tex: Texture2D,
+	mod: Color,
+	tex_l: float,
+	tex_t: float,
+	tex_r: float,
+	tex_b: float,
+	pad_l: float,
+	pad_r: float,
+	pad_t: float,
+	pad_b: float,
+) -> StyleBoxTexture:
+	var box := StyleBoxTexture.new()
+	box.texture = tex
+	box.modulate_color = mod
+	box.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	box.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	box.texture_margin_left = tex_l
+	box.texture_margin_top = tex_t
+	box.texture_margin_right = tex_r
+	box.texture_margin_bottom = tex_b
+	box.content_margin_left = pad_l
+	box.content_margin_right = pad_r
+	box.content_margin_top = pad_t
+	box.content_margin_bottom = pad_b
 	return box

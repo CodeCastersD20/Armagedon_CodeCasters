@@ -46,6 +46,8 @@ static var _slot_frame: ImageTexture
 static var _chain_divider: ImageTexture
 static var _score_runes: ImageTexture
 static var _scythe_icon: ImageTexture
+static var _faith_cross: ImageTexture
+static var _stamina_chevron: ImageTexture
 
 
 static func get_orb_under() -> ImageTexture:
@@ -144,6 +146,18 @@ static func get_scythe_icon() -> ImageTexture:
 	if _scythe_icon == null:
 		_scythe_icon = _build_scythe_icon()
 	return _scythe_icon
+
+
+static func get_faith_cross_icon() -> ImageTexture:
+	if _faith_cross == null:
+		_faith_cross = _build_faith_cross_icon()
+	return _faith_cross
+
+
+static func get_stamina_chevron_icon() -> ImageTexture:
+	if _stamina_chevron == null:
+		_stamina_chevron = _build_stamina_chevron_icon()
+	return _stamina_chevron
 
 
 static func _bayer(x: int, y: int) -> float:
@@ -255,13 +269,23 @@ static func _build_orb_over() -> ImageTexture:
 	]:
 		_set_px(img, pt.x, pt.y, glass)
 
-	# Remaches perimetrales en los 8 puntos cardinales/diagonales.
+	# Puntas metálicas y remaches en los 8 ejes del anillo de hierro.
 	for i: int in 8:
-		var ang: float = float(i) * (TAU / 8.0)
-		var rx: int = roundi(c + cos(ang) * 20.4)
-		var ry: int = roundi(c + sin(ang) * 20.4)
-		_set_px(img, rx, ry, Color(0.72, 0.60, 0.46, 1.0))
+		var ang: float = float(i) * (TAU / 8.0) - PI * 0.5
+		var cos_a: float = cos(ang)
+		var sin_a: float = sin(ang)
+		var long_spike: bool = i % 2 == 0
+		var r_end: float = 24.4 if long_spike else 23.6
+		var rx: int = roundi(c + cos_a * 20.4)
+		var ry: int = roundi(c + sin_a * 20.4)
+		_set_px(img, rx, ry, Color(0.76, 0.64, 0.48, 1.0))
 		_set_px(img, rx + 1, ry + 1, iron_dark)
+		var sx: int = roundi(c + cos_a * r_end)
+		var sy: int = roundi(c + sin_a * r_end)
+		var mx: int = roundi(c + cos_a * (r_end - 1.2))
+		var my: int = roundi(c + sin_a * (r_end - 1.2))
+		_set_px(img, mx, my, iron_hi)
+		_set_px(img, sx, sy, iron_hi if long_spike else iron_mid)
 
 	# Mini calaveras góticas en el remate superior e izquierdo del marco.
 	_stamp_mini_skull(img, roundi(c) - 3, 0)
@@ -535,4 +559,80 @@ static func _build_scythe_icon() -> ImageTexture:
 				img.set_pixel(c, r, edge_w)
 			elif ch == "H":
 				img.set_pixel(c, r, haft)
+	return ImageTexture.create_from_image(img)
+
+
+## Cruz gótica/celeste afilada (16x16 Nearest) en azul cielo con contorno negro para Fe.
+static func _build_faith_cross_icon() -> ImageTexture:
+	var s: int = 16
+	var img: Image = _new_img(s, s)
+	var rows: PackedStringArray = [
+		".......O........",
+		"......OWO.......",
+		".....OWBWO......",
+		"......OBO.......",
+		"..O...OBO...O...",
+		".OWO..OBO..OWO..",
+		"OWBBOOWBWOOBBWO.",
+		".OBBBBBWBBBBBO..",
+		"..OOOBBWBBOOO...",
+		"......OBO.......",
+		"......OBO.......",
+		".....OWBWO......",
+		"......OBO.......",
+		"......OBO.......",
+		".......O........",
+		"................",
+	]
+	var dark := Color(0.04, 0.03, 0.05, 1.0)
+	var sky := Color(0.36, 0.78, 1.0, 1.0)
+	var hi := Color(0.78, 0.96, 1.0, 1.0)
+	for r: int in s:
+		var line: String = rows[r]
+		for c: int in s:
+			var ch: String = line[c]
+			if ch == "O":
+				img.set_pixel(c, r, dark)
+			elif ch == "B":
+				img.set_pixel(c, r, sky)
+			elif ch == "W":
+				img.set_pixel(c, r, hi)
+	return ImageTexture.create_from_image(img)
+
+
+## Mini doble chevrón / ala de impulso (16x16 Nearest) en ámbar con contorno negro para Estamina.
+static func _build_stamina_chevron_icon() -> ImageTexture:
+	var s: int = 16
+	var img: Image = _new_img(s, s)
+	var rows: PackedStringArray = [
+		"................",
+		"................",
+		"..OO....OO......",
+		".OWAO..OWAO.....",
+		"..OAAO..OAAO....",
+		"...OAAO..OAAO...",
+		"....OAWO..OAWO..",
+		".....OAWO..OAWO.",
+		"....OAAO..OAAO..",
+		"...OAAO..OAAO...",
+		"..OAAO..OAAO....",
+		".OAAO..OAAO.....",
+		"..OO....OO......",
+		"................",
+		"................",
+		"................",
+	]
+	var dark := Color(0.04, 0.03, 0.04, 1.0)
+	var amber := Color(0.96, 0.62, 0.16, 1.0)
+	var hi := Color(1.0, 0.88, 0.46, 1.0)
+	for r: int in s:
+		var line: String = rows[r]
+		for c: int in s:
+			var ch: String = line[c]
+			if ch == "O":
+				img.set_pixel(c, r, dark)
+			elif ch == "A":
+				img.set_pixel(c, r, amber)
+			elif ch == "W":
+				img.set_pixel(c, r, hi)
 	return ImageTexture.create_from_image(img)

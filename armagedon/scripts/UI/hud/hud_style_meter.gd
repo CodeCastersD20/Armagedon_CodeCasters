@@ -5,15 +5,16 @@ extends Control
 ## de runas góticas con opacidad muy baja (0.24) para no restar visibilidad al Coliseo.
 ## Mantiene `setup()` y `group_digits()` compatibles con ScoreScreen y ScorePreview.
 
-const WIDTH: float = 148.0
-const BAR_WIDTH: float = 112.0
+const WIDTH: float = 152.0
+const BAR_WIDTH: float = 114.0
 const BAR_HEIGHT: float = 3.0
 const FEED_SIZE: int = 3
 const FEED_LIFE: float = 2.0
 const FEED_FADE: float = 0.5
 const FEED_MERGE_TIME: float = 0.6
 const BIG_REASON_POINTS: int = 1000
-const WATERMARK_SIZE := Vector2(136.0, 48.0)
+const WATERMARK_SIZE := Vector2(106.0, 106.0)
+const COLOR_PTS_GOLD := Color(0.95, 0.78, 0.34, 1.0)
 
 var _manager: ScoreManager
 var _config: ScoreConfig
@@ -51,14 +52,14 @@ func _exit_tree() -> void:
 			_manager.points_awarded.disconnect(_on_points_awarded)
 
 
-func setup(manager: ScoreManager, style: HudStyleData) -> void:
+func setup(manager: ScoreManager, style: HudStyleData, with_watermark: bool = true) -> void:
 	_manager = manager
 	_style = style
 	_config = manager.get_config() if manager != null else null
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	custom_minimum_size = Vector2(WIDTH, 48.0)
-	_build()
+	custom_minimum_size = Vector2(WIDTH, 54.0)
+	_build(with_watermark)
 	set_process(false)
 	if _manager == null or _config == null:
 		return
@@ -70,26 +71,26 @@ func setup(manager: ScoreManager, style: HudStyleData) -> void:
 	_refresh_mult()
 
 
-func _build() -> void:
-	# Emblema/runas de fondo dedicado (self_modulate.a = 0.25) listo para textura final.
-	_watermark = TextureRect.new()
-	_watermark.name = "GothicRunesWatermark"
-	_watermark.texture = _style.resolve_texture(&"score_watermark")
-	_watermark.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_watermark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_watermark.position = Vector2(-4.0, -2.0)
-	_watermark.custom_minimum_size = WATERMARK_SIZE
-	_watermark.size = WATERMARK_SIZE
-	_watermark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_watermark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
-	_watermark.self_modulate = Color(0.92, 0.74, 0.40, _style.score_watermark_alpha)
-	add_child(_watermark)
+func _build(with_watermark: bool) -> void:
+	if with_watermark:
+		_watermark = TextureRect.new()
+		_watermark.name = "GothicRunesWatermark"
+		_watermark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_watermark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_watermark.texture = _style.resolve_texture(&"score_watermark")
+		_watermark.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_watermark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_watermark.position = Vector2(-6.0, -6.0)
+		_watermark.custom_minimum_size = WATERMARK_SIZE
+		_watermark.size = WATERMARK_SIZE
+		_watermark.self_modulate = Color(0.85, 0.85, 0.85, _style.score_watermark_alpha)
+		add_child(_watermark)
 
 	_content = VBoxContainer.new()
 	_content.name = "ScoreContent"
 	_content.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_content.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_content.position = Vector2(2.0, 0.0)
+	_content.position = Vector2(0.0, 0.0)
 	_content.custom_minimum_size = Vector2(WIDTH, 0.0)
 	_content.add_theme_constant_override("separation", 0)
 	add_child(_content)
@@ -99,16 +100,16 @@ func _build() -> void:
 	score_row.add_theme_constant_override("separation", 4)
 	score_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_content.add_child(score_row)
-	_score_label = _make_label(score_row, "0", 22, _style.color_accent, true)
-	var pts := _make_label(score_row, "PTS", 8, Color(0.88, 0.78, 0.62, 0.72), false)
+	_score_label = _make_label(score_row, "0", 24, Color(0.98, 0.92, 0.78, 1.0), true)
+	var pts := _make_label(score_row, "PTS", 9, COLOR_PTS_GOLD, false)
 	pts.size_flags_vertical = Control.SIZE_SHRINK_END
 
 	_rank_row = HBoxContainer.new()
 	_rank_row.add_theme_constant_override("separation", 5)
 	_rank_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_content.add_child(_rank_row)
-	_letter = _make_label(_rank_row, "", 26, Color.WHITE, true)
-	_letter.custom_minimum_size = Vector2(22.0, 0.0)
+	_letter = _make_label(_rank_row, "", 32, Color.WHITE, true)
+	_letter.custom_minimum_size = Vector2(26.0, 0.0)
 	_letter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_letter.resized.connect(_center_letter_pivot)
 
@@ -118,8 +119,8 @@ func _build() -> void:
 	info.add_theme_constant_override("separation", -1)
 	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_rank_row.add_child(info)
+	_title = _make_label(info, "", 10, Color(0.96, 0.90, 0.78, 0.96), false)
 	_mult = _make_label(info, "", 16, Color.WHITE, true)
-	_title = _make_label(info, "", 9, Color(0.96, 0.90, 0.78, 0.94), false)
 
 	_bar = Control.new()
 	_bar.custom_minimum_size = Vector2(BAR_WIDTH, BAR_HEIGHT)

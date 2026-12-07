@@ -622,7 +622,7 @@ func _build_fx_once() -> void:
 	add_child(_fade_layer)
 
 	var damage_layer := CanvasLayer.new()
-	damage_layer.layer = 5
+	damage_layer.layer = -115
 	add_child(damage_layer)
 
 	_vignette = DamageVignette.new()

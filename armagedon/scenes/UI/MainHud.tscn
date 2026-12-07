@@ -7,24 +7,26 @@
 [ext_resource type="PackedScene" path="res://scenes/UI/DamageIndicator.tscn" id="11_dmgind"]
 
 [node name="MainHud" type="Node2D" unique_id=77760244]
+texture_filter = 1
 
 [node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=486325349]
-offset = Vector2(-5, 0)
-transform = Transform2D(1, 0, 0, 1, -5, 0)
-
-[node name="FaithPowerBar" parent="CanvasLayer" instance=ExtResource("9_fpbar")]
-
-[node name="BossHealthBar" parent="CanvasLayer" instance=ExtResource("6_bossbar")]
 
 [node name="HudView" type="Control" parent="CanvasLayer"]
+texture_filter = 1
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("10_hudview")
 crosshair_path = NodePath("../../Crosshair/Cross")
 powers_path = NodePath("../FaithPowerBar")
+
+[node name="FaithPowerBar" parent="CanvasLayer" instance=ExtResource("9_fpbar")]
+
+[node name="BossHealthBar" parent="CanvasLayer" instance=ExtResource("6_bossbar")]
 
 [node name="Crosshair" parent="." instance=ExtResource("5_cross")]
 

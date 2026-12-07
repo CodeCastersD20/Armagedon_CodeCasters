@@ -5,6 +5,7 @@
 [node name="Crosshair" type="CanvasLayer" unique_id=1371579103]
 
 [node name="Cross" type="Control" parent="." unique_id=410745719]
+texture_filter = 1
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0

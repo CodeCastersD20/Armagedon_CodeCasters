@@ -1,8 +1,15 @@
 class_name HudStyleData
 extends Resource
-## Estilo visual del HUD gótico (colores, tamaños, textos y mira).
+## Estilo centralizado del HUD gótico (#88): colores, tipografía, texturas y StyleBoxes
+## intercambiables para cambiar el arte final sin tocar posiciones ni lógica de señales.
 
 enum PowersAnchor { BOTTOM_CENTER, BOTTOM_LEFT, BOTTOM_RIGHT }
+
+const DEFAULT_ICON_AMMO: Texture2D = preload("res://assets/icons/hud/icon_ammo.png")
+const DEFAULT_ICON_SHARD: Texture2D = preload("res://assets/icons/hud/icon_shard.png")
+const DEFAULT_ICON_ROUND: Texture2D = preload("res://assets/icons/hud/icon_round.png")
+const DEFAULT_ICON_GUN: Texture2D = preload("res://assets/icons/hud/icon_gun.png")
+const DEFAULT_ICON_MELEE: Texture2D = preload("res://assets/icons/hud/icon_melee.png")
 
 @export var display_name: String = ""
 
@@ -11,12 +18,41 @@ enum PowersAnchor { BOTTOM_CENTER, BOTTOM_LEFT, BOTTOM_RIGHT }
 @export var show_captions: bool = true
 @export var icon_size: int = 16
 
+@export_group("Texturas Intercambiables")
+## Dejar vacío para usar el sprite pixel-art procedural por defecto (HudPixelArt).
+@export var orb_under_texture: Texture2D
+@export var orb_progress_texture: Texture2D
+@export var orb_over_texture: Texture2D
+@export var faith_under_texture: Texture2D
+@export var faith_progress_texture: Texture2D
+@export var faith_over_texture: Texture2D
+@export var stamina_under_texture: Texture2D
+@export var stamina_progress_texture: Texture2D
+@export var stamina_over_texture: Texture2D
+@export var iron_plate_texture: Texture2D
+@export var ability_slot_texture: Texture2D
+@export var ability_chain_texture: Texture2D
+@export var score_watermark_texture: Texture2D
+@export_range(0.0, 1.0, 0.05) var score_watermark_alpha: float = 0.25
+@export var icon_weapon_gun: Texture2D
+@export var icon_weapon_sword: Texture2D
+@export var icon_weapon_scythe: Texture2D
+@export var icon_ammo: Texture2D
+@export var icon_shard: Texture2D
+@export var icon_round: Texture2D
+
+@export_group("StyleBoxes (Opcionales)")
+## Si se asignan en el inspector, sustituyen directamente el StyleBox generado de las texturas.
+@export var combat_plate_style: StyleBox
+@export var ability_dock_style: StyleBox
+@export var ability_slot_style: StyleBox
+
 @export_group("Habilidades (barra de poderes)")
 @export var powers_anchor: PowersAnchor = PowersAnchor.BOTTOM_CENTER
 @export_range(0.4, 1.5, 0.05) var powers_scale: float = 1.0
 ## Separación extra sobre el borde inferior, en píxeles.
 @export var powers_extra_bottom: float = 0.0
-## Fichas claras con la tecla debajo (estilo Overwatch) en vez de las cajas oscuras.
+## Fichas claras heredadas (desactivado en el HUD gótico de hierro y cadenas).
 @export var powers_tiles: bool = false
 
 @export_group("Colores")
@@ -43,7 +79,7 @@ enum PowersAnchor { BOTTOM_CENTER, BOTTOM_LEFT, BOTTOM_RIGHT }
 
 ## Fracción de vida por debajo de la cual el número de vida usa `color_low`.
 @export_range(0.0, 1.0) var low_health_ratio: float = 0.25
-@export var margin: int = 24
+@export var margin: int = 8
 
 @export_group("Textos")
 @export var label_round: String = "RONDA"
@@ -52,9 +88,150 @@ enum PowersAnchor { BOTTOM_CENTER, BOTTOM_LEFT, BOTTOM_RIGHT }
 
 @export_group("Mira")
 @export var show_dot: bool = true
-@export var show_cross: bool = false
-@export var dot_radius: float = 2.0
-@export var cross_gap: float = 4.0
-@export var cross_arm: float = 8.0
-@export var cross_thickness: float = 2.0
-@export var crosshair_color: Color = Color(1.0, 1.0, 1.0, 0.9)
+@export var show_cross: bool = true
+@export var dot_radius: float = 1.0
+@export var cross_gap: float = 1.0
+@export var cross_arm: float = 2.0
+@export var cross_thickness: float = 1.0
+@export var crosshair_color: Color = Color(0.98, 0.94, 0.84, 0.92)
+
+
+## Devuelve la textura personalizada del recurso o el respaldo procedural PSX de HudPixelArt.
+func resolve_texture(key: StringName) -> Texture2D:
+	var result: Texture2D = null
+	match key:
+		&"orb_under":
+			result = orb_under_texture if orb_under_texture != null else HudPixelArt.get_orb_under()
+		&"orb_progress":
+			result = (
+				orb_progress_texture
+				if orb_progress_texture != null
+				else HudPixelArt.get_orb_progress()
+			)
+		&"orb_over":
+			result = orb_over_texture if orb_over_texture != null else HudPixelArt.get_orb_over()
+		&"faith_under":
+			result = (
+				faith_under_texture
+				if faith_under_texture != null
+				else HudPixelArt.get_faith_under()
+			)
+		&"faith_progress":
+			result = (
+				faith_progress_texture
+				if faith_progress_texture != null
+				else HudPixelArt.get_faith_progress()
+			)
+		&"faith_over":
+			result = (
+				faith_over_texture if faith_over_texture != null else HudPixelArt.get_faith_over()
+			)
+		&"stamina_under":
+			result = (
+				stamina_under_texture
+				if stamina_under_texture != null
+				else HudPixelArt.get_stamina_under()
+			)
+		&"stamina_progress":
+			result = (
+				stamina_progress_texture
+				if stamina_progress_texture != null
+				else HudPixelArt.get_stamina_progress()
+			)
+		&"stamina_over":
+			result = (
+				stamina_over_texture
+				if stamina_over_texture != null
+				else HudPixelArt.get_stamina_over()
+			)
+		&"iron_plate":
+			result = (
+				iron_plate_texture
+				if iron_plate_texture != null
+				else HudPixelArt.get_iron_plate_texture()
+			)
+		&"ability_slot":
+			result = (
+				ability_slot_texture
+				if ability_slot_texture != null
+				else HudPixelArt.get_slot_frame_texture()
+			)
+		&"ability_chain":
+			result = (
+				ability_chain_texture
+				if ability_chain_texture != null
+				else HudPixelArt.get_chain_divider_texture()
+			)
+		&"score_watermark":
+			result = (
+				score_watermark_texture
+				if score_watermark_texture != null
+				else HudPixelArt.get_score_runes_watermark()
+			)
+		&"gun":
+			result = icon_weapon_gun if icon_weapon_gun != null else DEFAULT_ICON_GUN
+		&"melee":
+			result = icon_weapon_sword if icon_weapon_sword != null else DEFAULT_ICON_MELEE
+		&"scythe":
+			result = (
+				icon_weapon_scythe if icon_weapon_scythe != null else HudPixelArt.get_scythe_icon()
+			)
+		&"ammo":
+			result = icon_ammo if icon_ammo != null else DEFAULT_ICON_AMMO
+		&"shard":
+			result = icon_shard if icon_shard != null else DEFAULT_ICON_SHARD
+		&"round":
+			result = icon_round if icon_round != null else DEFAULT_ICON_ROUND
+	return result
+
+
+## StyleBox 9-slice para la placa inferior derecha de arma, munición y Esquirlas.
+func make_combat_plate_style() -> StyleBox:
+	if combat_plate_style != null:
+		return combat_plate_style
+	return _make_nine_slice(
+		resolve_texture(&"iron_plate"), Color(0.94, 0.90, 0.92, 0.92), 5.0, 9.0, 5.0
+	)
+
+
+## StyleBox 9-slice para el contenedor centro-inferior de habilidades.
+func make_ability_dock_style() -> StyleBox:
+	if ability_dock_style != null:
+		return ability_dock_style
+	return _make_nine_slice(
+		resolve_texture(&"iron_plate"), Color(0.92, 0.88, 0.90, 0.92), 5.0, 6.0, 4.0
+	)
+
+
+## StyleBox 9-slice para cada ranura de habilidad (admite tinte según estado).
+func make_ability_slot_style(tint: Color) -> StyleBox:
+	if ability_slot_style != null:
+		var dup: StyleBox = ability_slot_style.duplicate() as StyleBox
+		if dup is StyleBoxTexture:
+			(dup as StyleBoxTexture).modulate_color = tint
+		return dup
+	return _make_nine_slice(resolve_texture(&"ability_slot"), tint, 4.0, 0.0, 0.0)
+
+
+## StyleBoxFlat compacto para las etiquetas de tecla de las habilidades.
+func make_key_badge_style(bg: Color, border: Color) -> StyleBoxFlat:
+	return ShopTheme.make_box(bg, border, 1, 2.0, 0.0, false)
+
+
+static func _make_nine_slice(
+	tex: Texture2D, mod: Color, margin_px: float, pad_x: float, pad_y: float
+) -> StyleBoxTexture:
+	var box := StyleBoxTexture.new()
+	box.texture = tex
+	box.modulate_color = mod
+	box.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	box.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	box.texture_margin_left = margin_px
+	box.texture_margin_top = margin_px
+	box.texture_margin_right = margin_px
+	box.texture_margin_bottom = margin_px
+	box.content_margin_left = pad_x
+	box.content_margin_right = pad_x
+	box.content_margin_top = pad_y
+	box.content_margin_bottom = pad_y
+	return box

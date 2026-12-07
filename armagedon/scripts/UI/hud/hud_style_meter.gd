@@ -1,20 +1,25 @@
 class_name HudStyleMeter
-extends VBoxContainer
-## Medidor de estilo del HUD (arriba a la derecha): Score, letra de combo (D..SSS) con su título,
-## multiplicador, barra que se vacía hasta que expira el combo y feed de los últimos puntos.
-## Lo crea `HudView`; escucha a `ScoreManager` y solo corre `_process` mientras hay algo animado.
+extends Control
+## Medidor de estilo transparente (esquina superior izquierda, #88):
+## Score, multiplicador/combo ("x1.2 (2)", "Alma Errante"), barra fina y feed sobre un emblema
+## de runas góticas con opacidad muy baja (0.24) para no restar visibilidad al Coliseo.
+## Mantiene `setup()` y `group_digits()` compatibles con ScoreScreen y ScorePreview.
 
-const WIDTH: float = 160.0
-const FEED_SIZE: int = 4
-const FEED_LIFE: float = 2.2
+const WIDTH: float = 148.0
+const BAR_WIDTH: float = 112.0
+const BAR_HEIGHT: float = 3.0
+const FEED_SIZE: int = 3
+const FEED_LIFE: float = 2.0
 const FEED_FADE: float = 0.5
 const FEED_MERGE_TIME: float = 0.6
-const BAR_HEIGHT: float = 5.0
 const BIG_REASON_POINTS: int = 1000
+const WATERMARK_SIZE := Vector2(136.0, 48.0)
 
 var _manager: ScoreManager
 var _config: ScoreConfig
 var _style: HudStyleData
+var _content: VBoxContainer
+var _watermark: TextureRect
 var _score_label: Label
 var _rank_row: HBoxContainer
 var _letter: Label
@@ -34,14 +39,27 @@ var _feed_counts: PackedInt32Array = PackedInt32Array()
 var _feed_life: PackedFloat32Array = PackedFloat32Array()
 
 
+func _exit_tree() -> void:
+	if _letter_tween != null and _letter_tween.is_valid():
+		_letter_tween.kill()
+	if is_instance_valid(_manager):
+		if _manager.score_changed.is_connected(_on_score_changed):
+			_manager.score_changed.disconnect(_on_score_changed)
+		if _manager.combo_changed.is_connected(_on_combo_changed):
+			_manager.combo_changed.disconnect(_on_combo_changed)
+		if _manager.points_awarded.is_connected(_on_points_awarded):
+			_manager.points_awarded.disconnect(_on_points_awarded)
+
+
 func setup(manager: ScoreManager, style: HudStyleData) -> void:
 	_manager = manager
 	_style = style
 	_config = manager.get_config() if manager != null else null
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	custom_minimum_size = Vector2(WIDTH, 0.0)
-	add_theme_constant_override("separation", 1)
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	custom_minimum_size = Vector2(WIDTH, 48.0)
 	_build()
+	set_process(false)
 	if _manager == null or _config == null:
 		return
 	_manager.score_changed.connect(_on_score_changed)
@@ -53,45 +71,71 @@ func setup(manager: ScoreManager, style: HudStyleData) -> void:
 
 
 func _build() -> void:
+	# Emblema/runas de fondo dedicado (self_modulate.a = 0.25) listo para textura final.
+	_watermark = TextureRect.new()
+	_watermark.name = "GothicRunesWatermark"
+	_watermark.texture = _style.resolve_texture(&"score_watermark")
+	_watermark.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_watermark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_watermark.position = Vector2(-4.0, -2.0)
+	_watermark.custom_minimum_size = WATERMARK_SIZE
+	_watermark.size = WATERMARK_SIZE
+	_watermark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_watermark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
+	_watermark.self_modulate = Color(0.92, 0.74, 0.40, _style.score_watermark_alpha)
+	add_child(_watermark)
+
+	_content = VBoxContainer.new()
+	_content.name = "ScoreContent"
+	_content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_content.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_content.position = Vector2(2.0, 0.0)
+	_content.custom_minimum_size = Vector2(WIDTH, 0.0)
+	_content.add_theme_constant_override("separation", 0)
+	add_child(_content)
+
 	var score_row := HBoxContainer.new()
-	score_row.alignment = BoxContainer.ALIGNMENT_END
+	score_row.alignment = BoxContainer.ALIGNMENT_BEGIN
 	score_row.add_theme_constant_override("separation", 4)
 	score_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(score_row)
-	_score_label = _make_label(score_row, "0", 40, _style.color_accent, true)
-	var pts := _make_label(score_row, "PTS", 10, _style.color_dim, false)
+	_content.add_child(score_row)
+	_score_label = _make_label(score_row, "0", 22, _style.color_accent, true)
+	var pts := _make_label(score_row, "PTS", 8, Color(0.88, 0.78, 0.62, 0.72), false)
 	pts.size_flags_vertical = Control.SIZE_SHRINK_END
 
 	_rank_row = HBoxContainer.new()
-	_rank_row.add_theme_constant_override("separation", 6)
+	_rank_row.add_theme_constant_override("separation", 5)
 	_rank_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_rank_row)
-	_letter = _make_label(_rank_row, "", 72, Color.WHITE, true)
-	_letter.custom_minimum_size = Vector2(58.0, 0.0)
+	_content.add_child(_rank_row)
+	_letter = _make_label(_rank_row, "", 26, Color.WHITE, true)
+	_letter.custom_minimum_size = Vector2(22.0, 0.0)
 	_letter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_letter.resized.connect(_center_letter_pivot)
+
 	var info := VBoxContainer.new()
 	info.alignment = BoxContainer.ALIGNMENT_CENTER
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.add_theme_constant_override("separation", 0)
+	info.add_theme_constant_override("separation", -1)
 	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_rank_row.add_child(info)
-	_title = _make_label(info, "", 11, Color.WHITE, false)
-	_mult = _make_label(info, "", 30, Color.WHITE, true)
+	_mult = _make_label(info, "", 16, Color.WHITE, true)
+	_title = _make_label(info, "", 9, Color(0.96, 0.90, 0.78, 0.94), false)
 
 	_bar = Control.new()
-	_bar.custom_minimum_size = Vector2(WIDTH, BAR_HEIGHT)
+	_bar.custom_minimum_size = Vector2(BAR_WIDTH, BAR_HEIGHT)
+	_bar.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bar.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_bar.draw.connect(_draw_bar)
-	add_child(_bar)
+	_content.add_child(_bar)
 
 	var feed := VBoxContainer.new()
-	feed.add_theme_constant_override("separation", 0)
+	feed.add_theme_constant_override("separation", -1)
 	feed.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(feed)
-	for i in FEED_SIZE:
-		var line := _make_label(feed, "", 11, Color.WHITE, false)
-		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_content.add_child(feed)
+	for _i: int in FEED_SIZE:
+		var line := _make_label(feed, "", 8, Color.WHITE, false)
+		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		line.visible = false
 		_feed_labels.append(line)
 
@@ -100,6 +144,7 @@ func _make_label(parent: Node, text: String, size: int, color: Color, numbers: b
 	var label := Label.new()
 	label.text = text
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var font: Font = _style.font_numbers if numbers else _style.font_text
 	if font != null:
 		label.add_theme_font_override("font", font)
@@ -107,16 +152,13 @@ func _make_label(parent: Node, text: String, size: int, color: Color, numbers: b
 	label.add_theme_font_size_override("font_size", roundi(float(size) * scale_factor))
 	label.add_theme_color_override("font_color", color)
 	label.add_theme_color_override("font_outline_color", _style.color_outline)
-	label.add_theme_constant_override("outline_size", _style.outline_size + 1)
+	label.add_theme_constant_override("outline_size", _style.outline_size)
 	parent.add_child(label)
 	return label
 
 
 func _center_letter_pivot() -> void:
 	_letter.pivot_offset = _letter.size * 0.5
-
-
-# ------------------------------------------------------------------ señales
 
 
 func _on_score_changed(total: int) -> void:
@@ -130,7 +172,7 @@ func _on_combo_changed(kills: int, _multiplier: float) -> void:
 	if index != _rank_index:
 		_apply_rank(index, index > _rank_index)
 	elif kills > 0:
-		_punch(1.2, 0.12)
+		_punch(1.18, 0.12)
 	_refresh_mult()
 	_wake()
 
@@ -158,9 +200,6 @@ func _on_points_awarded(points: int, reason: StringName) -> void:
 	_wake()
 
 
-# -------------------------------------------------------------- presentación
-
-
 func _apply_rank(index: int, rank_up: bool) -> void:
 	_rank_index = index
 	var active: bool = index >= 0 and index < _config.combo_rank_names.size()
@@ -172,11 +211,11 @@ func _apply_rank(index: int, rank_up: bool) -> void:
 	_bar_color = color
 	_letter.text = _config.combo_rank_names[index]
 	_letter.add_theme_color_override("font_color", color)
-	_title.add_theme_color_override("font_color", color)
+	_title.add_theme_color_override("font_color", color.lightened(0.2))
 	var keys: PackedStringArray = _config.combo_rank_title_keys
 	_title_base = tr(keys[index]) if index < keys.size() else ""
 	if rank_up:
-		_punch(1.9, 0.25)
+		_punch(1.55, 0.22)
 
 
 func _rank_color(index: int) -> Color:
@@ -195,10 +234,10 @@ func _refresh_mult() -> void:
 
 
 func _punch(amount: float, seconds: float) -> void:
-	if _letter_tween != null:
+	if _letter_tween != null and _letter_tween.is_valid():
 		_letter_tween.kill()
 	_letter.scale = Vector2.ONE * amount
-	_letter.modulate = Color(2.0, 2.0, 2.0)
+	_letter.modulate = Color(1.8, 1.8, 1.8)
 	_letter_tween = create_tween().set_ignore_time_scale(true).set_parallel(true)
 	(
 		_letter_tween
@@ -210,7 +249,7 @@ func _punch(amount: float, seconds: float) -> void:
 
 
 func _refresh_feed_text() -> void:
-	for i in FEED_SIZE:
+	for i: int in FEED_SIZE:
 		var line: Label = _feed_labels[i]
 		if i >= _feed_points.size():
 			line.visible = false
@@ -223,7 +262,7 @@ func _refresh_feed_text() -> void:
 			text += " x%d" % _feed_counts[i]
 		line.text = text
 		var is_kill: bool = _config.points_by_enemy_type.has(reason)
-		var color: Color = Color.WHITE if is_kill else _style.color_accent
+		var color: Color = Color(0.95, 0.92, 0.86, 0.9) if is_kill else _style.color_accent
 		if _feed_points[i] >= BIG_REASON_POINTS:
 			color = _style.color_main
 		line.add_theme_color_override("font_color", color)
@@ -237,7 +276,6 @@ func _wake() -> void:
 
 
 func _process(_delta: float) -> void:
-	# Tiempo real: el hit-stop (time_scale 0) no debe congelar el feed ni la barra.
 	var now: int = Time.get_ticks_usec()
 	var real_delta: float = clampf(float(now - _last_usec) / 1000000.0, 0.0, 0.1)
 	_last_usec = now
@@ -248,7 +286,7 @@ func _process(_delta: float) -> void:
 		_bar.queue_redraw()
 	busy = busy or ratio > 0.0
 	var removed: bool = false
-	for i in range(_feed_life.size() - 1, -1, -1):
+	for i: int in range(_feed_life.size() - 1, -1, -1):
 		_feed_life[i] -= real_delta
 		if _feed_life[i] <= 0.0:
 			_feed_points.remove_at(i)
@@ -258,7 +296,7 @@ func _process(_delta: float) -> void:
 			removed = true
 	if removed:
 		_refresh_feed_text()
-	for i in _feed_life.size():
+	for i: int in _feed_life.size():
 		_feed_labels[i].modulate.a = clampf(_feed_life[i] / FEED_FADE, 0.0, 1.0)
 	busy = busy or not _feed_life.is_empty()
 	if not busy:
@@ -268,15 +306,13 @@ func _process(_delta: float) -> void:
 func _draw_bar() -> void:
 	var w: float = _bar.size.x
 	var h: float = _bar.size.y
-	_bar.draw_rect(Rect2(0.0, 0.0, w, h), Color(0.0, 0.0, 0.0, 0.6))
-	var fill_w: float = w * _bar_ratio
+	_bar.draw_rect(Rect2(0.0, 0.0, w, h), Color(0.04, 0.02, 0.03, 0.42))
+	var fill_w: float = floorf(w * _bar_ratio)
 	if fill_w > 0.0:
 		var color: Color = _bar_color
 		if _bar_ratio < 0.25:
-			# Parpadea cuando el combo está por expirar.
 			color.a = 0.45 + 0.55 * absf(sin(float(Time.get_ticks_msec()) * 0.02))
-		_bar.draw_rect(Rect2(w - fill_w, 0.0, fill_w, h), color)
-	_bar.draw_rect(Rect2(0.0, 0.0, w, h), _style.color_accent, false, 1.0)
+		_bar.draw_rect(Rect2(0.0, 0.0, fill_w, h), color)
 
 
 ## Número con separador de miles (12,450).
@@ -284,7 +320,7 @@ static func group_digits(value: int) -> String:
 	var digits: String = str(absi(value))
 	var out: String = ""
 	var count: int = 0
-	for i in range(digits.length() - 1, -1, -1):
+	for i: int in range(digits.length() - 1, -1, -1):
 		out = digits[i] + out
 		count += 1
 		if count % 3 == 0 and i > 0:

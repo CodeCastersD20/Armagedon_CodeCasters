@@ -48,6 +48,7 @@ enum PowersAnchor { BOTTOM_CENTER, BOTTOM_LEFT, BOTTOM_RIGHT }
 @export_group("Textos")
 @export var label_round: String = "RONDA"
 @export var label_shards: String = "ALMAS"
+@export var label_score: String = "SCORE"
 
 @export_group("Mira")
 @export var show_dot: bool = true

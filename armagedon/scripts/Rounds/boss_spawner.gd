@@ -135,6 +135,8 @@ func _spawn_boss(
 		AudioManager.play_boss_avaricia_music()
 	elif circle_idx == 5:
 		AudioManager.play_boss_ira_music()
+	elif circle_idx == 6:
+		AudioManager.play_boss_herejia_music()
 	boss_spawned.emit(boss)
 
 
@@ -176,16 +178,17 @@ func spawn_debug_boss(profile: BossProfileData) -> void:
 
 
 func _circle_index_for_round(round_number: int) -> int:
-	if round_number <= CIRCLE_1_MAX_ROUND:
-		return 1
-	if round_number <= AudioManager.CIRCLE_2_MAX_ROUND:
-		return 2
-	if round_number <= AudioManager.CIRCLE_3_MAX_ROUND:
-		return 3
-	if round_number <= AudioManager.CIRCLE_4_MAX_ROUND:
-		return 4
-	if round_number <= AudioManager.CIRCLE_5_MAX_ROUND:
-		return 5
+	var limits: Array[int] = [
+		CIRCLE_1_MAX_ROUND,
+		AudioManager.CIRCLE_2_MAX_ROUND,
+		AudioManager.CIRCLE_3_MAX_ROUND,
+		AudioManager.CIRCLE_4_MAX_ROUND,
+		AudioManager.CIRCLE_5_MAX_ROUND,
+		AudioManager.CIRCLE_6_MAX_ROUND,
+	]
+	for i in limits.size():
+		if round_number <= limits[i]:
+			return i + 1
 	return 0
 
 

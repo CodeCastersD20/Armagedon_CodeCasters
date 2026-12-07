@@ -37,7 +37,13 @@ func step(delta: float, player: Node3D) -> bool:
 	if profile == null or player == null:
 		return false
 	var far: bool = _flat_distance(player) > profile.catch_up_distance
-	enemy.pressure_speed_multiplier = profile.catch_up_speed_multiplier if far else 1.0
+	var speed_mult: float = profile.catch_up_speed_multiplier if far else 1.0
+	var rate_mult: float = 1.0
+	for attack: BossAttack in _attacks:
+		attack.step_passive(delta, player)
+		speed_mult *= attack.get_speed_multiplier()
+		rate_mult *= attack.get_attack_rate_multiplier()
+	enemy.pressure_speed_multiplier = speed_mult
 	if _current != null:
 		var controls: bool = _current.step(delta, player)
 		if not _current.is_running():
@@ -46,7 +52,7 @@ func step(delta: float, player: Node3D) -> bool:
 		return controls
 	if _attacks.is_empty():
 		return false
-	_next_attack_left -= delta
+	_next_attack_left -= delta * rate_mult
 	if _next_attack_left > 0.0:
 		return false
 	_current = _pick_attack()
@@ -80,10 +86,13 @@ func _pick_attack() -> BossAttack:
 	for attack: BossAttack in _attacks:
 		total += maxf(attack.cfg.weight, 0.0)
 	if total <= 0.0:
-		return _attacks[randi() % _attacks.size()]
+		return null
 	var roll: float = randf() * total
 	for attack: BossAttack in _attacks:
-		roll -= maxf(attack.cfg.weight, 0.0)
+		var w: float = maxf(attack.cfg.weight, 0.0)
+		if w <= 0.0:
+			continue
+		roll -= w
 		if roll <= 0.0:
 			return attack
-	return _attacks.back()
+	return null

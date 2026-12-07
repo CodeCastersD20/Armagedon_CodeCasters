@@ -1,8 +1,10 @@
 class_name HudView
 extends Control
-## HUD gótico: emblema dorado con la vida, barra de Fe, cargas de dash, munición en un arco y
-## ronda/Esquirlas en una placa. Colores, tamaños y mira salen de `data/ui/hud/gothic.tres`.
-## Escucha señales (vida, Fe, dash, munición, ronda, Esquirlas) y solo reasigna texto al cambiar.
+## HUD gótico: ronda/cronómetro arriba a la izquierda, Score/combo arriba a la derecha, vida, Fe y
+## dash abajo a la izquierda, Esquirlas y munición (arco) abajo a la derecha.
+## Colores, tamaños y mira salen de `data/ui/hud/gothic.tres`.
+## Escucha señales (vida, Fe, dash, munición, ronda, Esquirlas, Score) y solo reasigna
+## texto al cambiar.
 
 const STYLE: HudStyleData = preload("res://data/ui/hud/gothic.tres")
 const ICONS: Dictionary = {
@@ -26,6 +28,7 @@ var _slots: Dictionary = {}
 var _player: Player
 var _manager: WeaponManager
 var _round_manager: RoundManager
+var _score_manager: ScoreManager
 var _last_round_text: String = ""
 var _override_font: Font
 var _override_font_scale: float = 1.0
@@ -83,6 +86,10 @@ func _connect_sources() -> void:
 		_round_manager.round_started.connect(_on_round_started)
 		_round_manager.round_time_changed.connect(_on_time_changed)
 		_round_manager.rest_time_changed.connect(_on_time_changed)
+	_score_manager = get_tree().get_first_node_in_group("score_manager") as ScoreManager
+	if _score_manager != null:
+		_score_manager.score_changed.connect(_on_score_changed)
+		_score_manager.combo_changed.connect(_on_combo_changed)
 	_apply_style()
 
 
@@ -124,7 +131,16 @@ func _build_gothic() -> void:
 	_hud_bar(faith_row, "faith_bar", Vector2(80.0, 9.0), _style.color_faith, 0)
 	_label(faith_row, "faith", "0", _style.font_small, _style.color_faith)
 	_pips_block(col)
-	var right: Container = _anchored(Control.PRESET_BOTTOM_RIGHT, _arch())
+	var bottom_right: Container = _anchored(Control.PRESET_BOTTOM_RIGHT, HBoxContainer.new())
+	bottom_right.add_theme_constant_override("separation", 8)
+	var shard_plate := _plate()
+	shard_plate.size_flags_vertical = Control.SIZE_SHRINK_END
+	shard_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bottom_right.add_child(shard_plate)
+	_caption_value(shard_plate, "shards", _style.label_shards, "shard")
+	var right := _arch()
+	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bottom_right.add_child(right)
 	var ammo_col := _vbox(right, 0)
 	ammo_col.alignment = BoxContainer.ALIGNMENT_CENTER
 	var icon_row := _hbox(ammo_col, 0)
@@ -134,10 +150,24 @@ func _build_gothic() -> void:
 	ammo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var max_label := _label(ammo_col, "ammo_max", "", _style.font_small - 4, _style.color_accent)
 	max_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var top: Container = _anchored(Control.PRESET_TOP_RIGHT, _plate())
-	var top_row := _hbox(top, 12)
-	_caption_value(top_row, "round", _style.label_round, "round")
-	_caption_value(top_row, "shards", _style.label_shards, "shard")
+	var top_left: Container = _anchored(Control.PRESET_TOP_LEFT, _plate())
+	_caption_value(top_left, "round", _style.label_round, "round")
+	_score_block()
+
+
+## Placa arriba a la derecha: Score grande y, debajo, el combo (solo visible si hay combo).
+func _score_block() -> void:
+	var top_right: Container = _anchored(Control.PRESET_TOP_RIGHT, _plate())
+	var col := _vbox(top_right, 0)
+	var score_row := _hbox(col, 6)
+	score_row.alignment = BoxContainer.ALIGNMENT_END
+	if _style.show_captions:
+		_label(score_row, "", _style.label_score, _style.font_small, _style.color_dim)
+	var score_label := _label(score_row, "score", "0", _style.font_big - 10, _style.color_accent)
+	score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var combo_label := _label(col, "combo", "", _style.font_small, _style.color_main)
+	combo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	combo_label.visible = false
 
 
 # ------------------------------------------------------------------- helpers UI
@@ -299,6 +329,9 @@ func _refresh_all() -> void:
 	_refresh_ammo()
 	_refresh_round()
 	_on_balance_changed(CurrencyManager.balance, 0)
+	if _score_manager != null:
+		_on_score_changed(_score_manager.get_score())
+		_on_combo_changed(_score_manager.get_combo_kills(), _score_manager.get_multiplier())
 	for node: Variant in _slots.values():
 		if node is HudBar:
 			(node as HudBar).snap()
@@ -430,6 +463,17 @@ func _on_balance_changed(new_balance: int, _delta: int) -> void:
 	if _style == null:
 		return
 	_set_text("shards", str(new_balance))
+
+
+func _on_score_changed(total: int) -> void:
+	_set_text("score", str(total))
+
+
+func _on_combo_changed(kills: int, multiplier: float) -> void:
+	var active: bool = kills > 0
+	_set_visible("combo", active)
+	if active:
+		_set_text("combo", "COMBO x%.1f  %d" % [multiplier, kills])
 
 
 # ------------------------------------------------------------ mira y poderes

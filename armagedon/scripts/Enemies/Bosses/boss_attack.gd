@@ -68,6 +68,21 @@ func on_boss_died() -> void:
 	pass
 
 
+## Paso pasivo por frame físico (incluso cuando otro ataque está activo).
+func step_passive(_delta: float, _player: Node3D) -> void:
+	pass
+
+
+## Multiplicador pasivo de velocidad de movimiento del jefe.
+func get_speed_multiplier() -> float:
+	return 1.0
+
+
+## Multiplicador pasivo de ritmo de enfriamiento entre ataques.
+func get_attack_rate_multiplier() -> float:
+	return 1.0
+
+
 ## Punto al que apunta el ataque (base: donde está el jugador).
 func _choose_target(player: Node3D) -> Vector3:
 	return player.global_position if player != null else enemy.global_position

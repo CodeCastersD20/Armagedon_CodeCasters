@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="FraudeStealWeaponData" format=3]
+
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Fraude/fraude_steal_weapon_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Fraude/fraude_steal_weapon_attack.gd" id="2_attack"]
+
+[resource]
+script = ExtResource("1_data")
+display_name = "Robar arma"
+attack_script = ExtResource("2_attack")
+weight = 1.0
+telegraph_seconds = 0.9
+stop_while_telegraphing = true
+lucifer_warning = true
+marker_color = Color(0.85, 0.25, 0.95, 0.55)
+damage = 28.0
+radius = 4.5
+steal_duration = 5.0

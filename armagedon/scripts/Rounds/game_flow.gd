@@ -97,6 +97,8 @@ var _slam_rock_id: int = 0
 var _atmosphere: CircleAtmosphere
 var _vignette: DamageVignette
 var _cinematic_hidden_items: Array[CanvasItem] = []
+var _score_manager: ScoreManager
+var _score_screen: ScoreScreen
 
 
 func _ready() -> void:
@@ -123,6 +125,8 @@ func _resolve_world_refs() -> void:
 	_player = get_tree().get_first_node_in_group("player") as Player
 	if _round_manager == null:
 		_round_manager = get_tree().get_first_node_in_group("round_manager") as RoundManager
+	_score_manager = get_tree().get_first_node_in_group("score_manager") as ScoreManager
+	_score_screen = get_tree().get_first_node_in_group("score_screen") as ScoreScreen
 	if _player == null:
 		push_error("GameFlow: no se encontró Player en el grupo 'player'")
 		return
@@ -457,12 +461,27 @@ func _run_escape_cinematic() -> void:
 	)
 	await _tween.finished
 
-	# 4. Restaurar tiempo, liberar mouse y volver a la pantalla Play.
+	# 4. Restaurar tiempo, liberar mouse, mostrar el Score y volver a la pantalla Play.
 	Engine.time_scale = 1.0
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	await _show_score_screen()
 	if _round_manager != null:
 		_round_manager.reset_to_idle()
 	get_tree().change_scene_to_file(PLAY_MENU_SCENE_PATH)
+
+
+## Pantalla de Score (GDD §16.3) sobre el blanco del escape; espera a que el jugador continúe.
+func _show_score_screen() -> void:
+	if _score_manager == null or _score_screen == null:
+		return
+	_score_screen.show_result(
+		_score_manager.get_score(),
+		_score_manager.get_rank(),
+		_score_manager.get_final_round(),
+		_score_manager.get_previous_best(),
+		_score_manager.was_new_best()
+	)
+	await _score_screen.closed
 
 
 func _spawn_crater(center: Vector3) -> void:

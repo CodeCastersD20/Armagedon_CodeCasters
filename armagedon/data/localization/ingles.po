@@ -365,3 +365,24 @@ msgstr "The Wrapped Boss"
 
 msgid "intro.skip_hint"
 msgstr "Hold ENTER to skip"
+
+msgid "score.title"
+msgstr "YOU ESCAPED"
+
+msgid "score.final"
+msgstr "Score"
+
+msgid "score.rank"
+msgstr "Rank"
+
+msgid "score.round"
+msgstr "Round reached: %d"
+
+msgid "score.best"
+msgstr "Best Score: %d"
+
+msgid "score.new_best"
+msgstr "New record!"
+
+msgid "score.continue"
+msgstr "Continue"

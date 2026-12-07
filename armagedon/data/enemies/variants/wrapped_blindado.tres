@@ -21,6 +21,7 @@ color = Color(0.7, 0.75, 0.8, 1)
 [resource]
 script = ExtResource("1_edata")
 display_name = "The Wrapped Blindado"
+enemy_type = &"the_wrapped"
 max_health = 260.0
 contact_damage = 30.0
 move_speed = 2.8

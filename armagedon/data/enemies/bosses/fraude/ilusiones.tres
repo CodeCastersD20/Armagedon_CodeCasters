@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="FraudeIllusionsData" format=3]
+
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Fraude/fraude_illusions_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Fraude/fraude_illusions_attack.gd" id="2_attack"]
+
+[resource]
+script = ExtResource("1_data")
+display_name = "Ilusiones"
+attack_script = ExtResource("2_attack")
+weight = 1.0
+telegraph_seconds = 0.9
+stop_while_telegraphing = true
+lucifer_warning = false
+marker_color = Color(0.65, 0.25, 0.9, 0.55)
+damage = 0.0
+radius = 4.0
+illusion_count = 2
+illusion_duration = 8.0
+spawn_radius = 7.0
+illusion_speed = 4.5
+illusion_color = Color(0.65, 0.3, 0.9, 0.8)

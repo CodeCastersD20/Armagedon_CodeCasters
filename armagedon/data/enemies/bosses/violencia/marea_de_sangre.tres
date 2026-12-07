@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ViolenciaBloodTideData" format=3]
+
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Violencia/violencia_blood_tide_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Violencia/violencia_blood_tide_attack.gd" id="2_attack"]
+
+[resource]
+script = ExtResource("1_data")
+display_name = "Marea de sangre"
+attack_script = ExtResource("2_attack")
+weight = 1.0
+telegraph_seconds = 1.25
+stop_while_telegraphing = true
+lucifer_warning = true
+marker_color = Color(0.75, 0.05, 0.1, 0.55)
+damage = 42.0
+radius = 4.0
+wave_speed = 10.0
+wave_width = 46.0
+wave_depth = 2.2
+jump_clearance_height = 0.9
+wave_color = Color(0.65, 0.04, 0.08, 0.85)

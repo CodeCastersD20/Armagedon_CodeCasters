@@ -1,8 +1,13 @@
 [gd_resource type="Resource" script_class="BossProfileData" format=3]
 
 [ext_resource type="Script" path="res://scripts/Enemies/Bosses/boss_profile_data.gd" id="1_profile"]
+[ext_resource type="Resource" path="res://data/enemies/bosses/fraude/ilusiones.tres" id="2_ilusiones"]
+[ext_resource type="Resource" path="res://data/enemies/bosses/fraude/asesino_a_la_espalda.tres" id="3_asesino"]
+[ext_resource type="Resource" path="res://data/enemies/bosses/fraude/disfraz.tres" id="4_disfraz"]
+[ext_resource type="Resource" path="res://data/enemies/bosses/fraude/robar_arma.tres" id="5_robar"]
 
 [resource]
 script = ExtResource("1_profile")
 circle_index = 8
 display_name = "Jefe de Fraude"
+attacks = Array[Resource("res://scripts/Enemies/Bosses/boss_attack_data.gd")]([ExtResource("2_ilusiones"), ExtResource("3_asesino"), ExtResource("4_disfraz"), ExtResource("5_robar")])

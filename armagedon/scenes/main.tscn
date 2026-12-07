@@ -1,4 +1,4 @@
-[gd_scene load_steps=21 format=3 uid="uid://bpc7csnghp6"]
+[gd_scene load_steps=24 format=3 uid="uid://bpc7csnghp6"]
 
 [ext_resource type="PackedScene" uid="uid://b0p43fgmh6ths" path="res://scenes/UI/MainHud.tscn" id="2_0wfyh"]
 [ext_resource type="PackedScene" uid="uid://8y0dvplsaxko" path="res://scenes/World/World.tscn" id="2_world"]
@@ -20,6 +20,9 @@
 [ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/ui/SFX_Fall_Impact.wav" id="18_fall"]
 [ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/ui/SFX_Grace_Shatter.wav" id="19_grace"]
 [ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/ui/SFX_Bell_Truce.wav" id="20_bell"]
+[ext_resource type="Script" path="res://scripts/Score/score_manager.gd" id="21_score"]
+[ext_resource type="Resource" path="res://data/score_config.tres" id="22_scorecfg"]
+[ext_resource type="PackedScene" path="res://scenes/UI/ScoreScreen.tscn" id="23_scorescreen"]
 
 [node name="Main" type="Node3D" unique_id=499188323]
 
@@ -33,6 +36,8 @@
 script = ExtResource("15_upgapplier")
 
 [node name="PauseMenu" parent="." instance=ExtResource("4_pause")]
+
+[node name="ScoreScreen" parent="." instance=ExtResource("23_scorescreen")]
 
 [node name="PsxPostProcess" parent="." unique_id=1015801590 instance=ExtResource("3_post")]
 
@@ -53,6 +58,10 @@ sfx_bell_truce = ExtResource("20_bell")
 [node name="HordeSpawner" type="Node" parent="." unique_id=561283717]
 script = ExtResource("9_horde")
 config = ExtResource("10_hordecfg")
+
+[node name="ScoreManager" type="Node" parent="."]
+script = ExtResource("21_score")
+config = ExtResource("22_scorecfg")
 
 [node name="FaithPowerManager" type="Node" parent="."]
 script = ExtResource("13_faithmgr")

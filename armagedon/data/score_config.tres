@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ScoreConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/Score/score_config.gd" id="1_score"]
+
+[resource]
+script = ExtResource("1_score")
+points_by_enemy_type = {
+&"demonio": 120,
+&"jefe": 2500,
+&"lucifer": 15000,
+&"squeletor": 50,
+&"the_wrapped": 350
+}
+combo_start_window = 0.5
+combo_expire_time = 1.5
+combo_step = 0.1
+combo_max_multiplier = 5.0
+round_clear_points_per_round = 500
+faith_orb_points = 15
+faith_power_level_points = 250
+rank_thresholds = PackedInt32Array(0, 15000, 40000, 80000, 150000)
+rank_names = PackedStringArray("D", "C", "B", "A", "S")

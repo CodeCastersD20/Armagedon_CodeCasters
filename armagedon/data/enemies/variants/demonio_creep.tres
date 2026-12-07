@@ -28,6 +28,7 @@ color = Color(0.7, 0.3, 1, 1)
 [resource]
 script = ExtResource("1_edata")
 display_name = "Demonio Escupe-creep"
+enemy_type = &"demonio"
 max_health = 80.0
 contact_damage = 21.0
 move_speed = 3.15

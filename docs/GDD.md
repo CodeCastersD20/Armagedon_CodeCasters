@@ -533,11 +533,12 @@ Cada columna se evalúa de forma independiente al morir el enemigo (un mismo ene
 - **Ranuras de poderes** (centro): íconos de ejemplo, solo boceto (no son necesariamente poderes de Fe).
 - **Munición:** cargador (la reserva es infinita).
 - **Mira** al centro: un punto dorado.
-- **Estilo:** HUD gótico único (`data/ui/hud/gothic.tres`): emblema dorado con la vida, barra de Fe, cargas de dash, munición bajo un arco y ronda/Esquirlas en una placa arriba a la derecha.
+- **Estilo:** HUD gótico único (`data/ui/hud/gothic.tres`): emblema dorado con la vida, barra de Fe, cargas de dash, Esquirlas en una placa a la izquierda del arco de munición (abajo a la derecha), ronda y cronómetro en una placa arriba a la izquierda, y Score y combo en una placa arriba a la derecha.
 - **Indicador de daño:** un arco rojo alrededor de la mira apunta hacia quien pegó (sigue el giro del jugador) y se desvanece en ~1,3 s; el daño sin origen (zonas) enciende un anillo tenue.
-- **Ronda actual** y **cronómetro** (ascendente desde 00:00). **[PENDIENTE]** Score y combo en pantalla.
+- **Ronda actual** y **cronómetro** (ascendente desde 00:00), arriba a la izquierda.
+- **Score** (arriba a la derecha) y, debajo, el **combo** (`COMBO x1.3  5`: multiplicador y bajas), visible solo mientras hay combo (§16.1).
 
-**Menús:** splash ("Presiona cualquier tecla para descender"), tienda del Mercante. **[PENDIENTE]** pausa, pantalla de escape con Score. **Opciones:** límite de FPS y V-Sync (ver §17.4); el resto de ajustes **[PENDIENTE]**.
+**Menús:** splash ("Presiona cualquier tecla para descender"), tienda del Mercante. **Pantalla de Score** al escapar (`scenes/UI/ScoreScreen.tscn`, tras el destello blanco): Score final, rango (§16.3), ronda alcanzada, mejor Score y aviso de nuevo récord; «Continuar» vuelve al menú. **[PENDIENTE]** pausa. **Opciones:** límite de FPS y V-Sync (ver §17.4); el resto de ajustes **[PENDIENTE]**.
 
 **Pantalla de inicio** (`scenes/UI/PlayMenu.tscn`, escena principal): fondo 3D en vivo (`scenes/UI/TitleStage.tscn`) con la sala de ladrillo morado, la Puerta del Infierno de la intro (calavera, pentagramas), el rayo rojo, pilares con antorchas, brasas y Zahariel de espaldas con las alas abiertas (clip `splash_pose`); la cámara orbita despacio. Encima, el logo «Armageddon» y "Presiona cualquier tecla para descender" parpadeando. Al pulsar cualquier tecla, botón del mouse o del mando, el logo sube y aparece el menú: **Jugar** (elegir slot), **Configuración** y **Salir**.
 

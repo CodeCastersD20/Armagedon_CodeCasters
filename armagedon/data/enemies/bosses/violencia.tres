@@ -1,8 +1,13 @@
 [gd_resource type="Resource" script_class="BossProfileData" format=3]
 
 [ext_resource type="Script" path="res://scripts/Enemies/Bosses/boss_profile_data.gd" id="1_profile"]
+[ext_resource type="Resource" path="res://data/enemies/bosses/violencia/centauro_arquero.tres" id="2_centauro"]
+[ext_resource type="Resource" path="res://data/enemies/bosses/violencia/marea_de_sangre.tres" id="3_marea"]
+[ext_resource type="Resource" path="res://data/enemies/bosses/violencia/lluvia_de_fuego.tres" id="4_lluvia"]
+[ext_resource type="Resource" path="res://data/enemies/bosses/violencia/bosque_de_espinas.tres" id="5_bosque"]
 
 [resource]
 script = ExtResource("1_profile")
 circle_index = 7
 display_name = "Jefe de Violencia"
+attacks = Array[Resource("res://scripts/Enemies/Bosses/boss_attack_data.gd")]([ExtResource("2_centauro"), ExtResource("3_marea"), ExtResource("4_lluvia"), ExtResource("5_bosque")])

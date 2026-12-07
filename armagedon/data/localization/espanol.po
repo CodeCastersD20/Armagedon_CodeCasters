@@ -365,3 +365,24 @@ msgstr "Jefe The Wrapped"
 
 msgid "intro.skip_hint"
 msgstr "Mantén ENTER para saltar"
+
+msgid "score.title"
+msgstr "HAS ESCAPADO"
+
+msgid "score.final"
+msgstr "Score"
+
+msgid "score.rank"
+msgstr "Rango"
+
+msgid "score.round"
+msgstr "Ronda alcanzada: %d"
+
+msgid "score.best"
+msgstr "Mejor Score: %d"
+
+msgid "score.new_best"
+msgstr "¡Nuevo récord!"
+
+msgid "score.continue"
+msgstr "Continuar"

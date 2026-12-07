@@ -67,16 +67,15 @@ Al vencer al jefe no se pasa de golpe al siguiente círculo; el jugador vive un 
 1. El jefe muere: el cronómetro se para y la horda se limpia (estado `TRANSITION`).
 2. Respiro de 6 s sin enemigos para recoger los drops.
 3. Aparece el **Sello del Jefe** (un haz de luz marca dónde). El jugador lo rompe con **F**.
-4. Viaje de la opción elegida. El círculo cambia (niebla, cielo, luna y tinte de la arena) cuando el jugador no ve la arena.
+4. Viaje de la opción sorteada. El círculo cambia (niebla, cielo, luna y tinte de la arena) cuando el jugador no ve la arena.
 5. Llegada a la arena del nuevo círculo con el cartel del nombre, y luego descanso con el Mercader.
 
-**Opciones** (se elige una en `data/rounds/circle_transition_config.tres` → `selected`, o en el menú debug F1). Valores en `data/rounds/transitions/*.tres` (`TODO(GDD)`).
+**Opciones:** en cada paso de círculo (p. ej. Limbo → Lujuria) se sortea una al azar de `options` en `data/rounds/circle_transition_config.tres`, **sin repetir la del paso anterior** (`random_order = true`). Para fijar una: `random_order = false` + `selected`, o forzarla en el menú debug F1 (botón «Al azar» para volver al sorteo). Valores en `data/rounds/transitions/*.tres` (`TODO(GDD)`).
 
 | Opción | Estado | Qué pasa |
 |---|---|---|
 | **A. Elevador del Mercader** | Hecha | El sello aparece sobre la plataforma central (a ras del suelo). Bajan cadenas y la plataforma desciende por un pozo de **catacumba**: osario de huesos y cráneos, nichos, antorchas con fuego 2D, cráneos y brazos esqueléticos que se lanzan al pasar y almas que gritan. Todo se puede romper a tiros. En la plataforma se puede caminar pero no saltar ni esquivar (una pared invisible en el borde evita caer). Tras un fundido llega colgada de las cadenas sobre la arena nueva y encaja en el hueco. Se puede mirar y disparar. |
 | **E. Visión del arcángel** | Hecha | El alma del jefe entra en Zahariel y hay un destello. Visión en un vacío: el nombre del círculo, siluetas que esperan y una frase. Despierta en la arena levantándose del suelo. |
-| **B. Puerta y escalera** | Hecha | Se abre una reja en el muro sur y el jugador la cruza. Baja **a pie** por una escalera de caracol de catacumba (antorchas, cráneos que se lanzan, inscripción "Lasciate ogne speranza"). Al fondo, un umbral de luz lo devuelve a la arena nueva por la reja, que cae de golpe tras él. Si cae o se sale, vuelve al último punto seguro. Si no llega en `max_wait_seconds` (90 s), la transición sigue sola. |
 | **D. La arena se hunde** | Hecha | Con el jugador en la plataforma central, el suelo cae por anillos de fuera a dentro sobre un abismo rojo. El pilar baja por el pozo de catacumba y **emerge desde abajo** por el hueco central en la arena nueva. |
 | **C. Barca de Caronte** | Hecha | En el muro oeste se abre un paso de niebla con el farol de Caronte y el jugador lo cruza. Va de pie en la barca por un río negro entre columnas de roca: Caronte rema, salen brazos del agua, cruzan almas, hay cráneos en las rocas y el nombre del círculo asoma en la niebla. Se puede mirar y disparar. Un arco de luz en la orilla lo devuelve a la arena nueva por el mismo paso, que se cierra. |
 
@@ -462,7 +461,7 @@ Diseño completo, diagrama cenital y justificación de flujo en `docs/arena_layo
 - **Geometría:** Coliseo circular poligonal (`24` lados, estética low-poly PSX) en `armagedon/scenes/World/coliseo.tscn`, con suelo plano, muralla perimetral cerrada y texturizado `TEXTURE_FILTER_NEAREST` compatible con el tinte dinámico de `CircleAtmosphere`.
 - **Radio jugable (suelo):** `25.0 m` (diámetro total `50.0 m`, área total `1,963.5 m²`, `~1,885 m²` fuera del foso central).
 - **Muralla exterior:** Radio externo `27.0 m` (grosor `2.0 m`), altura `12.0 m`.
-- **Punto focal (Norte, `Z = -26 m`):** Aguja de roca elevada (`AgujaTrono`, `Height: 24.0 m`, `Radius: 5.0 m`) incrustada en el muro norte, con línea de visión despejada desde el centro y el spawn del jugador `(0, 0.1, 15)`. La muralla Sur (`(0, 0, 24.6)`) queda libre para la compuerta de transición de círculo (`GateStairsTransition`).
+- **Punto focal (Norte, `Z = -26 m`):** Aguja de roca elevada (`AgujaTrono`, `Height: 24.0 m`, `Radius: 5.0 m`) incrustada en el muro norte, con línea de visión despejada desde el centro y el spawn del jugador `(0, 0.1, 15)`. La muralla Sur (`(0, 0, 24.6)`) queda libre (antes la usaba la transición «Puerta y escalera», eliminada).
 - **Colisiones y rendimiento (§17):** Suelo físico en 8 losas simples (`SueloColision`), un único `StaticBody3D` (`CoberturasColision`) con `BoxShape3D` simples para coberturas y rampas, y cero colisiones en props decorativos, portones o escombros.
 
 ### 10.2 Flujo y capacidad (tope de 30 enemigos)
@@ -533,12 +532,12 @@ Cada columna se evalúa de forma independiente al morir el enemigo (un mismo ene
 - **Ranuras de poderes** (centro): íconos de ejemplo, solo boceto (no son necesariamente poderes de Fe).
 - **Munición:** cargador (la reserva es infinita).
 - **Mira** al centro: un punto dorado.
-- **Estilo:** HUD gótico único (`data/ui/hud/gothic.tres`): emblema dorado con la vida, barra de Fe, cargas de dash, Esquirlas en una placa a la izquierda del arco de munición (abajo a la derecha), ronda y cronómetro en una placa arriba a la izquierda, y Score y combo en una placa arriba a la derecha.
+- **Estilo:** HUD gótico único (`data/ui/hud/gothic.tres`): emblema dorado con la vida, barra de Fe, cargas de dash, Esquirlas en una placa a la izquierda del arco de munición (abajo a la derecha), ronda y cronómetro en una placa arriba a la izquierda, y el medidor de estilo (Score y combo) arriba a la derecha.
 - **Indicador de daño:** un arco rojo alrededor de la mira apunta hacia quien pegó (sigue el giro del jugador) y se desvanece en ~1,3 s; el daño sin origen (zonas) enciende un anillo tenue.
 - **Ronda actual** y **cronómetro** (ascendente desde 00:00), arriba a la izquierda.
-- **Score** (arriba a la derecha) y, debajo, el **combo** (`COMBO x1.3  5`: multiplicador y bajas), visible solo mientras hay combo (§16.1).
+- **Medidor de estilo** (arriba a la derecha): Score, letra del combo (D..SSS) con su título y bajas, multiplicador, barra que se vacía hasta que expira el combo y un feed con los últimos puntos (`+120 DEMONIO`, `+2,000 RONDA`), §16.1.
 
-**Menús:** splash ("Presiona cualquier tecla para descender"), tienda del Mercante. **Pantalla de Score** al escapar (`scenes/UI/ScoreScreen.tscn`, tras el destello blanco): Score final, rango (§16.3), ronda alcanzada, mejor Score y aviso de nuevo récord; «Continuar» vuelve al menú. **[PENDIENTE]** pausa. **Opciones:** límite de FPS y V-Sync (ver §17.4); el resto de ajustes **[PENDIENTE]**.
+**Menús:** splash ("Presiona cualquier tecla para descender"), tienda del Mercante. **Pantalla de Score** al escapar (`scenes/UI/ScoreScreen.tscn`, tras el destello blanco): marco gótico con rayos de luz y brasas, título y subtítulo (ronda y tiempo jugado), emblema con el rango E..SSS (§16.3) que cae como un sello, desglose animado (bajas, mejor combo, rondas, bono de tiempo, Fe), total que cuenta hacia arriba, mejor Score y aviso de nuevo récord. Enter salta la animación; otra pulsación (o clic en «Continuar») vuelve al menú. **[PENDIENTE]** pausa. **Opciones:** límite de FPS y V-Sync (ver §17.4); el resto de ajustes **[PENDIENTE]**.
 
 **Pantalla de inicio** (`scenes/UI/PlayMenu.tscn`, escena principal): fondo 3D en vivo (`scenes/UI/TitleStage.tscn`) con la sala de ladrillo morado, la Puerta del Infierno de la intro (calavera, pentagramas), el rayo rojo, pilares con antorchas, brasas y Zahariel de espaldas con las alas abiertas (clip `splash_pose`); la cámara orbita despacio. Encima, el logo «Armageddon» y "Presiona cualquier tecla para descender" parpadeando. Al pulsar cualquier tecla, botón del mouse o del mando, el logo sube y aparece el menú: **Jugar** (elegir slot), **Configuración** y **Salir**.
 
@@ -634,10 +633,11 @@ Clave de color: gris ceniza (Tierra, tomas 1-3), oro (gracia de Zahariel, se apa
 Premia la agresividad en combate (combos sin recibir daño), la eficiencia al limpiar rondas y el progreso en el descenso. El golpe crítico **no** afecta el puntaje.
 
 ### 16.1 Combo y multiplicador
-- **Inicio del combo:** matar **2 enemigos en `≤ 0.5 s`**. La primera baja puntúa a `×1.0`; al concretarse la segunda dentro de la ventana, el combo inicia con `bajas_en_combo = 2`.
+- **Inicio del combo:** matar **2 enemigos en `≤ 2 s`**. La primera baja puntúa a `×1.0`; al concretarse la segunda dentro de la ventana, el combo inicia con `bajas_en_combo = 2`.
 - **Extensión del combo:** cada baja adicional dentro de la ventana de mantenimiento suma `+1` a `bajas_en_combo` y aumenta el multiplicador.
-- **Ventana de expiración:** si pasan **`1.5 s`** sin matar a ningún enemigo, el combo expira (`bajas_en_combo = 0`, multiplicador vuelve a `×1.0`).
-- **Ruptura por daño:** recibir cualquier golpe enemigo **rompe el combo de inmediato** (`bajas_en_combo = 0`, multiplicador vuelve a `×1.0`), sin restar puntos acumulados.
+- **Ventana de expiración:** si pasan **`4 s`** sin matar a ningún enemigo, el combo expira (`bajas_en_combo = 0`, multiplicador vuelve a `×1.0`). Cada baja recarga la ventana completa. (Antes `0.5 s` / `1.5 s`: se relajó porque mantener el combo era demasiado difícil.)
+- **Golpe recibido:** recibir un golpe **recorta el combo a la mitad** (`bajas_en_combo = floor(bajas × 0.5)`); si queda por debajo de 2, se rompe (`×1.0`). No resta puntos acumulados.
+- **Medidor de estilo (HUD):** según `bajas_en_combo` se muestra una letra con el mismo título celestial que el rango final (§16.3): **D** (2 bajas), **C** (5), **B** (9), **A** (14), **S** (20), **SS** (28), **SSS** (40, tope `×5.0`), con una barra que se vacía hasta que expira el combo.
 - **Fórmula oficial del multiplicador:** `multiplicador = min(1.0 + 0.1 × bajas_en_combo, 5.0)`. El tope de **`×5.0`** se alcanza a las **40 bajas consecutivas** en combo. El puntaje de cada baja se redondea al entero más cercano (`roundi`).
 
 ### 16.2 Tabla de puntos base y bonos
@@ -653,7 +653,7 @@ Premia la agresividad en combate (combos sin recibir daño), la eficiencia al li
 | **Bono de ronda por tiempo** | `1,000 × factor` (Score) / `100 × factor` (Esq.) | No | Sin límite de tiempo (§3 y `round_config.gd`): `factor = max(0.25, 90 / (90 + t))` según los segundos `t` que tardó la ronda |
 | **Fe recuperada (esfera azul)** | `15 / esfera` | No | Equivalente a `1 pt` por punto de Fe restaurado (no aplica a la recarga comprada en tienda) |
 | **Poder de Fe recuperado** | `250 / nivel` | No | Al adquirir o subir de nivel un Poder de Fe en la tienda |
-| **Golpe recibido** | `0` (sin resta) | — | **Rompe el combo** (`bajas_en_combo = 0`, multiplicador `×1.0`). Se elimina la penalización previa de `−50` para evitar puntajes negativos y centrar el castigo en perder el multiplicador |
+| **Golpe recibido** | `0` (sin resta) | — | **Recorta el combo a la mitad** (se rompe si quedan menos de 2 bajas). Se elimina la penalización previa de `−50` para evitar puntajes negativos y centrar el castigo en perder el multiplicador |
 
 ### 16.3 Tabla de rangos
 
@@ -661,11 +661,16 @@ Al finalizar la partida (escape con HP = 0), la pantalla de Score asigna un rang
 
 | Rango | Título | Umbral de puntaje | Referencia de partida |
 |---|---|---|---|
-| **D** | Alma Errante | `0 – 14,999 pts` | Partida inicial (rondas 1–3) |
-| **C** | Centinela Caído | `15,000 – 39,999 pts` | Supervivencia temprana (rondas 4–6) |
-| **B** | Verdugo Celestial | `40,000 – 79,999 pts` | Partida sólida con combos regulares (rondas 7–9) |
-| **A** | Serafín de Guerra | `80,000 – 149,999 pts` | Supera al primer Jefe (ronda 10+) con combos constantes |
-| **S** | **Arcángel Supremo** | `150,000+ pts` | Dominio total: múltiples jefes, combos altos cerca de `×5.0` y rondas limpias con bono de tiempo |
+| **E** | Penitente | `0 – 9,999 pts` | Partida inicial (rondas 1–2) |
+| **D** | Alma Errante | `10,000 – 24,999 pts` | Supervivencia temprana (rondas 3–4) |
+| **C** | Centinela Caído | `25,000 – 49,999 pts` | Rondas 5–7 |
+| **B** | Verdugo Celestial | `50,000 – 89,999 pts` | Partida sólida con combos regulares (rondas 8–9) |
+| **A** | Serafín de Guerra | `90,000 – 149,999 pts` | Supera al primer Jefe (ronda 10+) con combos constantes |
+| **S** | **Arcángel Supremo** | `150,000 – 249,999 pts` | Varios jefes y combos altos |
+| **SS** | Trono Ardiente | `250,000 – 399,999 pts` | Dominio total cerca de `×5.0` |
+| **SSS** | Mano de Dios | `400,000+ pts` | Descenso profundo con combos al tope y rondas limpias |
+
+Cada letra tiene un único título, el mismo en el medidor de estilo del HUD y en la pantalla de Score. D–S son los títulos originales del GDD (S = «Arcángel Supremo», #106); **E, SS y SSS y todos los umbrales son provisionales** (configurables en `data/score_config.tres`, a revisar en el balanceo #95).
 
 ### 16.4 Ejemplo recalculado (Ronda 4)
 
@@ -692,7 +697,7 @@ Sustituye el ejemplo anterior (`46,540 pts`), que quedó obsoleto tras el cambio
 | — | *Subtotal bonos* | `60 + 250 + 2,000 + 2,500` | **`4,810`** |
 | **Total** | **Score obtenido en Ronda 4** | **`959 + 1,139 + 4,810`** | **`6,908 pts`** |
 
-> **Nota técnica (`#101–#106` y `#95`):** todos los parámetros del sistema de Score — puntos base por enemigo, incremento de combo (`0.1`), tope (`×5.0`), ventanas de inicio (`0.5 s`) y expiración (`1.5 s`), bonos de ronda/tiempo/Fe y umbrales de rango — se expondrán como constantes configurables en un `Resource` dentro de `armagedon/data/` (ej. `score_config.tres`), sin valores hardcodeados en código, para facilitar la implementación en `#101–#106` y el balanceo final en `#95`.
+> **Nota técnica (`#101–#106` y `#95`):** todos los parámetros del sistema de Score — puntos base por enemigo, incremento de combo (`0.1`), tope (`×5.0`), ventanas de inicio (`2 s`) y expiración (`4 s`), recorte por golpe (`0.5`), bonos de ronda/tiempo/Fe y umbrales de rango — se expondrán como constantes configurables en un `Resource` dentro de `armagedon/data/` (ej. `score_config.tres`), sin valores hardcodeados en código, para facilitar la implementación en `#101–#106` y el balanceo final en `#95`.
 
 > **Nota técnica (`#101–#106`):** las bajas se consumen desde `EnemyEvents.enemy_died` (contrato en `AGENTS.md` → “Eventos globales de gameplay”), no desde `take_damage()` ni sondeando el grupo `enemies`; los puntos base salen del `Resource` indicado arriba, no de comparar `enemy_type` en código. Los timers de combo deben ignorar el hit-stop (`Engine.time_scale = 0`).
 

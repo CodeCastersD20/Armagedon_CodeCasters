@@ -13,6 +13,7 @@ var _dirty: bool = false
 var _draft: Dictionary = {}
 var _listening_action: StringName = &""
 var _binding_buttons: Dictionary = {}
+var _theme_builder: PauseThemeBuilder
 
 @onready var _main: VBoxContainer = $Main
 @onready var _unsaved: VBoxContainer = $Unsaved
@@ -67,6 +68,8 @@ func _ready() -> void:
 
 	_setup_graphics_tab()
 	_setup_controls_tab()
+	_theme_builder = PauseThemeBuilder.new()
+	_theme_builder.apply_to_settings_panel(self, _main, _unsaved, _tabs, _bindings_list)
 	_load_draft_from_saved()
 	_sync_ui_from_draft()
 

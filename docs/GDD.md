@@ -259,7 +259,7 @@ Los stats de la tabla son los de la ronda 1 y escalan con la ronda (§9).
   - **Jefe Demonio** (`JefeDemonio.tscn`): versión gigante (`3.45 m` de alto, radio `0.78 m`) del Demonio del Averno; `move_speed = 3.15 m/s`, `contact_range = 2.76 m`.
   - **Jefe The Wrapped** (`JefeWrapped.tscn`): versión gigante (`3.9 m` de alto, radio `0.9 m`) de The Wrapped; `move_speed = 2.8 m/s`, `contact_range = 3.0 m`.
 - **Drops:** esferas azules (Fe), esferas rojas (vida) y Esquirlas de Alma (moneda); ver valores, comportamiento y probabilidades por tipo de enemigo en §11.
-- **[FUTURO]** Jefes secretos (Malenia, animatrónicos) y eventos especiales. **Por ahora no hay eventos especiales.**
+- **Jefe secreto:** **Bon** es el **único jefe secreto** de la beta (§7.4). Otros jefes secretos (Malenia, otros animatrónicos) y los eventos especiales siguen en **[FUTURO]**. **Por ahora no hay eventos especiales.**
 
 ### 7.1 Variantes de enemigos con habilidades [EXPERIMENTO]
 
@@ -377,6 +377,41 @@ Cada círculo tiene un jefe con ataques que hay que **esquivar**, temáticos de 
 | | Resumen del Infierno | Usa un ataque de cada círculo |
 
 **Implementación (base común):** `BossProfileData` por círculo (`data/enemies/bosses/*.tres`: tamaño, ritmo, fijación y lista de ataques), `BossBrain` (elige un ataque cada 7–10 s y gestiona aviso → golpe), `BossAttack`/`BossAttackData` (base de cada ataque) y `TelegraphMarker` (marca en el suelo). Los ataques concretos aún no están hechos.
+
+### 7.4 Jefe secreto: Bon [BETA]
+
+Cameo de **Bon**, de la serie de terror analógico *The Walten Files*, usado **con permiso de su creador** (§13). Es el **único jefe secreto** del juego en la beta. Issue `#164`.
+
+**Condición:** completar las **10 rondas de un círculo** (rondas 1–10, 11–20…, jefe del círculo incluido) **sin recibir daño**. Cuenta cualquier golpe que llegue a restar HP. Un golpe bloqueado con el escudo no cuenta. Usar el **modo dios** del debug descalifica el círculo. La ruta sale **una sola vez por partida**. No aplica a la ronda 100 (Lucifer) ni al Vacío (101+) **[PENDIENTE]** confirmar.
+
+**Dos rayos:** al matar al jefe de un círculo limpio aparecen **dos rayos de luz** en lugar de uno:
+
+| Rayo | Aspecto | Destino |
+|---|---|---|
+| Normal | El sello/rayo de luz de siempre (§2.2) | La transición de círculo al azar, como siempre |
+| Secreto | **Rojo con estática**, como una interferencia de TV: cortes, ruido y un zumbido eléctrico | La zona secreta del búnker K-9 |
+
+El primer rayo con el que interactúa el jugador (`interact`, F) es el que vale; el otro desaparece.
+
+**Zona secreta (recorrido):** toda la zona usa el **shader de terror analógico** (§13): líneas de escaneo, *tracking* VHS, ruido, aberración cromática, sangrado de color, tonos desaturados y viñeta.
+
+1. **Bosque:** un bosque pequeño y **muy delimitado**. Un sendero estrecho entre árboles densos, con hojas secas y niebla espesa; paredes invisibles impiden salir de la ruta. El sendero lleva hacia dentro del bosque hasta que, de pronto, aparece la puerta.
+2. **Búnker K-9:** la fachada del *Storage Facility K-9* (muro de hormigón con musgo, puerta blindada gris con bisagras de pistón, rejilla redonda y el letrero de la empresa), fiel a la foto de referencia. Se abre con `interact`.
+3. **Pasillo:** un pasillo largo con **suelo a cuadros blanco y negro**, sucio, con paredes manchadas, fluorescentes rotos que parpadean y tramos muy oscuros. Se camina un rato hasta una puerta con el nombre **«BON»**.
+4. **Habitación de Bon:** al abrir la puerta se enciende una luz. La habitación es una **arena cuadrada grande**, casi totalmente a oscuras; solo Bon, parado en una esquina, está bien iluminado y se ve perfecto. Al entrar, Bon **grita abriendo la boca** y empieza la pelea.
+
+**Pelea:** en la beta Bon solo tiene **ataques cuerpo a cuerpo**: daño por contacto, un **zarpazo** en cono corto con aviso y una **embestida** en línea recta con aviso que se esquiva hacia un lado. Usa la barra de vida de jefe. Sus stats escalan con la ronda como cualquier jefe.
+
+**Recompensa y salida:** al matar a Bon el jugador recibe **1000 Esquirlas** y aparece un **rayo de luz**. Este lleva al jugador al **descanso de la ronda siguiente al jefe del círculo** (por ejemplo, ronda 11), con la atmósfera del círculo nuevo.
+
+**Valores provisionales** `TODO(GDD)`: HP base de Bon, daño de contacto y de cada ataque, intervalo entre ataques, tamaño de la sala (**~24 × 24 m**), largo del bosque (**~40 m**) y del pasillo (**~30 m**).
+
+**Implementación:**
+- `SecretRouteTracker` sigue el «sin daño» (escucha `Player.damaged` y `RoundManager.round_started`).
+- `CircleTransitionDirector` crea el segundo `CircleSeal` en variante secreta.
+- `SecretBunkerTransition` (bolsillo fuera de la arena) carga `scenes/Secret/BunkerZone.tscn`.
+- Bon vive en `scenes/Enemies/Bon.tscn` con datos en `data/enemies/bosses/secret/`.
+- `BossSpawner.spawn_secret_boss()` emite `secret_boss_died` en vez de `boss_died`, para no disparar otra transición de círculo.
 
 ---
 
@@ -552,6 +587,7 @@ Cada columna se evalúa de forma independiente al morir el enemigo (un mismo ene
 - Low-poly PSX: modelos de 300–1,200 triángulos, texturas de 256–500 px.
 - Resolución interna 640×480 o 320×240, Nearest-Neighbor, vertex snapping, dithering. Detalles de compatibilidad y rendimiento en §17.8 y §17.9.
 - Paleta: rojos y negros del Infierno, dorado para Zahariel y lo divino, azul para el Mercante.
+- **Terror analógico (zona secreta, §7.4):** un shader de pantalla imita una cinta VHS vieja (líneas de escaneo, *tracking* que tiembla en bandas, ruido, aberración cromática, sangrado de color, tonos desaturados verdosos/sepia, viñeta y tirones de imagen ocasionales). Solo se activa en la zona secreta y se suma al dither PSX.
 
 | Uso | Autor / Pack | Licencia |
 |---|---|---|
@@ -578,6 +614,7 @@ Cada columna se evalúa de forma independiente al morir el enemigo (un mismo ene
 | `SFX_Upgrade_Buy` | Esteban Yepes — Caja Registradora (SoundCloud) | Requiere atribución |
 | `SFX_Fall_Impact` | Vrymaa — Body Fall, heavy dangerous (freesound 734629) | CC0 |
 | `SFX_Grace_Shatter` | matthewHoldenSound — Crystal class shatter (freesound 542565) | CC0 |
+| Bon, búnker K-9 y marca *Bunny Smiles* (jefe secreto, §7.4) | Martin Walls — *The Walten Files*; modelo base `K9 Bon` (autor **[PENDIENTE]**), reducido a PSX | **Permiso del creador** para usarlos en el juego (la prueba la conserva Sadrach) |
 | Logo «Armageddon» (pantalla de inicio) | Recortado del concept art del equipo (`assets/textures/ui/title_logo.png`) | Propio |
 | Fuente de texto (UI) | Pixelify Sans — The Pixelify Sans Project Authors (`assets/fonts/`) | OFL 1.1 |
 | Fuente de números (HUD) | Jersey 10 — The Soft Type Project Authors (`assets/fonts/`) | OFL 1.1 |
@@ -596,6 +633,8 @@ Efectos a 22.05 kHz / 16 bits.
 | "Heraldo del Abismo" | Rondas de jefe | Orquesta barroca + breakcore, 165 BPM |
 
 **Efectos:** `SFX_Sword_Slash`, `SFX_Pistol_Fire`, `SFX_Shotgun_Pump`, `SFX_Rifle_FX05`, `SFX_Mag_Reload`, `SFX_Skeleton_Rattle`, `SFX_Demon_Roar`, `SFX_Wrapped_Scream`, `SFX_Shard_Pickup`, `SFX_Divine_Restore`, `SFX_Bell_Truce`, `SFX_Upgrade_Buy`, `SFX_Fall_Impact`, `SFX_Grace_Shatter`.
+
+**Zona secreta (§7.4):** grito de Bon (`SFX_Bon_Scream`), ambiente de bosque, zumbido de fluorescentes y ruido de cinta. **[PENDIENTE]** fuentes con licencia.
 
 **Voz de Lucifer:** sin cuerpo; líneas procesadas (grave, reverb, lo-fi). Baja la música 30% durante 3 s al hablar. Se burla al inicio, anuncia jefes y ríe cuando HP < 20%.
 
@@ -707,7 +746,7 @@ Sustituye el ejemplo anterior (`46,540 pts`), que quedó obsoleto tras el cambio
 
 - Meta: 60 FPS en las 4 PCs (la más modesta: AMD Ryzen 5 serie 7000 + gráficos AMD integrados + 8 GB de RAM).
 - Tope de 30 enemigos a la vez.
-- **Fuera de alcance de la beta:** multijugador, jefes secretos, eventos especiales y guardado entre partidas.
+- **Fuera de alcance de la beta:** multijugador, jefes secretos (salvo **Bon**, §7.4), eventos especiales y guardado entre partidas.
 
 Principio: medir antes de optimizar (Profiler y Monitors de Godot, siempre sobre un build exportado, no sobre el editor). Las técnicas de abajo se aplican poco a poco, cuando existe el contenido que las necesita.
 
@@ -888,7 +927,7 @@ Reglas que se aplican desde el inicio (la lista operativa vive en `AGENTS.md`, �
 
 ### 19.6 Secreto «Dead God» [FUTURO]
 
-Completar al 100 % los **3 slots** de Cruzada (qué cuenta como 100 % **[PENDIENTE]**: todos los logros, árbol completo de cada personaje, ronda 100 con cada uno) desbloquea un secreto. La **portada** cambia y añade el subtítulo **«Dead God»** o **«God Is Dead»** (**[PENDIENTE]** elegir). Qué contiene el secreto (final, jefe oculto) **[PENDIENTE]**; los jefes secretos están fuera de la beta (`AGENTS.md`).
+Completar al 100 % los **3 slots** de Cruzada (qué cuenta como 100 % **[PENDIENTE]**: todos los logros, árbol completo de cada personaje, ronda 100 con cada uno) desbloquea un secreto. La **portada** cambia y añade el subtítulo **«Dead God»** o **«God Is Dead»** (**[PENDIENTE]** elegir). Qué contiene el secreto (final, jefe oculto) **[PENDIENTE]**; salvo Bon (§7.4), los jefes secretos están fuera de la beta (`AGENTS.md`).
 
 ### 19.7 Fases tentativas
 

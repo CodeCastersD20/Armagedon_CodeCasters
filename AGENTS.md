@@ -14,7 +14,7 @@ Armageddon: roguelike shooter en primera persona por rondas, low-poly PSX. **God
 ## Fuente de verdad
 - Diseño: `docs/GDD.md` es la **base de las mecánicas**, balance, sistemas y reglas del juego. **Léelo antes de implementar.** Si el código contradice el GDD, avisa; no inventes valores (salvo que el usuario pida explícitamente el cambio conociendo sus implicaciones).
 - Valores marcados `[PENDIENTE]` no están decididos: no los inventes, usa constantes configurables y deja `# TODO(GDD)`.
-- Fuera de alcance de la beta: jefes secretos, eventos especiales, multijugador. (Cada círculo tiene su jefe con ataques propios: `docs/GDD.md` §7.3.)
+- Fuera de alcance de la beta: jefes secretos (salvo Bon, el único jefe secreto: `docs/GDD.md` §7.4), eventos especiales, multijugador. (Cada círculo tiene su jefe con ataques propios: `docs/GDD.md` §7.3.)
 
 ## Reglas de diseño que no hay que romper
 - Munición infinita: el número de munición es el tamaño del cargador.

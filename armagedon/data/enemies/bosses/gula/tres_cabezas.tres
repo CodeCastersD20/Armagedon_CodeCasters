@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="GulaThreeHeadsData" format=3]
+
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Gula/gula_three_heads_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Gula/gula_three_heads_attack.gd" id="2_attack"]
+
+[resource]
+script = ExtResource("1_data")
+display_name = "Tres cabezas"
+attack_script = ExtResource("2_attack")
+weight = 1.0
+telegraph_seconds = 0.9
+stop_while_telegraphing = true
+lucifer_warning = true
+marker_color = Color(0.8, 0.45, 0.15, 0.55)
+damage = 28.0
+radius = 6.0
+bite_count = 3
+bite_interval = 0.65
+cone_half_angle_deg = 38.0

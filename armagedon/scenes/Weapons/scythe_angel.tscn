@@ -1,0 +1,18 @@
+[gd_scene format=3 uid="uid://c7a665rb0ras4"]
+
+[ext_resource type="Script" uid="uid://7ytrxrbo147d" path="res://scripts/Weapons/weapon/scythe.gd" id="1_scythe"]
+[ext_resource type="PackedScene" uid="uid://fr7p51xlv86h" path="res://assets/models/weapons/angel_scythe/AngelScythe.glb" id="2_model"]
+[ext_resource type="Script" path="res://scripts/Weapons/abilities/judgment_ability.gd" id="ab_script"]
+[ext_resource type="Resource" path="res://data/weapons/abilities/judgment.tres" id="ab_data"]
+
+[node name="AngelScythe" type="Node3D" unique_id=921247087]
+script = ExtResource("1_scythe")
+idle_animation = &"wings_idle"
+attack_animation = &"attack_wings"
+
+[node name="Model" parent="." unique_id=1166725497 instance=ExtResource("2_model")]
+transform = Transform3D(0.35029623, 0.7005865, 0.16269946, -0.61202276, 0.38541135, -0.3418863, -0.37778392, 0.025232136, 0.7047288, -0.57824147, -0.3, 0)
+
+[node name="JudgmentAbility" type="Node" parent="."]
+script = ExtResource("ab_script")
+data = ExtResource("ab_data")

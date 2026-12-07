@@ -128,3 +128,39 @@ static func make_prompt_ribbon(
 	style_hud_label(action_label, font_size, COLOR_BONE_TEXT, 2)
 	row.add_child(action_label)
 	return panel
+
+
+## Aplica `font_theme` a cada `Control` hijo directo de `layer` (p. ej. un `CanvasLayer`).
+static func apply_font_to_layer(layer: Node, font_theme: Theme, size_scale: float) -> void:
+	for child: Node in layer.get_children():
+		var ctrl := child as Control
+		if ctrl != null:
+			apply_font_theme(ctrl, font_theme, size_scale)
+
+
+## Asigna `font_theme` a `root` y escala los tamaños de fuente de todo su subárbol.
+## Guarda el tamaño base en metadatos para poder re-escalar sin acumular.
+static func apply_font_theme(root: Control, font_theme: Theme, size_scale: float) -> void:
+	root.theme = font_theme
+	_scale_font_sizes(root, maxf(size_scale, 0.5))
+
+
+static func _scale_font_sizes(node: Node, size_scale: float) -> void:
+	if node is RichTextLabel:
+		var rtl := node as RichTextLabel
+		if rtl.has_theme_font_size_override("normal_font_size") or rtl.has_meta("_base_normal_fs"):
+			if not rtl.has_meta("_base_normal_fs"):
+				rtl.set_meta("_base_normal_fs", rtl.get_theme_font_size("normal_font_size"))
+			var base_ns: int = int(rtl.get_meta("_base_normal_fs"))
+			rtl.add_theme_font_size_override(
+				"normal_font_size", roundi(float(base_ns) * size_scale)
+			)
+	elif node is Control:
+		var ctrl := node as Control
+		if ctrl.has_theme_font_size_override("font_size") or ctrl.has_meta("_base_fs"):
+			if not ctrl.has_meta("_base_fs"):
+				ctrl.set_meta("_base_fs", ctrl.get_theme_font_size("font_size"))
+			var base_fs: int = int(ctrl.get_meta("_base_fs"))
+			ctrl.add_theme_font_size_override("font_size", roundi(float(base_fs) * size_scale))
+	for child: Node in node.get_children():
+		_scale_font_sizes(child, size_scale)

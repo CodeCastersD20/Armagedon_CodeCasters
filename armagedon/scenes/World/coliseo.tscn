@@ -1,6 +1,7 @@
-[gd_scene load_steps=10 format=3 uid="uid://0yqvgwuhcafw"]
+[gd_scene load_steps=11 format=3 uid="uid://0yqvgwuhcafw"]
 
 [ext_resource type="Script" path="res://scripts/arena/coliseo_arena.gd" id="1_arena"]
+[ext_resource type="Script" uid="uid://ca5jeg5fg72gi" path="res://scripts/arena/lucifer_throne.gd" id="5_lucifer_throne"]
 [ext_resource type="Texture2D" path="res://assets/textures/coliseo/tex_ground_04.png" id="2_ground"]
 [ext_resource type="Texture2D" path="res://assets/textures/coliseo/tex_wall_03.png" id="3_wall"]
 [ext_resource type="Texture2D" path="res://assets/textures/coliseo/tex_metal_01.png" id="4_metal"]
@@ -147,3 +148,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.2, 0.5, 15.2)
 
 [node name="SpawnSO" type="Marker3D" parent="SpawnPoints" unique_id=362376954]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.2, 0.5, 15.2)
+
+[node name="TronoLucifer" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 24, -25.4)
+script = ExtResource("5_lucifer_throne")

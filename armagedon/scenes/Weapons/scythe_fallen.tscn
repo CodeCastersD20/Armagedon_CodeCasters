@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/Weapons/weapon/scythe.gd" id="1_scythe"]
+[ext_resource type="PackedScene" path="res://assets/models/weapons/fallen_scythe/FallenScythe.glb" id="2_model"]
+[ext_resource type="Script" path="res://scripts/Weapons/abilities/fallen_angel_ability.gd" id="ab_script"]
+[ext_resource type="Resource" path="res://data/weapons/abilities/fallen_angel.tres" id="ab_data"]
+
+[node name="FallenScythe" type="Node3D"]
+script = ExtResource("1_scythe")
+idle_animation = &"halo_spin"
+attack_animation = &"attack_flare"
+
+[node name="Model" parent="." instance=ExtResource("2_model")]
+transform = Transform3D(0.35029623, 0.7005865, 0.16269946, -0.61202276, 0.38541135, -0.3418863, -0.37778392, 0.025232136, 0.7047288, -0.57824147, -0.3, 0)
+
+[node name="FallenAngelAbility" type="Node" parent="."]
+script = ExtResource("ab_script")
+data = ExtResource("ab_data")

@@ -9,7 +9,19 @@ signal bus_volume_changed(bus_name: String, linear: float)
 signal voice_started(stream: AudioStream)
 signal voice_finished
 
-enum MusicMode { NONE, MENU, CIRCLE_1, CIRCLE_2, CIRCLE_3, CIRCLE_4, CIRCLE_5, BOSS }
+enum MusicMode {
+	NONE,
+	MENU,
+	CIRCLE_1,
+	CIRCLE_2,
+	CIRCLE_3,
+	CIRCLE_4,
+	CIRCLE_5,
+	CIRCLE_6,
+	CIRCLE_7,
+	CIRCLE_8,
+	BOSS,
+}
 
 const BUS_MUSIC: String = "Music"
 const BUS_SFX: String = "SFX"
@@ -20,6 +32,8 @@ const SFX_POOL_SIZE: int = 16
 const DEFAULT_DUCK_AMOUNT: float = 0.3
 const DEFAULT_DUCK_SECONDS: float = 3.0
 const DUCK_FADE_SECONDS: float = 0.25
+## Atenuación base de la música para dejar margen a SFX y diálogos sin bajar el slider a 10%.
+const MUSIC_BASE_DB: float = -16.0
 ## Por debajo de este nivel se trata como silencio (linear_to_db(0.0) es -inf).
 const SILENCE_DB: float = -80.0
 const CIRCLE_1_MAX_ROUND: int = 10
@@ -27,6 +41,9 @@ const CIRCLE_2_MAX_ROUND: int = 20
 const CIRCLE_3_MAX_ROUND: int = 30
 const CIRCLE_4_MAX_ROUND: int = 40
 const CIRCLE_5_MAX_ROUND: int = 50
+const CIRCLE_6_MAX_ROUND: int = 60
+const CIRCLE_7_MAX_ROUND: int = 70
+const CIRCLE_8_MAX_ROUND: int = 80
 
 const MUSIC_MENU: AudioStream = preload("res://assets/audio/music/Seventh_Circle_Hymn.ogg")
 const MUSIC_BOSS_LIMBO: AudioStream = preload("res://assets/audio/music/Last_Gate_of_the_Maze.ogg")
@@ -38,6 +55,17 @@ const MUSIC_BOSS_AVARICIA: AudioStream = preload(
 	"res://assets/audio/music/The_Gilded_Suffocation.ogg"
 )
 const MUSIC_BOSS_IRA: AudioStream = preload("res://assets/audio/music/Mire_of_the_Fifth.ogg")
+const MUSIC_BOSS_HEREJIA: AudioStream = preload(
+	"res://assets/audio/music/Crown_of_Fallen_Pride.ogg"
+)
+const MUSIC_BOSS_VIOLENCIA: AudioStream = preload(
+	"res://assets/audio/music/Where_Traitors_Sleep.ogg"
+)
+const MUSIC_BOSS_FRAUDE: AudioStream = preload("res://assets/audio/music/Titan_Waking.ogg")
+## Voz de Lucifer «¡Esquiva esto!» antes de los ataques fuertes de jefe (GDD §7.3).
+const VOICE_LUCIFER_DODGE: AudioStream = preload(
+	"res://assets/audio/voice/lucifer/lucifer_attack_01.ogg"
+)
 const CIRCLE_1_TRACKS: Array[AudioStream] = [
 	MUSIC_MENU,
 	preload("res://assets/audio/music/The_Gatekeeper_s_Toll.ogg"),
@@ -67,6 +95,24 @@ const CIRCLE_5_TRACKS: Array[AudioStream] = [
 	preload("res://assets/audio/music/Tomb_for_the_Sunless.ogg"),
 	preload("res://assets/audio/music/Beneath_the_Boiling_Muck.ogg"),
 ]
+const CIRCLE_6_TRACKS: Array[AudioStream] = [
+	preload("res://assets/audio/music/Seven_Circles_Of_Lead.ogg"),
+	preload("res://assets/audio/music/Crown_of_Cinders.ogg"),
+	preload("res://assets/audio/music/March_of_the_False_Icon.ogg"),
+	preload("res://assets/audio/music/Titan_s_Final_Requiem.ogg"),
+]
+const CIRCLE_7_TRACKS: Array[AudioStream] = [
+	preload("res://assets/audio/music/Beneath_the_Weight_of_Empires.ogg"),
+	preload("res://assets/audio/music/Ironclad_March_to_Ruin.ogg"),
+	preload("res://assets/audio/music/Sepulcher_of_the_Fallen_Warmaster.ogg"),
+	preload("res://assets/audio/music/The_Iron_Threnody.ogg"),
+]
+const CIRCLE_8_TRACKS: Array[AudioStream] = [
+	preload("res://assets/audio/music/The_Glass_Labyrinth.ogg"),
+	preload("res://assets/audio/music/Beneath_The_Permafrost.ogg"),
+	preload("res://assets/audio/music/Titan_Hull_Breach.ogg"),
+	preload("res://assets/audio/music/Engine_of_Fraud.ogg"),
+]
 
 var _music: AudioStreamPlayer
 var _voice: AudioStreamPlayer
@@ -92,6 +138,7 @@ func _ready() -> void:
 	_ensure_bus(BUS_SFX)
 	_ensure_bus(BUS_VOICE)
 	_music = _new_player(BUS_MUSIC)
+	_music.volume_db = MUSIC_BASE_DB
 	_music.finished.connect(_on_music_finished)
 	_voice = _new_player(BUS_VOICE)
 	_voice.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -181,17 +228,17 @@ func play_menu_music() -> void:
 	play_music(MUSIC_MENU)
 
 
-## Actualiza la música al iniciar una ronda (círculos 1..5: rondas 1..50).
+## Actualiza la música al iniciar una ronda (círculos 1..8: rondas 1..80).
 func on_round_started(round_number: int, is_boss_round: bool) -> void:
-	if round_number > CIRCLE_5_MAX_ROUND:
+	if round_number > CIRCLE_8_MAX_ROUND:
 		if _music_mode != MusicMode.NONE and _music_mode != MusicMode.MENU:
 			_music_mode = MusicMode.NONE
 			fade_out_music(1.5)
 		return
 	if is_boss_round:
 		return
-	var target_mode: MusicMode = MusicMode.CIRCLE_5
-	var tracks: Array[AudioStream] = CIRCLE_5_TRACKS
+	var target_mode: MusicMode = MusicMode.CIRCLE_8
+	var tracks: Array[AudioStream] = CIRCLE_8_TRACKS
 	if round_number <= CIRCLE_1_MAX_ROUND:
 		target_mode = MusicMode.CIRCLE_1
 		tracks = CIRCLE_1_TRACKS
@@ -204,6 +251,15 @@ func on_round_started(round_number: int, is_boss_round: bool) -> void:
 	elif round_number <= CIRCLE_4_MAX_ROUND:
 		target_mode = MusicMode.CIRCLE_4
 		tracks = CIRCLE_4_TRACKS
+	elif round_number <= CIRCLE_5_MAX_ROUND:
+		target_mode = MusicMode.CIRCLE_5
+		tracks = CIRCLE_5_TRACKS
+	elif round_number <= CIRCLE_6_MAX_ROUND:
+		target_mode = MusicMode.CIRCLE_6
+		tracks = CIRCLE_6_TRACKS
+	elif round_number <= CIRCLE_7_MAX_ROUND:
+		target_mode = MusicMode.CIRCLE_7
+		tracks = CIRCLE_7_TRACKS
 	_music_mode = target_mode
 	if _music.playing and _music.stream in tracks:
 		return
@@ -233,6 +289,21 @@ func play_boss_avaricia_music() -> void:
 ## Inicia la música del jefe del quinto círculo (Ira y Pereza).
 func play_boss_ira_music() -> void:
 	_play_boss_track(MUSIC_BOSS_IRA)
+
+
+## Inicia la música del jefe del sexto círculo (Herejía).
+func play_boss_herejia_music() -> void:
+	_play_boss_track(MUSIC_BOSS_HEREJIA)
+
+
+## Inicia la música del jefe del séptimo círculo (Violencia).
+func play_boss_violencia_music() -> void:
+	_play_boss_track(MUSIC_BOSS_VIOLENCIA)
+
+
+## Inicia la música del jefe del octavo círculo (Fraude).
+func play_boss_fraude_music() -> void:
+	_play_boss_track(MUSIC_BOSS_FRAUDE)
 
 
 func _play_boss_track(track: AudioStream) -> void:
@@ -284,6 +355,14 @@ func _acquire_sfx_player() -> AudioStreamPlayer:
 	return oldest
 
 
+## Lucifer avisa de un ataque fuerte de jefe: «¡Esquiva esto!» (GDD §7.3). Si ya está hablando,
+## no lo corta.
+func play_lucifer_warning() -> void:
+	if _voice != null and _voice.playing:
+		return
+	play_voice(VOICE_LUCIFER_DODGE)
+
+
 ## Reproduce una línea en el bus Voice y atenúa la música mientras suena
 ## (GDD §14: "Baja la música 30% durante 3 s al hablar").
 func play_voice(stream: AudioStream) -> void:
@@ -297,6 +376,18 @@ func play_voice(stream: AudioStream) -> void:
 	voice_started.emit(stream)
 	if _subtitle_overlay != null:
 		_subtitle_overlay.show_for_stream(stream)
+
+
+## Corta la línea de voz en curso, su subtítulo y la atenuación de la música.
+## Los menús no reproducen diálogo: PlayMenu y PauseMenu la llaman al salir de la partida.
+func stop_voice() -> void:
+	if _voice != null:
+		_voice.stop()
+		_voice.stream = null
+	_kill_duck()
+	_set_duck_factor(1.0)
+	if _subtitle_overlay != null:
+		_subtitle_overlay.hide_subtitle()
 
 
 func _on_voice_finished() -> void:
@@ -383,6 +474,12 @@ func _on_music_finished() -> void:
 			_play_next_circle_track(CIRCLE_4_TRACKS)
 		MusicMode.CIRCLE_5:
 			_play_next_circle_track(CIRCLE_5_TRACKS)
+		MusicMode.CIRCLE_6:
+			_play_next_circle_track(CIRCLE_6_TRACKS)
+		MusicMode.CIRCLE_7:
+			_play_next_circle_track(CIRCLE_7_TRACKS)
+		MusicMode.CIRCLE_8:
+			_play_next_circle_track(CIRCLE_8_TRACKS)
 		MusicMode.BOSS:
 			play_music(_active_boss_track)
 

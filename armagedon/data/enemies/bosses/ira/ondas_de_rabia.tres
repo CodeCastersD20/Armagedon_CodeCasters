@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="IraRageWavesData" format=3]
+
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Ira/ira_rage_waves_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Ira/ira_rage_waves_attack.gd" id="2_attack"]
+
+[resource]
+script = ExtResource("1_data")
+display_name = "Ondas de rabia"
+attack_script = ExtResource("2_attack")
+weight = 1.0
+telegraph_seconds = 1.0
+stop_while_telegraphing = true
+lucifer_warning = true
+marker_color = Color(1, 0.25, 0.1, 0.55)
+damage = 30.0
+radius = 3.0
+wave_count = 3
+wave_interval = 0.75
+start_radius = 1.4
+max_radius = 22.0
+expand_speed = 11.5
+ring_thickness = 1.2
+jump_clearance_height = 0.85
+ring_color = Color(1, 0.25, 0.1, 0.9)

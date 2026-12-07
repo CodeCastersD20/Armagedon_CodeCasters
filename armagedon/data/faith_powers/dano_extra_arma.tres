@@ -16,3 +16,4 @@ valor_por_nivel = 22.0
 nivel_maximo = 10
 icon = ExtResource("2_icon")
 icon_disabled = ExtResource("3_icon_disabled")
+arms_anim = &"fe_weapon_buff"

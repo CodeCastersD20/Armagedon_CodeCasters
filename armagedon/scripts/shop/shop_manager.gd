@@ -9,6 +9,8 @@ const UPGRADES_DIR: String = "res://data/upgrades/"
 const FAITH_POWERS_DIR: String = "res://data/faith_powers/"
 const WEAPONS_DIR: String = "res://data/weapons/"
 const MIN_REST_FOR_WEAPONS: int = 2
+## Armas que el Mercader expone por descanso (GDD §8: "hasta 3 armas" sobre las peanas).
+const MAX_WEAPON_OFFERS: int = 3
 
 var always_pool: Array[UpgradeData] = []
 var random_pool: Array[Resource] = []
@@ -113,17 +115,22 @@ func roll_offers(random_count: int = 4) -> Dictionary:
 	}
 
 
-## Armas del menú del descanso: todas las válidas que el jugador no lleve equipadas.
+## Sorteo de armas del descanso: hasta MAX_WEAPON_OFFERS (por peso) entre las válidas que el
+## jugador no lleve equipadas, ordenadas por precio.
 func _roll_weapon_offers() -> void:
 	current_weapon_offers.clear()
 	if not can_offer_weapons():
 		return
+	var eligible: Array[Resource] = []
 	for item: ShopWeaponData in weapon_pool:
 		if item == null or item.weapon_data == null:
 			continue
 		if _is_weapon_owned(item.weapon_data):
 			continue
-		current_weapon_offers.append(item)
+		eligible.append(item)
+	current_weapon_offers = _pick_weighted_offers(
+		eligible, mini(MAX_WEAPON_OFFERS, eligible.size())
+	)
 	current_weapon_offers.sort_custom(
 		func(a: Resource, b: Resource) -> bool:
 			var weapon_a := a as ShopWeaponData
@@ -219,7 +226,22 @@ func _get_item_weight(item: Resource) -> float:
 func _is_item_eligible(item: Resource) -> bool:
 	if is_max_level(item):
 		return false
+	var upgrade := item as UpgradeData
+	if upgrade != null and upgrade.categoria == UpgradeData.Category.HABILIDAD_ARMA:
+		return _is_ability_weapon_owned(upgrade.id)
 	return true
+
+
+func _is_ability_weapon_owned(unlock_id: StringName) -> bool:
+	if unlock_id == &"" or not is_inside_tree():
+		return false
+	var weapon_manager := get_tree().get_first_node_in_group("weapon_manager") as WeaponManager
+	if weapon_manager == null:
+		return false
+	for weapon: Weapon in weapon_manager.get_weapons():
+		if weapon != null and weapon.supports_ability_unlock(unlock_id):
+			return true
+	return false
 
 
 func _is_weapon_owned(weapon_data: WeaponData) -> bool:

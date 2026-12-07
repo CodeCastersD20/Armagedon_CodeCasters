@@ -4,13 +4,14 @@
 [ext_resource type="Script" uid="uid://m6k4wygx0ehg" path="res://scripts/Enemies/Abilities/ability_data.gd" id="2_abdata"]
 [ext_resource type="Script" uid="uid://cjjrnqdvr87gu" path="res://scripts/Enemies/Abilities/kamikaze.gd" id="3_ability"]
 [ext_resource type="Resource" path="res://data/enemies/drops/esqueletor.tres" id="4_drops"]
-[ext_resource type="Script" path="res://scripts/Enemies/Behaviors/behavior_data.gd" id="b_script"]
+[ext_resource type="Script" uid="uid://o8ocge3qjpfv" path="res://scripts/Enemies/Behaviors/behavior_data.gd" id="b_script"]
 [ext_resource type="Resource" path="res://data/enemies/behaviors/zigzag_kamikaze.tres" id="b_zigzag_kamikaze"]
-[ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/enemies/SFX_Skeleton_Rattle.wav" id="sfx_prox"]
-[ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/enemies/SFX_Skeleton_Rattle_1.wav" id="sfx_var_1"]
-[ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/enemies/SFX_Skeleton_Rattle_2.wav" id="sfx_var_2"]
-[ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/enemies/SFX_Skeleton_Rattle_3.wav" id="sfx_var_3"]
-[ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/enemies/SFX_Skeleton_Rattle_4.wav" id="sfx_var_4"]
+[ext_resource type="AudioStream" uid="uid://ywl0p1i8p6hy" path="res://assets/audio/sfx/enemies/SFX_Skeleton_Rattle.wav" id="sfx_prox"]
+[ext_resource type="AudioStream" uid="uid://v1crk4ved7cr" path="res://assets/audio/sfx/enemies/SFX_Skeleton_Rattle_1.wav" id="sfx_var_1"]
+[ext_resource type="AudioStream" uid="uid://yqr7kpvs81wu" path="res://assets/audio/sfx/enemies/SFX_Skeleton_Rattle_2.wav" id="sfx_var_2"]
+[ext_resource type="AudioStream" uid="uid://lsbe656fr8ll" path="res://assets/audio/sfx/enemies/SFX_Skeleton_Rattle_3.wav" id="sfx_var_3"]
+[ext_resource type="AudioStream" uid="uid://dhcy4kcf1658e" path="res://assets/audio/sfx/enemies/SFX_Skeleton_Rattle_4.wav" id="sfx_var_4"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/enemies/SFX_Kamikaze_Fuse.ogg" id="sfx_fuse"]
 
 [sub_resource type="Resource" id="Resource_ability"]
 script = ExtResource("2_abdata")
@@ -21,16 +22,21 @@ color = Color(1, 0.9, 0.2, 1)
 knockback_speed = 16.0
 camera_shake_strength = 1.8
 camera_shake_duration = 0.5
+warning_sound = ExtResource("sfx_fuse")
+warning_range = 12.0
+warning_volume_db = 4.0
+warning_light_energy = 3.0
 
 [resource]
 script = ExtResource("1_edata")
 display_name = "Esqueleto Kamikaze"
+enemy_type = &"squeletor"
 tint_color = Color(1.5, 1.4, 0.3, 1)
 scale_multiplier = 0.85
 ability_script = ExtResource("3_ability")
 ability = SubResource("Resource_ability")
+behaviors = Array[ExtResource("b_script")]([ExtResource("b_zigzag_kamikaze")])
 death_explosion_type = 1
 drops = ExtResource("4_drops")
-behaviors = Array[ExtResource("b_script")]([ExtResource("b_zigzag_kamikaze")])
 sfx_proximity = ExtResource("sfx_prox")
 sfx_proximity_variations = Array[AudioStream]([ExtResource("sfx_var_1"), ExtResource("sfx_var_2"), ExtResource("sfx_var_3"), ExtResource("sfx_var_4")])

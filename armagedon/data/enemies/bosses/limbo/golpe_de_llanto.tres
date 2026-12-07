@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="LimboCryStompData" format=3]
+
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Limbo/limbo_cry_stomp_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Limbo/limbo_cry_stomp_attack.gd" id="2_attack"]
+
+[resource]
+script = ExtResource("1_data")
+display_name = "Golpe de llanto"
+attack_script = ExtResource("2_attack")
+weight = 1.0
+telegraph_seconds = 1.0
+stop_while_telegraphing = true
+lucifer_warning = true
+marker_color = Color(0.45, 0.8, 1, 0.55)
+damage = 35.0
+radius = 3.0
+start_radius = 1.4
+max_radius = 22.0
+expand_speed = 10.5
+ring_thickness = 1.2
+jump_clearance_height = 0.85
+ring_color = Color(0.55, 0.88, 1, 0.85)

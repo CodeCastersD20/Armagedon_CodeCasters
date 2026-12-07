@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="BossProfileData" format=3]
+
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/boss_profile_data.gd" id="1_profile"]
+[ext_resource type="Resource" path="res://data/enemies/bosses/herejia/tumbas_ardientes.tres" id="2_tumbas"]
+[ext_resource type="Resource" path="res://data/enemies/bosses/herejia/fuego_del_suelo.tres" id="3_fuego"]
+[ext_resource type="Resource" path="res://data/enemies/bosses/herejia/falsa_fe.tres" id="4_falsa"]
+
+[resource]
+script = ExtResource("1_profile")
+circle_index = 6
+display_name = "Jefe de Herejía"
+attacks = Array[Resource("res://scripts/Enemies/Bosses/boss_attack_data.gd")]([ExtResource("2_tumbas"), ExtResource("3_fuego"), ExtResource("4_falsa")])

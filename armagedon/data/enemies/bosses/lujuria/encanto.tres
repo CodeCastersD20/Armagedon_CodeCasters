@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="LujuriaCharmData" format=3]
+
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Lujuria/lujuria_charm_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Lujuria/lujuria_charm_attack.gd" id="2_attack"]
+
+[resource]
+script = ExtResource("1_data")
+display_name = "Encanto"
+attack_script = ExtResource("2_attack")
+weight = 1.0
+telegraph_seconds = 0.85
+stop_while_telegraphing = true
+lucifer_warning = false
+marker_color = Color(1, 0.25, 0.7, 0.55)
+damage = 20.0
+radius = 1.0
+projectile_speed = 14.0
+invert_seconds = 2.5
+hit_radius = 0.85
+projectile_color = Color(1, 0.3, 0.75, 0.95)

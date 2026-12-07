@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="MarkAbilityData" format=3]
+
+[ext_resource type="Script" path="res://scripts/Weapons/abilities/mark_ability_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+unlock_id = &"habilidad_marca"
+cooldown_seconds = 12.0
+attack_lock_seconds = 0.4
+damage = 60.0

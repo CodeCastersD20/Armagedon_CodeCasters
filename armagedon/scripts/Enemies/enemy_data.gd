@@ -7,6 +7,8 @@ enum DeathExplosionType { BLOOD, BONES }
 
 @export var display_name: String = ""
 @export var enemy_type: StringName = &""
+## Jefe (los de cada 10 rondas y Lucifer): algunas habilidades le hacen daño reducido.
+@export var is_boss: bool = false
 
 ## Vida base en la ronda 1 (GDD §7).
 @export var max_health: float = 30.0
@@ -37,6 +39,9 @@ enum DeathExplosionType { BLOOD, BONES }
 ## Incremento de stats por ronda (GDD §9: propuesta 0.1 → +10% por ronda).
 # TODO(GDD): fórmula propuesta pendiente de confirmación (§366).
 @export var scaling_per_round: float = 0.1
+## Ronda a partir de la cual la velocidad deja de subir (vida y daño siguen escalando).
+## 11 = primera ronda de Lujuria (GDD §9). 0 = sin tope.
+@export var speed_scaling_max_round: int = 11
 
 ## Altura sobre el origen donde aparece el número de daño.
 @export var damage_number_height: float = 1.8

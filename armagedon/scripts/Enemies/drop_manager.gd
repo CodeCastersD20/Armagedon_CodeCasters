@@ -4,6 +4,8 @@ extends Node
 ## atracción magnética, recolección, tiempo de vida y limpieza al cambiar de ronda.
 
 signal shards_collected(amount: int)
+## Orbes azules de Fe recogidos (Score, GDD §16.2).
+signal faith_collected(count: int)
 
 enum PickupType { FAITH, HEALTH, SHARD }
 
@@ -63,6 +65,16 @@ static func spawn_from(
 
 ## Crea el manager al cargar y dibuja un pickup diminuto de cada tipo frente a la cámara
 ## un par de frames, para que el primer drop no dé un tirón al compilar el shader.
+static func consume_health_and_faith(
+	tree: SceneTree, out_health: Array[Vector3], out_faith: Array[Vector3]
+) -> void:
+	var manager: DropManager = _get_or_create(tree)
+	if manager == null or manager._batches.size() <= PickupType.HEALTH:
+		return
+	manager._batches[PickupType.HEALTH].pop_active_positions(out_health)
+	manager._batches[PickupType.FAITH].pop_active_positions(out_faith)
+
+
 static func prewarm(tree: SceneTree) -> void:
 	if tree == null:
 		return
@@ -239,6 +251,7 @@ func _on_pickup_collected(type: int, amount: float) -> void:
 		PickupType.FAITH:
 			if _player != null:
 				_player.add_faith(maxf(config.faith_per_sphere, 0.0) * amount)
+			faith_collected.emit(maxi(int(amount), 1))
 			_play_sfx(config.divine_restore_sfx)
 		PickupType.HEALTH:
 			if _player != null:

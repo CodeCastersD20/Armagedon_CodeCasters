@@ -28,8 +28,12 @@ const BASE_STAIR_COLOR: Color = Color(0.7, 0.66, 0.64, 1.0)
 const BRAZIER_LIGHT_COLOR: Color = Color(0.95, 0.36, 0.08, 1.0)
 const BRAZIER_BASE_ENERGY: float = 0.95
 const BRAZIER_FLICKER_AMP: float = 0.18
-const BRAZIER_RANGE: float = 5.5
-const BRAZIER_ATTENUATION: float = 1.5
+const BRAZIER_RANGE: float = 7.5
+const BRAZIER_ATTENUATION: float = 1.4
+const TORCH_LIGHT_COLOR: Color = Color(1.0, 0.44, 0.12, 1.0)
+const TORCH_BASE_ENERGY: float = 1.35
+const TORCH_RANGE: float = 8.5
+const TORCH_ATTENUATION: float = 1.35
 const WORLD_COLLISION_LAYER: int = 2
 const ASH_PARTICLE_COUNT: int = 32
 const DEFAULT_LAYOUT: ArenaLayoutData = preload("res://data/arena_layout.tres")
@@ -40,7 +44,13 @@ var _dungeon_mat: StandardMaterial3D
 var _pillar_mat: StandardMaterial3D
 var _stair_mat: StandardMaterial3D
 var _metal_mat: StandardMaterial3D
+var _torch_wood_mat: StandardMaterial3D
+var _torch_flame_mat: StandardMaterial3D
+var _torch_post_mesh: CylinderMesh
+var _torch_cup_mesh: CylinderMesh
+var _torch_flame_mesh: BoxMesh
 var _brazier_lights: Array[OmniLight3D] = []
+var _torch_flames: Array[MeshInstance3D] = []
 var _flicker_time: float = 0.0
 var _props_root: Node3D
 var _collision_body: StaticBody3D
@@ -64,6 +74,7 @@ func _ready() -> void:
 	_build_cover_ring()
 	_build_mobility_zones()
 	_build_spawn_gates()
+	_build_torches()
 	_build_ambient_ash()
 
 
@@ -78,7 +89,13 @@ func _process(delta: float) -> void:
 			continue
 		var phase: float = _flicker_time * (5.2 + float(i) * 0.7) + float(i) * 1.9
 		var wave: float = sin(phase) * 0.6 + sin(phase * 2.3) * 0.4
-		light.light_energy = BRAZIER_BASE_ENERGY + wave * BRAZIER_FLICKER_AMP
+		var base_energy: float = float(light.get_meta("base_energy", BRAZIER_BASE_ENERGY))
+		light.light_energy = base_energy + wave * BRAZIER_FLICKER_AMP
+		if i < _torch_flames.size():
+			var flame: MeshInstance3D = _torch_flames[i]
+			if flame != null and is_instance_valid(flame):
+				var s: float = 1.0 + wave * 0.14
+				flame.scale = Vector3(s, 1.0 + wave * 0.22, s)
 
 
 ## Ajusta el tinte de piedra de los props del Coliseo al cambiar de círculo (CircleAtmosphere).
@@ -136,6 +153,30 @@ func _build_shared_materials() -> void:
 	_metal_mat.metallic = 0.15
 	_metal_mat.roughness = 0.86
 	_metal_mat.emission_enabled = false
+
+	_torch_wood_mat = StandardMaterial3D.new()
+	_torch_wood_mat.albedo_color = Color(0.22, 0.14, 0.09, 1.0)
+	_torch_wood_mat.metallic = 0.0
+	_torch_wood_mat.roughness = 0.95
+
+	_torch_flame_mat = StandardMaterial3D.new()
+	_torch_flame_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_torch_flame_mat.albedo_color = Color(1.0, 0.62, 0.16, 1.0)
+
+	_torch_post_mesh = CylinderMesh.new()
+	_torch_post_mesh.top_radius = 0.07
+	_torch_post_mesh.bottom_radius = 0.05
+	_torch_post_mesh.height = 0.62
+	_torch_post_mesh.radial_segments = 6
+
+	_torch_cup_mesh = CylinderMesh.new()
+	_torch_cup_mesh.top_radius = 0.14
+	_torch_cup_mesh.bottom_radius = 0.08
+	_torch_cup_mesh.height = 0.16
+	_torch_cup_mesh.radial_segments = 6
+
+	_torch_flame_mesh = BoxMesh.new()
+	_torch_flame_mesh.size = Vector3(0.16, 0.28, 0.16)
 
 
 ## Reborde metálico al ras del suelo alrededor de HuecoCentral (sin colisión para no trabar).
@@ -311,16 +352,118 @@ func _build_spawn_gates() -> void:
 			gates_root
 		)
 		var inward: Vector3 = Vector3(-pos.x, 0.0, -pos.z).normalized()
-		var light := OmniLight3D.new()
-		light.name = "BraseroPorton%d" % (i + 1)
-		light.position = pos + inward * 1.1 + Vector3(0.0, 2.7, 0.0)
-		light.light_color = BRAZIER_LIGHT_COLOR
-		light.light_energy = BRAZIER_BASE_ENERGY
-		light.omni_range = BRAZIER_RANGE
-		light.omni_attenuation = BRAZIER_ATTENUATION
-		light.shadow_enabled = false
-		gates_root.add_child(light)
-		_brazier_lights.append(light)
+		_add_torch(
+			pos + inward * 1.1 + Vector3(0.0, 2.35, 0.0),
+			yaw,
+			"BraseroPorton%d" % (i + 1),
+			gates_root,
+			BRAZIER_RANGE,
+			BRAZIER_BASE_ENERGY,
+			BRAZIER_LIGHT_COLOR,
+			BRAZIER_ATTENUATION
+		)
+
+
+## Antorchas visibles con zonas de iluminación cálida en pilares y muros cardinales.
+func _build_torches() -> void:
+	var torches_root := Node3D.new()
+	torches_root.name = "Antorchas"
+	_props_root.add_child(torches_root)
+
+	# 4 antorchas en los pilares diagonales del anillo de cobertura, apuntando al centro.
+	var pillar_positions: Array[Vector3] = [
+		Vector3(-10.0, 0.0, -10.0),
+		Vector3(10.0, 0.0, -10.0),
+		Vector3(-10.0, 0.0, 10.0),
+		Vector3(10.0, 0.0, 10.0),
+	]
+	for i: int in pillar_positions.size():
+		var pillar_pos: Vector3 = pillar_positions[i]
+		var inward: Vector3 = Vector3(-pillar_pos.x, 0.0, -pillar_pos.z).normalized()
+		var yaw: float = atan2(inward.x, inward.z)
+		_add_torch(
+			pillar_pos + inward * 1.25 + Vector3(0.0, 2.15, 0.0),
+			yaw,
+			"AntorchaPilar%d" % (i + 1),
+			torches_root,
+			TORCH_RANGE,
+			TORCH_BASE_ENERGY,
+			TORCH_LIGHT_COLOR,
+			TORCH_ATTENUATION
+		)
+
+	# 4 antorchas cardinales (frente al trono y muros S/E/O) para iluminar el perímetro.
+	var wall_positions: Array[Vector3] = [
+		Vector3(0.0, 2.4, -20.8),
+		Vector3(0.0, 2.4, 24.4),
+		Vector3(24.4, 2.4, 0.0),
+		Vector3(-24.4, 2.4, 0.0),
+	]
+	for i: int in wall_positions.size():
+		var wall_pos: Vector3 = wall_positions[i]
+		var yaw: float = atan2(-wall_pos.x, -wall_pos.z)
+		_add_torch(
+			wall_pos,
+			yaw,
+			"AntorchaMuro%d" % (i + 1),
+			torches_root,
+			TORCH_RANGE,
+			TORCH_BASE_ENERGY,
+			TORCH_LIGHT_COLOR,
+			TORCH_ATTENUATION
+		)
+
+
+func _add_torch(
+	pos: Vector3,
+	yaw: float,
+	torch_name: String,
+	parent: Node3D,
+	light_range: float,
+	energy: float,
+	color: Color,
+	attenuation: float,
+) -> void:
+	var mount := Node3D.new()
+	mount.name = torch_name
+	mount.position = pos
+	mount.rotation.y = yaw
+	parent.add_child(mount)
+
+	var post := MeshInstance3D.new()
+	post.mesh = _torch_post_mesh
+	post.material_override = _torch_wood_mat
+	post.position = Vector3(0.0, 0.0, 0.12)
+	post.rotation.x = 0.35
+	post.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mount.add_child(post)
+
+	var cup := MeshInstance3D.new()
+	cup.mesh = _torch_cup_mesh
+	cup.material_override = _metal_mat
+	cup.position = Vector3(0.0, 0.31, 0.23)
+	cup.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mount.add_child(cup)
+
+	var flame := MeshInstance3D.new()
+	flame.mesh = _torch_flame_mesh
+	flame.material_override = _torch_flame_mat
+	flame.position = Vector3(0.0, 0.50, 0.23)
+	flame.rotation.y = PI * 0.25
+	flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mount.add_child(flame)
+	_torch_flames.append(flame)
+
+	var light := OmniLight3D.new()
+	light.position = Vector3(0.0, 0.62, 0.35)
+	light.light_color = color
+	light.light_energy = energy
+	light.omni_range = light_range
+	light.omni_attenuation = attenuation
+	light.shadow_enabled = false
+	light.set_meta("base_energy", energy)
+	mount.add_child(light)
+	_brazier_lights.append(light)
 
 
 ## Partículas discretas de ceniza flotante de bajo costo (1 solo nodo, sin sombras).

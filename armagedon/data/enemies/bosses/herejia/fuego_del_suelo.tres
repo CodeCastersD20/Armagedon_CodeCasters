@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="HerejiaGroundFireData" format=3]
+
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Herejia/herejia_ground_fire_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Herejia/herejia_ground_fire_attack.gd" id="2_attack"]
+
+[resource]
+script = ExtResource("1_data")
+display_name = "Fuego del suelo"
+attack_script = ExtResource("2_attack")
+weight = 1.0
+telegraph_seconds = 0.95
+stop_while_telegraphing = true
+lucifer_warning = false
+marker_color = Color(1, 0.3, 0.05, 0.55)
+damage = 32.0
+radius = 2.0
+line_count = 3
+spread_angle_deg = 28.0
+wave_speed = 11.0
+line_length = 20.0
+wave_width = 1.6
+flame_color = Color(1, 0.35, 0.08, 0.9)

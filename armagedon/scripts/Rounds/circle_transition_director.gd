@@ -1,8 +1,9 @@
 class_name CircleTransitionDirector
 extends Node
 ## Orquesta el paso al siguiente círculo tras vencer al jefe (GDD §2.2):
-## jefe muere → respiro para recoger drops → Sello del Jefe → transición elegida en
-## data/rounds/circle_transition_config.tres → descanso en el nuevo círculo.
+## jefe muere → respiro para recoger drops → Sello del Jefe → transición al azar de
+## data/rounds/circle_transition_config.tres (sin repetir la anterior) → descanso en el
+## nuevo círculo.
 
 signal seal_broken
 
@@ -20,6 +21,10 @@ var _seal: CircleSeal
 var _active: bool = false
 var _waiting_seal: bool = false
 var _run_id: int = 0
+## Transición en curso, la última usada (para no repetirla) y la forzada desde el menú debug.
+var _current: CircleTransitionData
+var _last: CircleTransitionData
+var _forced: CircleTransitionData
 
 
 func _ready() -> void:
@@ -46,14 +51,35 @@ func is_active() -> bool:
 	return _active
 
 
+## La forzada desde debug; si no hay, la fija del .tres (o null si va al azar).
 func get_selected() -> CircleTransitionData:
-	return config.selected if config != null else null
+	if _forced != null:
+		return _forced
+	if config == null or config.random_order:
+		return null
+	return config.selected
 
 
-## Menú debug: cambia la transición en esta partida (no guarda el .tres).
+## Menú debug: fuerza la transición en esta partida (no guarda el .tres).
 func set_selected(data: CircleTransitionData) -> void:
-	if config != null and data != null:
-		config.selected = data
+	_forced = data
+
+
+## Opción del próximo paso: forzada, fija o al azar sin repetir la anterior.
+func _pick() -> CircleTransitionData:
+	if _forced != null:
+		return _forced
+	if config == null:
+		return null
+	if not config.random_order:
+		return config.selected
+	var pool: Array[CircleTransitionData] = []
+	for data in config.options:
+		if data != null and data != _last:
+			pool.append(data)
+	if pool.is_empty():
+		return _last if _last != null else config.selected
+	return pool.pick_random()
 
 
 ## Menú debug: lanza la transición ya, sin jefe y sin respiro.
@@ -69,7 +95,7 @@ func debug_start_now() -> void:
 
 func _on_boss_died(enemy: Node) -> void:
 	var spot: Vector3 = (enemy as Node3D).global_position if enemy is Node3D else Vector3.ZERO
-	if config == null or not config.enabled or config.selected == null:
+	if config == null or not config.enabled or _pick() == null:
 		if _round_manager != null:
 			_round_manager.end_round()
 		return
@@ -77,17 +103,20 @@ func _on_boss_died(enemy: Node) -> void:
 
 
 func _start(boss_position: Vector3, from_debug: bool) -> void:
-	if _active or _round_manager == null or config == null or config.selected == null:
+	if _active or _round_manager == null or config == null:
 		return
-	if not _round_manager.begin_transition(from_debug):
+	var data: CircleTransitionData = _pick()
+	if data == null or not _round_manager.begin_transition(from_debug):
 		return
+	_current = data
+	_last = data
 	_active = true
 	_run_id += 1
 	_run(boss_position, from_debug, _run_id)
 
 
 func _run(boss_position: Vector3, skip_breather: bool, run_id: int) -> void:
-	var data: CircleTransitionData = config.selected
+	var data: CircleTransitionData = _current
 	_ctx = CircleTransitionContext.new()
 	if not _ctx.setup(get_tree(), boss_position):
 		_finish(run_id)
@@ -127,12 +156,12 @@ func _run(boss_position: Vector3, skip_breather: bool, run_id: int) -> void:
 
 
 func _process(_delta: float) -> void:
-	if not _waiting_seal or _seal == null or _ctx == null:
+	if not _waiting_seal or _seal == null or _ctx == null or _current == null:
 		set_process(false)
 		return
 	var to_seal: Vector3 = _seal.global_position - _ctx.player.global_position
 	to_seal.y = 0.0
-	var near: bool = to_seal.length() <= config.selected.interact_distance
+	var near: bool = to_seal.length() <= _current.interact_distance
 	_seal.set_prompt_visible(near)
 	if near and Input.is_action_just_pressed("interact"):
 		_waiting_seal = false

@@ -1,20 +1,12 @@
 class_name HudView
 extends Control
-## HUD minimalista con varios estilos intercambiables (menú debug > pestaña HUD).
-## Escucha señales (vida, Fe, dash, munición, ronda, Esquirlas) y solo reasigna texto al cambiar.
-## El estilo "Clásico" devuelve los contadores originales (Labels) y oculta este HUD.
+## HUD gótico: ronda/cronómetro arriba a la izquierda, Score/combo arriba a la derecha, vida, Fe y
+## dash abajo a la izquierda, Esquirlas y munición (arco) abajo a la derecha.
+## Colores, tamaños y mira salen de `data/ui/hud/gothic.tres`.
+## Escucha señales (vida, Fe, dash, munición, ronda, Esquirlas, Score) y solo reasigna
+## texto al cambiar.
 
-signal style_changed(index: int)
-
-const STYLES: Array = [
-	preload("res://data/ui/hud/classic.tres"),
-	preload("res://data/ui/hud/half_life.tres"),
-	preload("res://data/ui/hud/boomer.tres"),
-	preload("res://data/ui/hud/minimal.tres"),
-	preload("res://data/ui/hud/barras.tres"),
-	preload("res://data/ui/hud/halo.tres"),
-	preload("res://data/ui/hud/volt.tres"),
-]
+const STYLE: HudStyleData = preload("res://data/ui/hud/gothic.tres")
 const ICONS: Dictionary = {
 	"health": preload("res://assets/icons/hud/icon_health.png"),
 	"faith": preload("res://assets/icons/hud/icon_faith.png"),
@@ -25,24 +17,18 @@ const ICONS: Dictionary = {
 	"gun": preload("res://assets/icons/hud/icon_gun.png"),
 	"melee": preload("res://assets/icons/hud/icon_melee.png"),
 }
-const DEFAULT_STYLE: int = 5
-const BAR_HEIGHT: float = 4.0
-
-## Nodos de los contadores originales (sus Labels se ocultan salvo en el estilo Clásico).
-@export var legacy_counters: Array[NodePath] = []
 ## Mira del juego; este HUD le aplica los parámetros del estilo.
 @export var crosshair_path: NodePath = NodePath("")
 ## Barra de poderes de Fe (habilidades); sigue el estilo elegido.
 @export var powers_path: NodePath = NodePath("")
 
 var _style: HudStyleData
-var _style_index: int = -1
 var _holder: Control
 var _slots: Dictionary = {}
-var _hidden_legacy: Array[CanvasItem] = []
 var _player: Player
 var _manager: WeaponManager
 var _round_manager: RoundManager
+var _score_manager: ScoreManager
 var _last_round_text: String = ""
 var _override_font: Font
 var _override_font_scale: float = 1.0
@@ -62,32 +48,15 @@ func _exit_tree() -> void:
 		CurrencyManager.balance_changed.disconnect(_on_balance_changed)
 
 
-func get_style_names() -> Array[String]:
-	var names: Array[String] = []
-	for raw: Variant in STYLES:
-		names.append((raw as HudStyleData).display_name)
-	return names
-
-
-func get_style_index() -> int:
-	return _style_index
-
-
-func set_style(index: int) -> void:
-	if index < 0 or index >= STYLES.size() or index == _style_index:
+func _apply_style() -> void:
+	_style = STYLE
+	if _style == null:
+		push_error("HudView: falta el estilo gothic.tres")
 		return
-	var data := STYLES[index] as HudStyleData
-	if data == null:
-		push_error("HudView: estilo %d inválido" % index)
-		return
-	_style = data
-	_style_index = index
 	_rebuild()
-	_apply_legacy_visibility()
 	_apply_crosshair()
 	_apply_powers()
 	_refresh_all()
-	style_changed.emit(index)
 
 
 ## Sobrescribe la fuente de todos los Labels del HUD (usado por DebugControls).
@@ -117,7 +86,8 @@ func _connect_sources() -> void:
 		_round_manager.round_started.connect(_on_round_started)
 		_round_manager.round_time_changed.connect(_on_time_changed)
 		_round_manager.rest_time_changed.connect(_on_time_changed)
-	set_style(DEFAULT_STYLE)
+	_score_manager = get_tree().get_first_node_in_group("score_manager") as ScoreManager
+	_apply_style()
 
 
 # ---------------------------------------------------------------- construcción
@@ -134,75 +104,11 @@ func _rebuild() -> void:
 	_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_holder)
-	match _style.layout:
-		HudStyleData.Layout.CORNER_BOXES:
-			_build_corner_boxes()
-		HudStyleData.Layout.FLOATING:
-			_build_floating()
-		HudStyleData.Layout.THIN_BARS:
-			_build_thin_bars()
-		HudStyleData.Layout.HALO:
-			_build_halo()
-		HudStyleData.Layout.VOLT:
-			_build_volt()
-		_:
-			pass
+	_build_gothic()
 
 
-## Half-Life / Boomer shooter: placas en las esquinas (planas o con marco biselado).
-func _build_corner_boxes() -> void:
-	var left: Container = _anchored(Control.PRESET_BOTTOM_LEFT, _panel_box())
-	var left_row := _hbox(left, 14)
-	_stat(left_row, "hp", _style.label_health, "health")
-	_stat(left_row, "faith", _style.label_faith, "faith", "", _style.color_faith)
-	_pips_block(left_row)
-	var right: Container = _anchored(Control.PRESET_BOTTOM_RIGHT, _panel_box())
-	_stat(_hbox(right, 14), "ammo", _style.label_ammo, "ammo", "ammo_max")
-	var top: Container = _anchored(Control.PRESET_TOP_RIGHT, _panel_box())
-	var top_row := _hbox(top, 14)
-	_caption_value(top_row, "round", _style.label_round, "round")
-	_caption_value(top_row, "shards", _style.label_shards, "shard")
-
-
-## Minimal: sin cajas ni rótulos, solo números con contorno en las esquinas.
-func _build_floating() -> void:
-	var left: Container = _anchored(Control.PRESET_BOTTOM_LEFT, MarginContainer.new())
-	var left_col := _vbox(left, 0)
-	_label(left_col, "hp", "100", _style.font_big, _style.color_main)
-	_label(left_col, "faith", "0", _style.font_small + 4, _style.color_faith)
-	var right: Container = _anchored(Control.PRESET_BOTTOM_RIGHT, MarginContainer.new())
-	var right_col := _vbox(right, 0)
-	var ammo_row := _hbox(right_col, 6)
-	ammo_row.alignment = BoxContainer.ALIGNMENT_END
-	_label(ammo_row, "ammo", "0", _style.font_big, _style.color_main)
-	_label(ammo_row, "ammo_max", "", _style.font_small + 4, _style.color_dim)
-	_pips_block(right_col)
-	var top: Container = _anchored(Control.PRESET_CENTER_TOP, MarginContainer.new())
-	var top_row := _hbox(top, 10)
-	_label(top_row, "round", "", _style.font_small, _style.color_dim)
-	_label(top_row, "shards", "", _style.font_small, _style.color_dim)
-
-
-## Barras finas: vida y Fe como líneas con ícono, munición discreta, ronda arriba a la izquierda.
-func _build_thin_bars() -> void:
-	var left: Container = _anchored(Control.PRESET_BOTTOM_LEFT, MarginContainer.new())
-	var col := _vbox(left, 6)
-	_bar_row(col, "hp", _style.color_main, "health")
-	_bar_row(col, "faith", _style.color_faith, "faith")
-	_pips_block(col)
-	var right: Container = _anchored(Control.PRESET_BOTTOM_RIGHT, MarginContainer.new())
-	var ammo_row := _hbox(right, 6)
-	_icon(ammo_row, "ammo", _style.color_main)
-	_label(ammo_row, "ammo", "0", _style.font_big, _style.color_main)
-	_label(ammo_row, "ammo_max", "", _style.font_small, _style.color_dim)
-	var top: Container = _anchored(Control.PRESET_TOP_LEFT, MarginContainer.new())
-	var top_row := _hbox(top, 12)
-	_caption_value(top_row, "round", _style.label_round, "round")
-	_caption_value(top_row, "shards", _style.label_shards, "shard")
-
-
-## Halo gótico: emblema dorado con la vida, barras inclinadas y placas de esquinas cortadas.
-func _build_halo() -> void:
+## Emblema dorado con la vida, barras inclinadas y placas de esquinas cortadas.
+func _build_gothic() -> void:
 	var left: Container = _anchored(Control.PRESET_BOTTOM_LEFT, MarginContainer.new())
 	var row := _hbox(left, 8)
 	var emblem := HudEmblem.new()
@@ -221,8 +127,17 @@ func _build_halo() -> void:
 	_icon(faith_row, "faith", _style.color_faith)
 	_hud_bar(faith_row, "faith_bar", Vector2(80.0, 9.0), _style.color_faith, 0)
 	_label(faith_row, "faith", "0", _style.font_small, _style.color_faith)
-	_pips_block(col, false)
-	var right: Container = _anchored(Control.PRESET_BOTTOM_RIGHT, _arch())
+	_pips_block(col)
+	var bottom_right: Container = _anchored(Control.PRESET_BOTTOM_RIGHT, HBoxContainer.new())
+	bottom_right.add_theme_constant_override("separation", 8)
+	var shard_plate := _plate()
+	shard_plate.size_flags_vertical = Control.SIZE_SHRINK_END
+	shard_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bottom_right.add_child(shard_plate)
+	_caption_value(shard_plate, "shards", _style.label_shards, "shard")
+	var right := _arch()
+	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bottom_right.add_child(right)
 	var ammo_col := _vbox(right, 0)
 	ammo_col.alignment = BoxContainer.ALIGNMENT_CENTER
 	var icon_row := _hbox(ammo_col, 0)
@@ -232,63 +147,20 @@ func _build_halo() -> void:
 	ammo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var max_label := _label(ammo_col, "ammo_max", "", _style.font_small - 4, _style.color_accent)
 	max_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var top: Container = _anchored(Control.PRESET_TOP_RIGHT, _plate())
-	var top_row := _hbox(top, 12)
-	_caption_value(top_row, "round", _style.label_round, "round")
-	_caption_value(top_row, "shards", _style.label_shards, "shard")
+	var top_left: Container = _anchored(Control.PRESET_TOP_LEFT, _plate())
+	_caption_value(top_left, "round", _style.label_round, "round")
+	_score_block()
 
 
-## Voltaje: barras inclinadas de neón apiladas, sin paneles; la munición es una barra más.
-func _build_volt() -> void:
-	var left: Container = _anchored(Control.PRESET_BOTTOM_LEFT, MarginContainer.new())
-	var col := _vbox(left, 3)
-	var hp_row := _hbox(col, 6)
-	var hp_label := _label(hp_row, "hp", "100", _style.font_big, _style.color_main)
-	hp_label.custom_minimum_size = Vector2(52.0, 0.0)
-	hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_hud_bar(hp_row, "hp_bar", Vector2(150.0, 14.0), _style.color_main, 0)
-	var faith_row := _hbox(col, 6)
-	var faith_label := _label(faith_row, "faith", "0", _style.font_small, _style.color_faith)
-	faith_label.custom_minimum_size = Vector2(52.0, 0.0)
-	faith_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_hud_bar(faith_row, "faith_bar", Vector2(110.0, 7.0), _style.color_faith, 0)
-	_pips_block(col)
-	var right: Container = _anchored(Control.PRESET_BOTTOM_RIGHT, MarginContainer.new())
-	var ammo_col := _vbox(right, 2)
-	var ammo_row := _hbox(ammo_col, 6)
-	ammo_row.alignment = BoxContainer.ALIGNMENT_END
-	_label(ammo_row, "ammo", "0", _style.font_big, _style.color_main)
-	_label(ammo_row, "ammo_max", "", _style.font_small, _style.color_dim)
-	_hud_bar(ammo_col, "ammo_bar", Vector2(130.0, 7.0), _style.color_main, 0)
-	var top: Container = _anchored(Control.PRESET_CENTER_TOP, MarginContainer.new())
-	_label(top, "round", "", _style.font_small, _style.color_main)
-	var top_right: Container = _anchored(Control.PRESET_TOP_RIGHT, MarginContainer.new())
-	_caption_value(_hbox(top_right, 6), "shards", _style.label_shards, "shard")
+## Placa arriba a la derecha: medidor de estilo (Score, letra de combo, barra y feed).
+func _score_block() -> void:
+	var top_right: Container = _anchored(Control.PRESET_TOP_RIGHT, _plate())
+	var meter := HudStyleMeter.new()
+	top_right.add_child(meter)
+	meter.setup(_score_manager, _style)
 
 
 # ------------------------------------------------------------------- helpers UI
-
-
-func _panel_box() -> PanelContainer:
-	var panel := PanelContainer.new()
-	if _style.panel_texture != null:
-		var tex := StyleBoxTexture.new()
-		tex.texture = _style.panel_texture
-		tex.set_texture_margin_all(float(_style.panel_texture_margin))
-		tex.set_content_margin_all(float(_style.panel_texture_margin) + 2.0)
-		panel.add_theme_stylebox_override("panel", tex)
-		return panel
-	var box := StyleBoxFlat.new()
-	box.bg_color = _style.color_bg
-	box.border_color = _style.color_border
-	box.set_border_width_all(1 if _style.color_border.a > 0.0 else 0)
-	box.set_corner_radius_all(2)
-	box.content_margin_left = 12.0
-	box.content_margin_right = 12.0
-	box.content_margin_top = 5.0
-	box.content_margin_bottom = 5.0
-	panel.add_theme_stylebox_override("panel", box)
-	return panel
 
 
 ## Ícono del arma (16 px, 1x): pistola para armas de fuego, espada y escudo para melee.
@@ -385,6 +257,9 @@ func _label(parent: Node, slot: String, text: String, size: int, color: Color) -
 	if _override_font != null:
 		label.add_theme_font_override("font", _override_font)
 		size = roundi(float(size) * _override_font_scale)
+	elif _style.font_text != null:
+		label.add_theme_font_override("font", _style.font_text)
+		size = roundi(float(size) * maxf(_style.font_text_scale, 0.5))
 	elif _style.font_numbers != null and size >= _style.font_big:
 		label.add_theme_font_override("font", _style.font_numbers)
 	label.add_theme_font_size_override("font_size", size)
@@ -395,28 +270,6 @@ func _label(parent: Node, slot: String, text: String, size: int, color: Color) -
 	if slot != "":
 		_slots[slot] = label
 	return label
-
-
-## Ícono (si el estilo los usa) + rótulo opcional encima + número grande. `max_slot` añade "/ N".
-func _stat(
-	parent: Node,
-	slot: String,
-	caption: String,
-	icon_name: String,
-	max_slot: String = "",
-	color: Color = Color(0.0, 0.0, 0.0, 0.0)
-) -> void:
-	var main_color: Color = _style.color_main if color.a == 0.0 else color
-	var row := _hbox(parent, 6)
-	_icon(row, icon_name, main_color)
-	var col := _vbox(row, -4)
-	if _style.show_captions:
-		_label(col, "", caption, _style.font_small, main_color)
-	var number_row := _hbox(col, 6)
-	_label(number_row, slot, "0", _style.font_big, main_color)
-	if max_slot != "":
-		var max_label := _label(number_row, max_slot, "", _style.font_small + 2, _style.color_dim)
-		max_label.size_flags_vertical = Control.SIZE_SHRINK_END
 
 
 func _caption_value(parent: Node, slot: String, caption: String, icon_name: String) -> void:
@@ -444,39 +297,11 @@ func _icon(parent: Node, icon_name: String, color: Color) -> void:
 	parent.add_child(rect)
 
 
-func _bar_row(parent: Node, slot: String, color: Color, icon_name: String) -> void:
-	var row := _hbox(parent, 6)
-	_icon(row, icon_name, color)
-	var bar := Control.new()
-	bar.custom_minimum_size = Vector2(110.0, BAR_HEIGHT)
-	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(bar)
-	var back := ColorRect.new()
-	back.color = _style.color_bg
-	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bar.add_child(back)
-	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var fill := ColorRect.new()
-	fill.color = color
-	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bar.add_child(fill)
-	fill.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_slots[slot + "_bar"] = fill
-	_label(row, slot, "0", _style.font_small + 2, color)
-
-
-func _pips_block(parent: Node, with_icon: bool = true) -> void:
+func _pips_block(parent: Node) -> void:
 	var col := _vbox(parent, 2)
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	if with_icon and _style.show_icons:
-		_icon(col, "dash", _style.color_main)
-	elif with_icon and _style.show_captions:
-		_label(col, "", _style.label_dash, _style.font_small, _style.color_dim)
 	var pips := HudPips.new()
-	pips.fill_color = (
-		_style.color_accent if _style.layout == HudStyleData.Layout.HALO else _style.color_main
-	)
+	pips.fill_color = _style.color_accent
 	pips.back_color = _style.color_bg
 	pips.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(pips)
@@ -618,22 +443,16 @@ func _refresh_round() -> void:
 	if key == _last_round_text:
 		return
 	_last_round_text = key
-	if _style.layout == HudStyleData.Layout.FLOATING:
-		_set_text("round", "%s %d  %s" % [_style.label_round, round_number, time_text])
-	else:
-		_set_text("round", "%d  %s" % [round_number, time_text])
+	_set_text("round", "%d  %s" % [round_number, time_text])
 
 
 func _on_balance_changed(new_balance: int, _delta: int) -> void:
 	if _style == null:
 		return
-	if _style.layout == HudStyleData.Layout.FLOATING:
-		_set_text("shards", "%s %d" % [_style.label_shards, new_balance])
-	else:
-		_set_text("shards", str(new_balance))
+	_set_text("shards", str(new_balance))
 
 
-# --------------------------------------------------------- mira y HUD original
+# ------------------------------------------------------------ mira y poderes
 
 
 func _apply_crosshair() -> void:
@@ -654,25 +473,3 @@ func _apply_powers() -> void:
 	var powers := get_node_or_null(powers_path) as FaithPowerBar
 	if powers != null:
 		powers.apply_hud_style(_style)
-
-
-## Estilo Clásico: devuelve los Labels originales; el resto los oculta (y recuerda cuáles).
-func _apply_legacy_visibility() -> void:
-	var classic: bool = _style.layout == HudStyleData.Layout.CLASSIC
-	if _holder != null:
-		_holder.visible = not classic
-	if classic:
-		for item in _hidden_legacy:
-			if is_instance_valid(item):
-				item.visible = true
-		_hidden_legacy.clear()
-		return
-	for path in legacy_counters:
-		var counter := get_node_or_null(path)
-		if counter == null:
-			continue
-		for child in counter.get_children():
-			var item := child as CanvasItem
-			if item != null and item.visible:
-				item.visible = false
-				_hidden_legacy.append(item)

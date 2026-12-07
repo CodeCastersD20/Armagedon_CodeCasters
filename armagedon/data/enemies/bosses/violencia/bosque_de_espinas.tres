@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ViolenciaThornForestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Violencia/violencia_thorn_forest_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Violencia/violencia_thorn_forest_attack.gd" id="2_attack"]
+
+[resource]
+script = ExtResource("1_data")
+display_name = "Bosque de espinas"
+attack_script = ExtResource("2_attack")
+weight = 1.0
+telegraph_seconds = 1.0
+stop_while_telegraphing = true
+lucifer_warning = true
+marker_color = Color(0.55, 0.1, 0.15, 0.55)
+damage = 20.0
+radius = 1.6
+tree_count = 5
+tree_hp = 90.0
+tree_duration = 10.0
+thorn_radius = 1.6
+scatter_radius = 11.0
+tree_color = Color(0.28, 0.08, 0.1, 1)

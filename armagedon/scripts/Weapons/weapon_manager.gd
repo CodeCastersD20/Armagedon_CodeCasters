@@ -22,6 +22,8 @@ const SLOT_COUNT: int = 2
 
 var _slots: Array[Weapon] = [null, null]
 var _current: Weapon
+var _stolen_slot: int = -1
+var _stolen_left: float = 0.0
 var _player: Player
 var _switch_tween: Tween
 var _switch_id: int = 0
@@ -47,9 +49,20 @@ func _unhandled_input(event: InputEvent) -> void:
 		_current.try_ability()
 	elif event.is_action_released("ability") and _current != null:
 		_current.release_ability()
+	elif event.is_action_pressed("block") and _can_attack():
+		_current.try_secondary()
+	elif event.is_action_released("block") and _current != null:
+		_current.release_secondary()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if _stolen_left > 0.0:
+		_stolen_left -= delta
+		if _stolen_left <= 0.0:
+			_stolen_slot = -1
+	for weapon: Weapon in _slots:
+		if weapon != null and weapon != _current:
+			weapon.tick_holstered(delta)
 	if _current == null or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
 	if _current.data.automatic and Input.is_action_pressed("attack") and _can_attack():
@@ -81,6 +94,26 @@ func get_current_slot() -> int:
 	return _slots.find(_current) if _current != null else -1
 
 
+## Roba el arma equipada durante `seconds` s y fuerza a cambiar a la otra (Fraude, GDD §7.3).
+func lock_current_weapon(seconds: float) -> void:
+	if seconds <= 0.0:
+		return
+	var cur_slot: int = get_current_slot()
+	if cur_slot < 0:
+		return
+	var other_slot: int = 1 - cur_slot
+	if _slots[other_slot] == null:
+		return
+	_stolen_slot = cur_slot
+	_stolen_left = seconds
+	_equip(_slots[other_slot])
+
+
+func unlock_stolen_weapon() -> void:
+	_stolen_slot = -1
+	_stolen_left = 0.0
+
+
 ## Devuelve todas las armas instanciadas en los huecos (para sincronizar mejoras #79/#80).
 func get_weapons() -> Array[Weapon]:
 	var list: Array[Weapon] = []
@@ -92,7 +125,10 @@ func get_weapons() -> Array[Weapon]:
 
 func switch_weapon() -> void:
 	var order: Array[Weapon] = []
-	for weapon: Weapon in _slots:
+	for i: int in range(SLOT_COUNT):
+		if i == _stolen_slot:
+			continue
+		var weapon: Weapon = _slots[i]
 		if weapon != null:
 			order.append(weapon)
 	if order.size() < 2:

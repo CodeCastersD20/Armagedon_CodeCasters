@@ -1,12 +1,15 @@
 extends Node
 ## Gestor de los 3 archivos de guardado independientes (user://save_slot_1..3.cfg).
-## Autoload "SaveManager". Guarda progreso básico (mejor Score/ronda) y volúmenes de audio por slot
+## Autoload "SaveManager". Guarda solo el progreso de cada slot (mejor Score/ronda, intro vista)
 ## con escritura atómica (.tmp -> .bak -> .cfg) y verificación de integridad SHA-256.
+## Audio, idioma, gráficos y controles son globales: viven en DisplayConfig (user://settings.cfg).
 
 signal slot_changed(slot: int)
 
 const SLOT_COUNT: int = 3
-const SCHEMA_VERSION: int = 1
+const SCHEMA_VERSION: int = 2
+## Esquema anterior: guardaba volúmenes e idioma por slot (entraban en el checksum).
+const LEGACY_SCHEMA_VERSION: int = 1
 const MAX_SCORE: int = 999999999
 const MAX_ROUND: int = 9999
 
@@ -17,6 +20,7 @@ const TEMP_PATH_TEMPLATE: String = "user://save_slot_%d.cfg.tmp"
 
 const SECTION_META: String = "meta"
 const SECTION_PROGRESS: String = "progress"
+# Secciones del esquema v1; solo se leen para validar guardados antiguos.
 const SECTION_AUDIO: String = "audio"
 const SECTION_SETTINGS: String = "settings"
 
@@ -27,18 +31,17 @@ const INTEGRITY_SALT: String = "armagedon-save-v1"
 var active_slot: int = 1
 var best_score: int = 0
 var best_round: int = 0
-var _applying_volumes: bool = false
-var _applying_settings: bool = false
+## La cinemática de introducción (storyboard "Descenso al abismo") ya se vio en esta partida.
+## No entra en el checksum para no invalidar guardados anteriores.
+var intro_seen: bool = false
 
 
 func _ready() -> void:
-	AudioManager.bus_volume_changed.connect(_on_bus_volume_changed)
-	LocalizationManager.language_changed.connect(_on_language_changed)
 	if slot_exists(active_slot):
 		_load_slot(active_slot)
 
 
-## Selecciona un slot (1..3), carga su archivo (o lo crea) y aplica sus volúmenes.
+## Selecciona un slot (1..3) y carga su archivo (o lo crea).
 func select_slot(slot: int) -> void:
 	if slot < 1 or slot > SLOT_COUNT:
 		push_warning("SaveManager.select_slot: slot inválido %d" % slot)
@@ -49,10 +52,7 @@ func select_slot(slot: int) -> void:
 	else:
 		best_score = 0
 		best_round = 0
-		_apply_volumes_to_audio_manager(
-			DEFAULT_VOLUME, DEFAULT_VOLUME, DEFAULT_VOLUME, DEFAULT_VOLUME
-		)
-		_apply_language_to_manager(DEFAULT_LANGUAGE)
+		intro_seen = false
 		save_active_slot()
 	slot_changed.emit(active_slot)
 
@@ -114,28 +114,17 @@ func record_run_result(score: int, round_reached: int) -> void:
 		save_active_slot()
 
 
-## Guarda el estado y volúmenes actuales de forma atómica con respaldo .bak y SHA-256.
+## Guarda el progreso del slot activo de forma atómica con respaldo .bak y SHA-256.
 func save_active_slot() -> void:
 	var config := ConfigFile.new()
 	var safe_score: int = clampi(best_score, 0, MAX_SCORE)
 	var safe_round: int = clampi(best_round, 0, MAX_ROUND)
-	var master_v: float = clampf(AudioManager.get_bus_volume("Master"), 0.0, 1.0)
-	var music_v: float = clampf(AudioManager.get_bus_volume(AudioManager.BUS_MUSIC), 0.0, 1.0)
-	var sfx_v: float = clampf(AudioManager.get_bus_volume(AudioManager.BUS_SFX), 0.0, 1.0)
-	var voice_v: float = clampf(AudioManager.get_bus_volume(AudioManager.BUS_VOICE), 0.0, 1.0)
-	var lang: String = LocalizationManager.get_language()
 
 	config.set_value(SECTION_META, "schema_version", SCHEMA_VERSION)
 	config.set_value(SECTION_PROGRESS, "best_score", safe_score)
 	config.set_value(SECTION_PROGRESS, "best_round", safe_round)
-	config.set_value(SECTION_AUDIO, "master", master_v)
-	config.set_value(SECTION_AUDIO, "music", music_v)
-	config.set_value(SECTION_AUDIO, "sfx", sfx_v)
-	config.set_value(SECTION_AUDIO, "voice", voice_v)
-	config.set_value(SECTION_SETTINGS, "language", lang)
-	var digest: String = _compute_checksum(
-		SCHEMA_VERSION, safe_score, safe_round, master_v, music_v, sfx_v, voice_v, lang
-	)
+	config.set_value(SECTION_PROGRESS, "intro_seen", intro_seen)
+	var digest: String = _compute_checksum(SCHEMA_VERSION, safe_score, safe_round)
 	config.set_value(SECTION_META, "sha256", digest)
 
 	var tmp_path: String = TEMP_PATH_TEMPLATE % active_slot
@@ -175,27 +164,26 @@ func save_active_slot() -> void:
 		)
 
 
+## Marca la intro como vista y guarda el slot activo.
+func mark_intro_seen() -> void:
+	if intro_seen:
+		return
+	intro_seen = true
+	save_active_slot()
+
+
 func _load_slot(slot: int) -> void:
 	var config: ConfigFile = _load_verified_config(slot, true)
 	if config == null:
 		push_warning("SaveManager: no se pudo leer slot %d; usando valores por defecto" % slot)
 		best_score = 0
 		best_round = 0
-		_apply_volumes_to_audio_manager(
-			DEFAULT_VOLUME, DEFAULT_VOLUME, DEFAULT_VOLUME, DEFAULT_VOLUME
-		)
-		_apply_language_to_manager(DEFAULT_LANGUAGE)
+		intro_seen = false
 		return
 	best_score = _read_non_neg_int(config, SECTION_PROGRESS, "best_score", 0, MAX_SCORE)
 	best_round = _read_non_neg_int(config, SECTION_PROGRESS, "best_round", 0, MAX_ROUND)
-	var master_v: float = _read_volume(config, SECTION_AUDIO, "master", DEFAULT_VOLUME)
-	var music_v: float = _read_volume(config, SECTION_AUDIO, "music", DEFAULT_VOLUME)
-	var sfx_v: float = _read_volume(config, SECTION_AUDIO, "sfx", DEFAULT_VOLUME)
-	var voice_v: float = _read_volume(config, SECTION_AUDIO, "voice", DEFAULT_VOLUME)
-	_apply_volumes_to_audio_manager(master_v, music_v, sfx_v, voice_v)
-	var raw_lang: Variant = config.get_value(SECTION_SETTINGS, "language", DEFAULT_LANGUAGE)
-	var lang: String = raw_lang if typeof(raw_lang) == TYPE_STRING else DEFAULT_LANGUAGE
-	_apply_language_to_manager(lang)
+	var raw_intro: Variant = config.get_value(SECTION_PROGRESS, "intro_seen", false)
+	intro_seen = typeof(raw_intro) == TYPE_BOOL and bool(raw_intro)
 
 
 func _load_verified_config(slot: int, restore_backup: bool) -> ConfigFile:
@@ -243,36 +231,46 @@ func _try_load_valid_file(path: String) -> ConfigFile:
 ## Comprueba versión de esquema y checksum SHA-256 del guardado.
 func _integrity_ok(config: ConfigFile, raw_hash: String) -> bool:
 	var version: int = _read_non_neg_int(config, SECTION_META, "schema_version", 0, 999)
-	if version != SCHEMA_VERSION:
-		return false
 	var score: int = _read_non_neg_int(config, SECTION_PROGRESS, "best_score", 0, MAX_SCORE)
 	var round_v: int = _read_non_neg_int(config, SECTION_PROGRESS, "best_round", 0, MAX_ROUND)
+	if version == SCHEMA_VERSION:
+		return raw_hash == _compute_checksum(version, score, round_v)
+	if version == LEGACY_SCHEMA_VERSION:
+		# Guardado v1 válido: se acepta y se reescribe como v2 en el siguiente guardado.
+		return raw_hash == _compute_legacy_checksum(config, score, round_v)
+	return false
+
+
+func _compute_checksum(version: int, score: int, round_v: int) -> String:
+	return _sha256("%s|v=%d|s=%d|r=%d" % [INTEGRITY_SALT, version, score, round_v])
+
+
+func _compute_legacy_checksum(config: ConfigFile, score: int, round_v: int) -> String:
 	var master_v: float = _read_volume(config, SECTION_AUDIO, "master", DEFAULT_VOLUME)
 	var music_v: float = _read_volume(config, SECTION_AUDIO, "music", DEFAULT_VOLUME)
 	var sfx_v: float = _read_volume(config, SECTION_AUDIO, "sfx", DEFAULT_VOLUME)
 	var voice_v: float = _read_volume(config, SECTION_AUDIO, "voice", DEFAULT_VOLUME)
 	var raw_lang: Variant = config.get_value(SECTION_SETTINGS, "language", DEFAULT_LANGUAGE)
 	var lang: String = raw_lang if typeof(raw_lang) == TYPE_STRING else DEFAULT_LANGUAGE
-	var expected: String = _compute_checksum(
-		version, score, round_v, master_v, music_v, sfx_v, voice_v, lang
+	return _sha256(
+		(
+			"%s|v=%d|s=%d|r=%d|m=%.4f|mu=%.4f|sx=%.4f|vo=%.4f|l=%s"
+			% [
+				INTEGRITY_SALT,
+				LEGACY_SCHEMA_VERSION,
+				score,
+				round_v,
+				master_v,
+				music_v,
+				sfx_v,
+				voice_v,
+				lang,
+			]
+		)
 	)
-	return raw_hash == expected
 
 
-func _compute_checksum(
-	version: int,
-	score: int,
-	round_v: int,
-	master_v: float,
-	music_v: float,
-	sfx_v: float,
-	voice_v: float,
-	lang: String,
-) -> String:
-	var payload: String = (
-		"%s|v=%d|s=%d|r=%d|m=%.4f|mu=%.4f|sx=%.4f|vo=%.4f|l=%s"
-		% [INTEGRITY_SALT, version, score, round_v, master_v, music_v, sfx_v, voice_v, lang]
-	)
+func _sha256(payload: String) -> String:
 	var ctx := HashingContext.new()
 	ctx.start(HashingContext.HASH_SHA256)
 	ctx.update(payload.to_utf8_buffer())
@@ -299,32 +297,3 @@ func _read_volume(config: ConfigFile, section: String, key: String, fallback: fl
 		if not is_nan(val) and not is_inf(val):
 			return clampf(val, 0.0, 1.0)
 	return fallback
-
-
-func _apply_volumes_to_audio_manager(
-	master_v: float, music_v: float, sfx_v: float, voice_v: float
-) -> void:
-	_applying_volumes = true
-	AudioManager.set_bus_volume("Master", master_v)
-	AudioManager.set_bus_volume(AudioManager.BUS_MUSIC, music_v)
-	AudioManager.set_bus_volume(AudioManager.BUS_SFX, sfx_v)
-	AudioManager.set_bus_volume(AudioManager.BUS_VOICE, voice_v)
-	_applying_volumes = false
-
-
-func _apply_language_to_manager(lang: String) -> void:
-	_applying_settings = true
-	LocalizationManager.set_language(lang)
-	_applying_settings = false
-
-
-func _on_bus_volume_changed(_bus_name: String, _linear: float) -> void:
-	if _applying_volumes:
-		return
-	save_active_slot()
-
-
-func _on_language_changed(_locale: String) -> void:
-	if _applying_settings:
-		return
-	save_active_slot()

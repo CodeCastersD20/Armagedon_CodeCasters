@@ -24,3 +24,6 @@ camera_punch_on_fire = 0.12
 camera_shake_on_fire = 0.12
 camera_shake_duration = 0.06
 recoil_z_kick = 0.05
+reload_tilt_pitch_degrees = 14.0
+reload_tilt_roll_degrees = 24.0
+reload_tilt_drop = 0.05

@@ -106,15 +106,12 @@ func _init_styles() -> void:
 func apply_hud_style(style: HudStyleData) -> void:
 	if style == null:
 		return
-	var classic: bool = style.layout == HudStyleData.Layout.CLASSIC
-	var tiles: bool = not classic and style.powers_tiles
-	if classic:
-		_init_styles()
-	elif tiles:
+	var tiles: bool = style.powers_tiles
+	if tiles:
 		_init_tile_styles(style)
 	else:
 		_init_hud_styles(style)
-	_place_for_style(style, classic)
+	_place_for_style(style)
 	if _slot_widgets.is_empty():
 		return
 	_place_key_badges(tiles)
@@ -191,17 +188,17 @@ func _place_key_badges(below: bool) -> void:
 			badge.offset_bottom = 1.0 + min_size.y
 
 
-func _place_for_style(style: HudStyleData, classic: bool) -> void:
+func _place_for_style(style: HudStyleData) -> void:
 	var width: float = 226.0
 	var height: float = 50.0
-	var margin: float = 12.0 if classic else float(style.margin)
-	var extra: float = 0.0 if classic else style.powers_extra_bottom
+	var margin: float = float(style.margin)
+	var extra: float = style.powers_extra_bottom
 	var anchor_x: float = 0.5
 	var pivot_x: float = width * 0.5
-	if not classic and style.powers_anchor == HudStyleData.PowersAnchor.BOTTOM_LEFT:
+	if style.powers_anchor == HudStyleData.PowersAnchor.BOTTOM_LEFT:
 		anchor_x = 0.0
 		pivot_x = 0.0
-	elif not classic and style.powers_anchor == HudStyleData.PowersAnchor.BOTTOM_RIGHT:
+	elif style.powers_anchor == HudStyleData.PowersAnchor.BOTTOM_RIGHT:
 		anchor_x = 1.0
 		pivot_x = width
 	anchor_left = anchor_x
@@ -218,7 +215,7 @@ func _place_for_style(style: HudStyleData, classic: bool) -> void:
 	offset_bottom = -(margin + extra)
 	offset_top = offset_bottom - height
 	pivot_offset = Vector2(pivot_x, height)
-	scale = Vector2.ONE * (1.0 if classic else style.powers_scale)
+	scale = Vector2.ONE * style.powers_scale
 
 
 func _build_slot_cards() -> void:

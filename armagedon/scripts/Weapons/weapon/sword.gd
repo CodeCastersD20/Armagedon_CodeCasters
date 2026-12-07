@@ -9,9 +9,6 @@ extends Weapon
 signal hit_enemy(enemy: Object, hit_position: Vector3)
 signal ability_state_changed(unlocked: bool, charging: bool, cooldown_left: float)
 
-## Altura (sobre los pies) del punto al que se apunta en cada enemigo para la línea de visión.
-const TARGET_HEIGHT: float = 0.9
-const MAX_TARGETS: int = 32
 const SLASH_MARKS: int = 7
 const SLASH_REACH_X: float = 0.35
 const SLASH_RAISE_Y: float = 0.3
@@ -75,9 +72,6 @@ var _whoosh_material: StandardMaterial3D
 var _whoosh_tween: Tween
 ## Cada ataque lleva un número: si cambia durante el retraso del golpe, el golpe se cancela.
 var _attack_id: int = 0
-## Consulta de esfera reutilizada (no se crea una por tajo).
-var _hit_shape: SphereShape3D
-var _hit_query: PhysicsShapeQueryParameters3D
 var _flame_slash_unlocked: bool = false
 var _ability_cooldown_left: float = 0.0
 var _last_ability_cd_tenths: int = 0
@@ -122,6 +116,13 @@ func set_flame_slash_unlocked(unlocked: bool) -> void:
 	if _flame_slash_unlocked == next:
 		return
 	_flame_slash_unlocked = next
+
+
+func supports_ability_unlock(unlock_id: StringName) -> bool:
+	return (
+		super.supports_ability_unlock(unlock_id)
+		or (slash_wave != null and unlock_id == &"habilidad_tajo_distancia")
+	)
 	if not _flame_slash_unlocked:
 		_charging = false
 		_release_requested = false
@@ -215,92 +216,17 @@ func _perform_attack() -> void:
 
 # ==============================================================================
 # MÓDULO 1: COMBATE Y DAÑO (HIT TOTALMENTE INDEPENDIENTE)
-# Todo se calcula en espacio de mundo desde la cámara, sin usar la rotación del arma.
-# Sector frontal: cuerpos dentro de una esfera (alcance), dentro del ángulo del arco
-# (en el plano horizontal, así acierta a cualquier altura) y sin pared de por medio.
+# El sector frontal se resuelve en Weapon._melee_arc_hit(), compartido con las guadañas.
 # ==============================================================================
 func _perform_combat_hit() -> void:
-	var camera: Camera3D = get_viewport().get_camera_3d()
-	if camera == null:
-		return
-
-	var origin: Vector3 = camera.global_position
-	var forward: Vector3 = -camera.global_basis.z
-	forward.y = 0.0
-	if forward.length_squared() < 0.0001:
-		# Mirando casi recto arriba o abajo: se usa el frente del jugador.
-		forward = -camera.global_basis.y
-		forward.y = 0.0
-	forward = forward.normalized()
-
-	var exclude: Array[RID] = _player_exclude()
-
-	var space_state := get_world_3d().direct_space_state
 	# Las marcas rojas del tajo son ayuda de depuración: no corren en el juego exportado
 	# ni en editor salvo que se activen desde el menú de debug (F1).
 	if OS.is_debug_build() and debug_slash_marks:
-		_mark_slash_line(space_state, camera, exclude)
-	if _hit_shape == null:
-		_hit_shape = SphereShape3D.new()
-		_hit_query = PhysicsShapeQueryParameters3D.new()
-		_hit_query.shape = _hit_shape
-		_hit_query.collision_mask = HIT_MASK
-	_hit_shape.radius = data.max_range
-	var shape_query: PhysicsShapeQueryParameters3D = _hit_query
-	shape_query.transform = Transform3D(Basis.IDENTITY, origin)
-	shape_query.exclude = exclude
-
-	var min_dot: float = cos(deg_to_rad(data.arc_angle_degrees * 0.5))
-	var hit_targets: Array[Object] = []
-
-	for result in space_state.intersect_shape(shape_query, MAX_TARGETS):
-		var collider := result["collider"] as Node3D
-		# El daño solo se aplica 1 vez por enemigo en este tajo
-		if collider == null or hit_targets.has(collider) or not collider.has_method("take_damage"):
-			continue
-		var target_point: Vector3 = collider.global_position + Vector3.UP * TARGET_HEIGHT
-		var to_target: Vector3 = target_point - origin
-		var flat: Vector3 = Vector3(to_target.x, 0.0, to_target.z)
-		# Pegado al jugador siempre cuenta; si no, debe caer dentro del arco.
-		if flat.length() > 0.3 and forward.dot(flat.normalized()) < min_dot:
-			continue
-		if not _has_line_of_sight(space_state, origin, target_point, exclude, collider):
-			continue
-		hit_targets.append(collider)
-		var roll: Dictionary = roll_damage()
-		collider.call("take_damage", roll["damage"], roll["crit"])
-		var normal: Vector3 = -to_target.normalized()
-		_spawn_impact(target_point, normal, ENEMY_IMPACT_SCALE)
-		hit_enemy.emit(collider, target_point)
-		hit_target.emit(collider, target_point, normal)
-	if not hit_targets.is_empty():
-		var player_node := _player_body
-		if player_node == null or not is_instance_valid(player_node):
-			player_node = get_tree().get_first_node_in_group("player") as CollisionObject3D
-			_player_body = player_node
-		if player_node != null:
-			if player_node.has_method("add_camera_punch"):
-				player_node.call("add_camera_punch", 0.85)
-			if player_node.has_method("add_camera_shake"):
-				player_node.call("add_camera_shake", 0.35, 0.12)
-		Enemy._trigger_hit_stop(get_tree(), 0.035, 0.85, false)
-
-
-## Ninguna pared debe estar entre el jugador y el enemigo.
-func _has_line_of_sight(
-	space_state: PhysicsDirectSpaceState3D,
-	from: Vector3,
-	to: Vector3,
-	exclude: Array[RID],
-	_target: CollisionObject3D
-) -> bool:
-	if _ray_query == null:
-		_ray_query = PhysicsRayQueryParameters3D.new()
-	_ray_query.from = from
-	_ray_query.to = to
-	_ray_query.collision_mask = 2
-	_ray_query.exclude = exclude
-	return space_state.intersect_ray(_ray_query).is_empty()
+		var camera: Camera3D = get_viewport().get_camera_3d()
+		if camera != null:
+			_mark_slash_line(get_world_3d().direct_space_state, camera, _player_exclude())
+	for hit: Dictionary in _melee_arc_hit():
+		hit_enemy.emit(hit["collider"], hit["point"])
 
 
 func _exit_tree() -> void:

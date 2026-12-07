@@ -56,6 +56,21 @@ extends Resource
 ## Sacudida de cámara al explotar (1.0 = la del ground slam) y su duración en segundos.
 @export var camera_shake_strength: float = 0.0
 @export var camera_shake_duration: float = 0.4
+## Sonido 3D en bucle que avisa que el kamikaze va a explotar (suena desde el enemigo).
+@export var warning_sound: AudioStream
+## Distancia (m) al jugador a la que empieza a sonar el aviso. 0 = sin aviso.
+@export var warning_range: float = 0.0
+## Tono del aviso al empezar y al llegar al jugador (sube conforme se acerca).
+@export var warning_pitch_far: float = 0.9
+@export var warning_pitch_near: float = 1.6
+@export var warning_volume_db: float = 0.0
+## Luz que parpadea sobre el kamikaze durante el aviso (más rápido al acercarse).
+@export var warning_light_color: Color = Color(1.0, 0.55, 0.1)
+@export var warning_light_energy: float = 0.0
+@export var warning_light_range: float = 3.0
+## Parpadeos por segundo lejos y pegado al jugador.
+@export var warning_blink_far: float = 2.0
+@export var warning_blink_near: float = 8.0
 @export_group("Summon")
 @export var summon_scene: PackedScene
 @export var summon_health_factor: float = 0.4

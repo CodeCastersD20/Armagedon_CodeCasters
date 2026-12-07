@@ -80,7 +80,5 @@ variants = Array[ExtResource("var")]([SubResource("v_wrapped_cargador"), SubReso
 
 [resource]
 script = ExtResource("cfg")
-round_spawn_quota = 36
-max_spawns_per_tick = 2
 entries = Array[ExtResource("ent")]([SubResource("e_squeletor"), SubResource("e_demonio"), SubResource("e_wrapped")])
 champion = ExtResource("champ")

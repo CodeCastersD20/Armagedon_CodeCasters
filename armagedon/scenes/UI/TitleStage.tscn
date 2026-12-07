@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/UI/title_stage.gd" id="1_stage"]
+
+[sub_resource type="Environment" id="Environment_title"]
+background_mode = 1
+background_color = Color(0.05, 0.02, 0.06, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.42, 0.26, 0.55, 1)
+ambient_light_energy = 0.9
+glow_enabled = true
+glow_intensity = 0.9
+glow_bloom = 0.15
+fog_enabled = true
+fog_light_color = Color(0.25, 0.04, 0.06, 1)
+fog_density = 0.02
+
+[node name="TitleStage" type="Node3D"]
+script = ExtResource("1_stage")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_title")
+
+[node name="CameraPivot" type="Node3D" parent="."]
+
+[node name="Camera3D" type="Camera3D" parent="CameraPivot"]
+current = true
+fov = 62.0
+far = 200.0

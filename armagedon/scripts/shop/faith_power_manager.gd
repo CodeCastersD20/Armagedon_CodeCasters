@@ -259,6 +259,13 @@ func reset_powers() -> void:
 	slots_updated.emit(get_slots_snapshot())
 
 
+## Registra o actualiza un poder de Fe a `level` sin pasar por la tienda (menú de depuración).
+func set_power_level(power: FaithPowerData, level: int) -> void:
+	if power == null or level <= 0:
+		return
+	_register_power(power, level)
+
+
 func set_efficiency_reduction(reduction: float) -> void:
 	_efficiency_reduction = maxf(reduction, 0.0)
 

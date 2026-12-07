@@ -31,7 +31,10 @@ static var _overheat_particle_mesh: BoxMesh
 		ricochet_ultrakill = value
 		if not value and is_node_ready():
 			_stop_charge_immediately()
+## Id de la mejora de tienda que desbloquea Ricochet (GDD §6.4). Vacío = viene desbloqueado.
+@export var ricochet_unlock_id: StringName = &"habilidad_ricochet"
 
+var _ricochet_unlocked: bool = false
 var _base_rotation: Vector3
 var _base_pos: Vector3
 var _base_y: float
@@ -68,6 +71,7 @@ func _ready() -> void:
 	attacked.connect(_on_attacked)
 	reload_started.connect(_on_reload_started)
 	_setup_overheat_fx()
+	_ricochet_unlocked = ricochet_unlock_id == &""
 
 
 func _process(delta: float) -> void:
@@ -120,7 +124,21 @@ func _process(delta: float) -> void:
 
 
 func is_ricochet_enabled() -> bool:
-	return ricochet_ultrakill
+	return ricochet_ultrakill and _ricochet_unlocked
+
+
+func set_unlocked_abilities(unlocked_ids: Dictionary) -> void:
+	super.set_unlocked_abilities(unlocked_ids)
+	var next: bool = ricochet_unlock_id == &"" or unlocked_ids.has(ricochet_unlock_id)
+	if next == _ricochet_unlocked:
+		return
+	_ricochet_unlocked = next
+	if not _ricochet_unlocked and is_node_ready():
+		_stop_charge_immediately()
+
+
+func supports_ability_unlock(unlock_id: StringName) -> bool:
+	return super.supports_ability_unlock(unlock_id) or ricochet_unlock_id == unlock_id
 
 
 func _update_charge_animation(delta: float, charge_t: float) -> void:
@@ -236,7 +254,8 @@ func prewarm() -> void:
 		await get_tree().process_frame
 		if is_instance_valid(_overheat_particles) and _ricochet_heat <= 0:
 			_overheat_particles.emitting = false
-	if is_ricochet_enabled():
+	# Se precalienta aunque aún no esté comprado: así no hay tirón al usarlo por primera vez.
+	if ricochet_ultrakill:
 		await _RICOCHET_PROJECTILE.prewarm(get_tree())
 
 
@@ -298,12 +317,25 @@ void fragment() {
 	add_child(_overheat_particles)
 
 
+func tick_holstered(delta: float) -> void:
+	_cool_ricochet_heat(delta)
+	var target_heat: float = float(_ricochet_heat) / float(MAX_RICOCHET_HEAT)
+	_visual_heat = move_toward(_visual_heat, target_heat, delta * 3.5)
+
+
+func _cool_ricochet_heat(delta: float) -> void:
+	if _ricochet_heat <= 0 or _charging:
+		return
+	_heat_cool_timer -= delta
+	while _heat_cool_timer <= 0.0 and _ricochet_heat > 0:
+		_ricochet_heat -= 1
+		_heat_cool_timer += RICOCHET_COOL_INTERVAL if _ricochet_heat > 0 else 0.0
+	if _ricochet_heat <= 0:
+		_heat_cool_timer = 0.0
+
+
 func _update_overheat(delta: float) -> void:
-	if _ricochet_heat > 0 and not _charging:
-		_heat_cool_timer -= delta
-		if _heat_cool_timer <= 0.0:
-			_ricochet_heat = maxi(_ricochet_heat - 1, 0)
-			_heat_cool_timer = RICOCHET_COOL_INTERVAL if _ricochet_heat > 0 else 0.0
+	_cool_ricochet_heat(delta)
 	var target_heat: float = float(_ricochet_heat) / float(MAX_RICOCHET_HEAT)
 	_visual_heat = move_toward(_visual_heat, target_heat, delta * 3.5)
 	if _gun_mesh != null:

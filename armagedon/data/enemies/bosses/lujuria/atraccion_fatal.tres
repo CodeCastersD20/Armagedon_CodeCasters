@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="LujuriaFatalAttractionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Lujuria/lujuria_fatal_attraction_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Lujuria/lujuria_fatal_attraction_attack.gd" id="2_attack"]
+
+[resource]
+script = ExtResource("1_data")
+display_name = "Atracción fatal"
+attack_script = ExtResource("2_attack")
+weight = 1.0
+telegraph_seconds = 1.0
+stop_while_telegraphing = true
+lucifer_warning = true
+marker_color = Color(1, 0.2, 0.6, 0.55)
+damage = 45.0
+radius = 3.8
+pull_duration = 1.6
+pull_speed = 9.5
+beam_color = Color(1, 0.25, 0.65, 0.75)

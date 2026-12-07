@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="LuciferAngelFallData" format=3]
+
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Lucifer/lucifer_angel_fall_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Lucifer/lucifer_angel_fall_attack.gd" id="2_attack"]
+
+[resource]
+script = ExtResource("1_data")
+display_name = "Caída del ángel"
+attack_script = ExtResource("2_attack")
+weight = 1.0
+telegraph_seconds = 1.25
+stop_while_telegraphing = true
+lucifer_warning = true
+marker_color = Color(1, 0.2, 0.05, 0.6)
+damage = 60.0
+radius = 5.5
+impact_radius = 5.5
+ring_start_radius = 2.0
+ring_max_radius = 24.0
+ring_expand_speed = 13.0
+ring_thickness = 1.5
+jump_clearance_height = 0.9
+ring_color = Color(1, 0.35, 0.1, 0.95)

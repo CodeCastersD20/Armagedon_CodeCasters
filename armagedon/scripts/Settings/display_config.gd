@@ -1,6 +1,7 @@
 extends Node
-## Ajustes de pantalla del jugador: modo de ventana, resolución escalada, FPS y V-Sync (GDD §17.4).
-## Autoload "DisplayConfig". Se guardan de forma atómica en user://settings.cfg.
+## Configuración general del juego (no depende del slot): audio, idioma, modo de ventana,
+## resolución escalada, FPS, V-Sync, sensibilidad y teclas (GDD §12, §17.4).
+## Autoload "DisplayConfig". Se guarda de forma atómica en user://settings.cfg.
 
 signal changed
 
@@ -32,6 +33,20 @@ const TEMP_SAVE_PATH: String = "user://settings.cfg.tmp"
 const SECTION: String = "display"
 const CONTROLS_SECTION: String = "controls"
 const BINDINGS_SECTION: String = "controls_bindings"
+const AUDIO_SECTION: String = "audio"
+const GENERAL_SECTION: String = "general"
+const BUS_MASTER: String = "Master"
+## Clave del archivo -> bus de audio.
+const AUDIO_KEYS: Dictionary = {
+	"master": BUS_MASTER,
+	"music": "Music",
+	"sfx": "SFX",
+	"voice": "Voice",
+}
+const DEFAULT_VOLUME: float = 1.0
+## Antes, audio e idioma se guardaban por slot; se importan una vez del primer slot que exista.
+const LEGACY_SLOT_PATH_TEMPLATE: String = "user://save_slot_%d.cfg"
+const LEGACY_SLOT_COUNT: int = 3
 const REBINDABLE_ACTIONS: Array[StringName] = [
 	&"move_forward",
 	&"move_back",
@@ -59,7 +74,11 @@ var window_mode: String = DEFAULT_WINDOW_MODE
 var resolution: Vector2i = DEFAULT_RESOLUTION
 var mouse_sensitivity: float = DEFAULT_MOUSE_SENSITIVITY
 var custom_bindings: Dictionary = {}
+## Volumen lineal (0..1) por clave de AUDIO_KEYS.
+var volumes: Dictionary = {}
+var language: String = ""
 var _default_bindings: Dictionary = {}
+var _applying_general: bool = false
 
 
 func _ready() -> void:
@@ -67,6 +86,9 @@ func _ready() -> void:
 	_capture_default_bindings()
 	_load()
 	_apply()
+	_apply_general()
+	AudioManager.bus_volume_changed.connect(_on_bus_volume_changed)
+	LocalizationManager.language_changed.connect(_on_language_changed)
 
 
 func set_fps_limit(limit: int) -> void:
@@ -287,7 +309,10 @@ func _apply_window() -> void:
 func _load() -> void:
 	var config := ConfigFile.new()
 	if config.load(SAVE_PATH) != OK:
-		return
+		config = ConfigFile.new()
+	if not config.has_section(AUDIO_SECTION) and not config.has_section(GENERAL_SECTION):
+		_import_legacy_slot_settings(config)
+	_load_general(config)
 	var raw_limit: Variant = config.get_value(SECTION, "fps_limit", DEFAULT_FPS_LIMIT)
 	var saved_limit: int = DEFAULT_FPS_LIMIT
 	if typeof(raw_limit) == TYPE_INT:
@@ -339,6 +364,9 @@ func _save() -> void:
 	config.set_value(SECTION, "resolution_w", resolution.x)
 	config.set_value(SECTION, "resolution_h", resolution.y)
 	config.set_value(CONTROLS_SECTION, "mouse_sensitivity", mouse_sensitivity)
+	for key: String in AUDIO_KEYS:
+		config.set_value(AUDIO_SECTION, key, float(volumes.get(key, DEFAULT_VOLUME)))
+	config.set_value(GENERAL_SECTION, "language", language)
 	if config.has_section(BINDINGS_SECTION):
 		config.erase_section(BINDINGS_SECTION)
 	for action: StringName in REBINDABLE_ACTIONS:
@@ -393,3 +421,70 @@ func _deserialize_event(raw: Variant) -> InputEvent:
 		mouse_ev.button_index = btn as MouseButton
 		return mouse_ev
 	return null
+
+
+func _load_general(config: ConfigFile) -> void:
+	volumes.clear()
+	for key: String in AUDIO_KEYS:
+		var raw: Variant = config.get_value(AUDIO_SECTION, key, DEFAULT_VOLUME)
+		var vol: float = DEFAULT_VOLUME
+		if typeof(raw) == TYPE_FLOAT or typeof(raw) == TYPE_INT:
+			var fval: float = float(raw)
+			if not is_nan(fval) and not is_inf(fval):
+				vol = clampf(fval, 0.0, 1.0)
+		volumes[key] = vol
+	var raw_lang: Variant = config.get_value(
+		GENERAL_SECTION, "language", LocalizationManager.DEFAULT_LOCALE
+	)
+	var lang: String = str(raw_lang) if typeof(raw_lang) == TYPE_STRING else ""
+	language = (
+		lang
+		if LocalizationManager.SUPPORTED_LOCALES.has(lang)
+		else LocalizationManager.DEFAULT_LOCALE
+	)
+
+
+## Copia audio e idioma del primer guardado antiguo (esquema v1) a `config`, sin validar el
+## checksum: son preferencias, no progreso.
+func _import_legacy_slot_settings(config: ConfigFile) -> void:
+	for slot: int in range(1, LEGACY_SLOT_COUNT + 1):
+		var legacy := ConfigFile.new()
+		if legacy.load(LEGACY_SLOT_PATH_TEMPLATE % slot) != OK:
+			continue
+		if not legacy.has_section(AUDIO_SECTION):
+			continue
+		for key: String in AUDIO_KEYS:
+			config.set_value(
+				AUDIO_SECTION, key, legacy.get_value(AUDIO_SECTION, key, DEFAULT_VOLUME)
+			)
+		var lang: Variant = legacy.get_value("settings", "language", "")
+		if typeof(lang) == TYPE_STRING:
+			config.set_value(GENERAL_SECTION, "language", lang)
+		return
+
+
+func _apply_general() -> void:
+	_applying_general = true
+	for key: String in AUDIO_KEYS:
+		AudioManager.set_bus_volume(
+			String(AUDIO_KEYS[key]), float(volumes.get(key, DEFAULT_VOLUME))
+		)
+	LocalizationManager.set_language(language)
+	_applying_general = false
+
+
+func _on_bus_volume_changed(bus_name: String, linear: float) -> void:
+	if _applying_general:
+		return
+	for key: String in AUDIO_KEYS:
+		if String(AUDIO_KEYS[key]) == bus_name:
+			volumes[key] = clampf(linear, 0.0, 1.0)
+			_save()
+			return
+
+
+func _on_language_changed(locale: String) -> void:
+	if _applying_general or locale == language:
+		return
+	language = locale
+	_save()

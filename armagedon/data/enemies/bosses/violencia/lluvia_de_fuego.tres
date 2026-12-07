@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ViolenciaFireRainData" format=3]
+
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Violencia/violencia_fire_rain_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Violencia/violencia_fire_rain_attack.gd" id="2_attack"]
+
+[resource]
+script = ExtResource("1_data")
+display_name = "Lluvia de fuego"
+attack_script = ExtResource("2_attack")
+weight = 1.0
+telegraph_seconds = 0.85
+stop_while_telegraphing = true
+lucifer_warning = false
+marker_color = Color(1, 0.35, 0.1, 0.55)
+damage = 28.0
+radius = 2.4
+rain_duration = 4.0
+drop_interval = 0.45
+drop_telegraph = 0.75
+drop_radius = 2.4
+drops_per_tick = 2

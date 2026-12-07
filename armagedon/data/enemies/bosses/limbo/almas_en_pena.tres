@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="LimboWanderingSoulsData" format=3]
+
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Limbo/limbo_wandering_souls_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Limbo/limbo_wandering_souls_attack.gd" id="2_attack"]
+
+[resource]
+script = ExtResource("1_data")
+display_name = "Almas en pena"
+attack_script = ExtResource("2_attack")
+weight = 1.0
+telegraph_seconds = 0.9
+stop_while_telegraphing = true
+lucifer_warning = false
+marker_color = Color(0.45, 0.8, 1, 0.5)
+damage = 30.0
+radius = 3.2
+soul_count = 4
+soul_hp = 35.0
+soul_speed = 4.2
+soul_lifetime = 9.0
+soul_touch_radius = 1.1
+explosion_radius = 3.2
+spawn_ring_radius = 2.6
+soul_color = Color(0.5, 0.85, 1, 0.9)

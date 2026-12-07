@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BossProfileData" format=3]
+
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/boss_profile_data.gd" id="1_profile"]
+[ext_resource type="Resource" path="res://data/enemies/bosses/gula/devorar.tres" id="2_devorar"]
+[ext_resource type="Resource" path="res://data/enemies/bosses/gula/granizo.tres" id="3_granizo"]
+[ext_resource type="Resource" path="res://data/enemies/bosses/gula/charcos_de_lodo.tres" id="4_charcos"]
+[ext_resource type="Resource" path="res://data/enemies/bosses/gula/tres_cabezas.tres" id="5_tres"]
+
+[resource]
+script = ExtResource("1_profile")
+circle_index = 3
+display_name = "Jefe de Gula"
+attacks = Array[Resource("res://scripts/Enemies/Bosses/boss_attack_data.gd")]([ExtResource("2_devorar"), ExtResource("3_granizo"), ExtResource("4_charcos"), ExtResource("5_tres")])

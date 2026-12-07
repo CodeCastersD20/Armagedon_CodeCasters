@@ -107,7 +107,7 @@ func _on_weapon_changed(weapon: Weapon) -> void:
 
 
 func _apply_weapon_visibility(weapon: Weapon, animate: bool) -> void:
-	var show_shield: bool = weapon != null and weapon.is_melee()
+	var show_shield: bool = weapon != null and weapon.data.has_shield
 	_vis_id += 1
 	var req_id: int = _vis_id
 	if _hide_tween != null and _hide_tween.is_valid():

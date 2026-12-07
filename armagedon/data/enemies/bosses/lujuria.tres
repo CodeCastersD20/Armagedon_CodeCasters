@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="BossProfileData" format=3]
+
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/boss_profile_data.gd" id="1_profile"]
+[ext_resource type="Resource" path="res://data/enemies/bosses/lujuria/encanto.tres" id="2_encanto"]
+[ext_resource type="Resource" path="res://data/enemies/bosses/lujuria/atraccion_fatal.tres" id="3_atraccion"]
+[ext_resource type="Resource" path="res://data/enemies/bosses/lujuria/huracan.tres" id="4_huracan"]
+
+[resource]
+script = ExtResource("1_profile")
+circle_index = 2
+display_name = "Jefe de Lujuria"
+attacks = Array[Resource("res://scripts/Enemies/Bosses/boss_attack_data.gd")]([ExtResource("2_encanto"), ExtResource("3_atraccion"), ExtResource("4_huracan")])

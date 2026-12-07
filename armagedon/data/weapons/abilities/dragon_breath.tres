@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="DragonBreathAbilityData" format=3]
+
+[ext_resource type="Script" path="res://scripts/Weapons/abilities/dragon_breath_ability_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+unlock_id = &"habilidad_bala_dragon"
+cooldown_seconds = 10.0
+attack_lock_seconds = 0.6
+damage = 140.0

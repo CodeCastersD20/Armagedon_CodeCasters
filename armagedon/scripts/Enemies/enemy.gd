@@ -19,6 +19,8 @@ const HIT_STOP_LAST_KILL_SECONDS: float = 0.14
 const HIT_FLASH_SECONDS: float = 0.075
 const HIT_KNOCKBACK_SPEED: float = 4.2
 const HIT_KNOCKBACK_DECAY: float = 24.0
+## Cada cuánto aplica su daño el estado quemado (habilidades de arma, GDD §6.4).
+const BURN_TICK_SECONDS: float = 0.5
 const _ENEMY_MANAGER = preload("res://scripts/Enemies/enemy_manager.gd")
 const _BONE_PIECE := preload("res://scripts/Enemies/bone_piece.gd")
 const _ENEMY_GIB := preload("res://scripts/Enemies/enemy_gib.gd")
@@ -52,6 +54,10 @@ var drops_enabled: bool = true
 var turn_speed: float = 0.0
 ## Multiplicador temporal de la velocidad de animación (lo usan habilidades como la embestida).
 var animation_speed_boost: float = 1.0
+## Jefes (GDD §7.3): va directo al jugador, sin cerco ni separación de la horda, y lo mira siempre.
+var focus_player: bool = false
+## Multiplicador de velocidad extra que ponen los jefes para mantener la presión (BossBrain).
+var pressure_speed_multiplier: float = 1.0
 ## Animación forzada por una habilidad (ej. grito o carrera al cargar); "" = automática.
 var override_animation: String = ""
 
@@ -84,6 +90,12 @@ var _crowd_separation: Vector3 = Vector3.ZERO
 var _surround_angle: float = 0.0
 var _has_surround_slot: bool = false
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+## Estado quemado: daño por segundo, segundos restantes y tiempo hasta el próximo tick.
+var _burn_dps: float = 0.0
+var _burn_left: float = 0.0
+var _burn_tick_left: float = 0.0
+## Multiplicador del daño recibido (marca del rifle, GDD §6.4). 1 = normal.
+var _damage_taken_multiplier: float = 1.0
 
 @onready var _nav_agent: NavigationAgent3D = get_node_or_null("NavigationAgent3D")
 
@@ -130,6 +142,10 @@ func _exit_tree() -> void:
 func step_physics(delta: float, player_node: Node3D, allow_nav: bool = true) -> void:
 	if _dead or data == null or not is_inside_tree() or not can_process():
 		return
+	if _burn_left > 0.0:
+		_tick_burn(delta)
+		if _dead:
+			return
 	if global_position.y < FALL_LIMIT_Y:
 		(
 			DebugLogger
@@ -187,21 +203,23 @@ func step_physics(delta: float, player_node: Node3D, allow_nav: bool = true) -> 
 			if distance > 0.001:
 				_look_toward_direction(to_player)
 		else:
-			var target: Vector3 = _apply_surround(_get_behavior_target(delta, distance), distance)
+			var target: Vector3 = _get_behavior_target(delta, distance)
+			if not focus_player:
+				target = _apply_surround(target, distance)
 			_debug_target = target
 			var to_target: Vector3 = target - global_position
 			to_target.y = 0.0
 			var move_dir: Vector3 = _get_navigation_direction(
 				to_target, to_target.length(), target, allow_nav
 			)
-			if _crowd_separation != Vector3.ZERO and move_dir != Vector3.ZERO:
+			if not focus_player and _crowd_separation != Vector3.ZERO and move_dir != Vector3.ZERO:
 				move_dir = (move_dir + _crowd_separation).normalized()
-			var speed: float = _move_speed
+			var speed: float = _move_speed * pressure_speed_multiplier
 			if _behavior != null:
 				speed *= _behavior.get_speed_multiplier()
 			velocity.x = move_dir.x * speed
 			velocity.z = move_dir.z * speed
-			var close: bool = distance <= data.contact_range * 1.5
+			var close: bool = focus_player or distance <= data.contact_range * 1.5
 			if (_behavior != null and _behavior.faces_player()) or close:
 				if distance > 0.001:
 					_look_toward_direction(to_player)
@@ -261,7 +279,12 @@ func apply_round_scaling(round_number: int) -> void:
 	var multiplier: float = 1.0 + data.scaling_per_round * float(r - 1)
 	_max_health = data.max_health * multiplier
 	_contact_damage = data.contact_damage * multiplier
-	_move_speed = data.move_speed * speed_scale
+	# La velocidad escala igual pero se congela en speed_scaling_max_round (GDD §9).
+	var speed_round: int = r
+	if data.speed_scaling_max_round > 0:
+		speed_round = mini(r, data.speed_scaling_max_round)
+	var speed_multiplier: float = 1.0 + data.scaling_per_round * float(speed_round - 1)
+	_move_speed = data.move_speed * speed_multiplier * speed_scale
 	_max_health *= health_scale
 	_contact_damage *= damage_scale
 	_health = minf(_health, _max_health) if _health > 0.0 else _max_health
@@ -360,9 +383,19 @@ func clear_surround_slot() -> void:
 
 ## true si este enemigo debe repartirse en el cerco (va directo al jugador y no tiene ruta propia).
 func wants_surround() -> bool:
-	if _dead:
+	if _dead or focus_player:
 		return false
 	return _behavior == null or _behavior.allows_surround()
+
+
+## Añade una habilidad en ejecución (BossSpawner: cerebro del jefe, GDD §7.3). La llama
+## `step_physics()` como a las de `data.ability_script`.
+func attach_ability(ability: EnemyAbility, ability_data: AbilityData = null) -> void:
+	if ability == null:
+		return
+	add_child(ability)
+	ability.setup(self, ability_data)
+	_abilities.append(ability)
 
 
 func get_player() -> Node3D:
@@ -386,6 +419,7 @@ func trigger_ability_attack_anim(_duration: float = 0.45) -> void:
 func take_damage(amount: float, is_critical: bool = false, ignore_armor: bool = false) -> void:
 	if _dead or amount <= 0.0 or data == null:
 		return
+	amount *= _damage_taken_multiplier
 	for ability in _abilities:
 		amount = ability.modify_damage(amount, ignore_armor)
 	if amount <= 0.0:
@@ -413,6 +447,44 @@ func take_damage(amount: float, is_critical: bool = false, ignore_armor: bool = 
 			_trigger_hit_stop(get_tree(), HIT_STOP_CRIT_SECONDS, 0.85, false)
 		elif _player != null and _player.has_method("add_camera_punch"):
 			_player.call("add_camera_punch", 0.4)
+
+
+## Estado quemado (GDD §6.4): `dps` de daño durante `duration` segundos. Si ya arde, se queda
+## con el daño más alto y renueva la duración.
+func apply_burn(dps: float, duration: float) -> void:
+	if _dead or dps <= 0.0 or duration <= 0.0:
+		return
+	if _burn_left <= 0.0:
+		_burn_tick_left = BURN_TICK_SECONDS
+	_burn_dps = maxf(_burn_dps, dps) if _burn_left > 0.0 else dps
+	_burn_left = maxf(_burn_left, duration)
+
+
+func is_burning() -> bool:
+	return _burn_left > 0.0
+
+
+## Empuje horizontal externo (habilidades de arma); decae como el retroceso por golpe.
+func apply_impulse(impulse: Vector3) -> void:
+	if _dead:
+		return
+	_hit_knockback = Vector3(impulse.x, 0.0, impulse.z)
+
+
+## Multiplica el daño que recibe (marca del rifle). 1 = normal.
+func set_damage_taken_multiplier(multiplier: float) -> void:
+	_damage_taken_multiplier = maxf(multiplier, 0.0)
+
+
+func _tick_burn(delta: float) -> void:
+	_burn_left = maxf(_burn_left - delta, 0.0)
+	_burn_tick_left -= delta
+	if _burn_tick_left > 0.0:
+		return
+	_burn_tick_left += BURN_TICK_SECONDS
+	take_damage(_burn_dps * BURN_TICK_SECONDS, false, true)
+	if _burn_left <= 0.0:
+		_burn_dps = 0.0
 
 
 func _cache_flash_meshes() -> void:
@@ -501,6 +573,28 @@ func get_max_health() -> float:
 
 func is_dead() -> bool:
 	return _dead
+
+
+func heal(amount: float) -> void:
+	if _dead or amount <= 0.0:
+		return
+	_health = minf(_health + amount, _max_health)
+	health_changed.emit(_health, _max_health)
+
+
+func grow(scale_factor: float, max_scale: float = 2.4) -> void:
+	if _dead or scale_factor <= 1.0:
+		return
+	var target: float = minf(visual_scale * scale_factor, max_scale)
+	var delta_factor: float = target / maxf(visual_scale, 0.01)
+	if delta_factor <= 1.001:
+		return
+	visual_scale = target
+	for child_name in ["Model", "CollisionShape3D"]:
+		var child := get_node_or_null(child_name) as Node3D
+		if child != null:
+			child.scale *= delta_factor
+			child.position *= delta_factor
 
 
 ## Punto al que va el enemigo: lo decide su comportamiento (GDD §7.2). Al alcance del golpe

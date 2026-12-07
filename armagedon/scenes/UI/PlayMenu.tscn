@@ -2,56 +2,191 @@
 
 [ext_resource type="Script" uid="uid://bywgeob0sb4he" path="res://scripts/UI/play_menu.gd" id="1_playmenu"]
 [ext_resource type="Shader" uid="uid://cw053ike0lcbv" path="res://assets/shaders/hell_fall_bg.gdshader" id="2_hellbg"]
+[ext_resource type="PackedScene" path="res://scenes/UI/TitleStage.tscn" id="3_stage"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui/title_logo.png" id="4_logo"]
+[ext_resource type="Shader" path="res://assets/shaders/title_logo.gdshader" id="5_logoshader"]
+[ext_resource type="PackedScene" path="res://scenes/UI/SettingsPanel.tscn" id="6_settings"]
+[ext_resource type="PackedScene" path="res://scenes/PostProcess/PsxPostProcess.tscn" id="7_psx"]
+[ext_resource type="PackedScene" path="res://scenes/UI/SaveSlotCard.tscn" id="8_card"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_hellbg"]
 shader = ExtResource("2_hellbg")
 shader_parameter/scroll_time = 0.0
 
-[node name="PlayMenu" type="Control" unique_id=166777351]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_logo"]
+shader = ExtResource("5_logoshader")
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_button"]
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 10.0
+content_margin_bottom = 4.0
+bg_color = Color(0.08, 0.03, 0.06, 0.82)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.45, 0.3, 0.12, 0.9)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_button_hover"]
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 10.0
+content_margin_bottom = 4.0
+bg_color = Color(0.3, 0.04, 0.03, 0.9)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.78, 0.32, 1)
+
+[sub_resource type="Theme" id="Theme_menu"]
+Button/colors/font_color = Color(0.95, 0.8, 0.45, 1)
+Button/colors/font_focus_color = Color(1, 0.95, 0.75, 1)
+Button/colors/font_hover_color = Color(1, 0.95, 0.75, 1)
+Button/colors/font_pressed_color = Color(1, 0.6, 0.3, 1)
+Button/colors/font_outline_color = Color(0.1, 0.02, 0, 1)
+Button/constants/outline_size = 2
+Button/styles/focus = SubResource("StyleBoxFlat_button_hover")
+Button/styles/hover = SubResource("StyleBoxFlat_button_hover")
+Button/styles/normal = SubResource("StyleBoxFlat_button")
+Button/styles/pressed = SubResource("StyleBoxFlat_button_hover")
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+bg_color = Color(0.08, 0.03, 0.03, 0.94)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.55, 0.14, 0.1, 0.9)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[node name="PlayMenu" type="Control"]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme = SubResource("Theme_menu")
 script = ExtResource("1_playmenu")
 
-[node name="Background" type="ColorRect" parent="." unique_id=1371100032]
+[node name="Background" type="ColorRect" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 color = Color(0.05, 0.02, 0.02, 1)
 
-[node name="Center" type="CenterContainer" parent="." unique_id=317018176]
+[node name="Stage" type="SubViewportContainer" parent="."]
+texture_filter = 1
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
+stretch = true
 
-[node name="VBox" type="VBoxContainer" parent="Center" unique_id=123078217]
-custom_minimum_size = Vector2(220, 0)
-layout_mode = 2
-theme_override_constants/separation = 14
+[node name="Viewport" type="SubViewport" parent="Stage"]
+handle_input_locally = false
+size = Vector2i(640, 360)
+render_target_update_mode = 4
 
-[node name="Title" type="Label" parent="Center/VBox" unique_id=912154126]
-layout_mode = 2
-text = "menu.title"
+[node name="TitleStage" parent="Stage/Viewport" instance=ExtResource("3_stage")]
+
+[node name="Logo" type="TextureRect" parent="."]
+material = SubResource("ShaderMaterial_logo")
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -280.0
+offset_top = 40.0
+offset_right = 280.0
+offset_bottom = 157.0
+grow_horizontal = 2
+pivot_offset = Vector2(280, 0)
+mouse_filter = 2
+texture = ExtResource("4_logo")
+
+[node name="PressStart" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -30.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(1, 0.85, 0.5, 1)
+theme_override_colors/font_outline_color = Color(0.15, 0.02, 0, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 16
+text = "menu.press_start"
 horizontal_alignment = 1
 
-[node name="PlayButton" type="Button" parent="Center/VBox" unique_id=511707964]
-custom_minimum_size = Vector2(220, 52)
+[node name="Center" type="CenterContainer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 70.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="Center"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="PlayButton" type="Button" parent="Center/VBox"]
+custom_minimum_size = Vector2(200, 40)
 layout_mode = 2
 text = "menu.play"
 
+[node name="SettingsButton" type="Button" parent="Center/VBox"]
+custom_minimum_size = Vector2(200, 34)
+layout_mode = 2
+text = "pause.settings"
+
 [node name="QuitButton" type="Button" parent="Center/VBox"]
-custom_minimum_size = Vector2(220, 44)
+custom_minimum_size = Vector2(200, 34)
 layout_mode = 2
 text = "menu.quit"
+
+[node name="SettingsCenter" type="CenterContainer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="SettingsCenter"]
+custom_minimum_size = Vector2(380, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="Margin" type="MarginContainer" parent="SettingsCenter/Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 12
+
+[node name="SettingsPanel" parent="SettingsCenter/Panel/Margin" instance=ExtResource("6_settings")]
+layout_mode = 2
 
 [node name="SlotCenter" type="CenterContainer" parent="."]
 visible = false
@@ -63,67 +198,93 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="VBox" type="VBoxContainer" parent="SlotCenter"]
-custom_minimum_size = Vector2(360, 0)
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 12
 
 [node name="Title" type="Label" parent="SlotCenter/VBox"]
 layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.5, 1)
+theme_override_colors/font_outline_color = Color(0.15, 0.02, 0, 1)
+theme_override_constants/outline_size = 3
 theme_override_font_sizes/font_size = 22
 text = "menu.select_save"
 horizontal_alignment = 1
 
-[node name="Slot1Row" type="HBoxContainer" parent="SlotCenter/VBox"]
+[node name="Cards" type="HBoxContainer" parent="SlotCenter/VBox"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 16
+alignment = 1
 
-[node name="PlayButton" type="Button" parent="SlotCenter/VBox/Slot1Row"]
-custom_minimum_size = Vector2(0, 44)
+[node name="Card1" parent="SlotCenter/VBox/Cards" instance=ExtResource("8_card")]
 layout_mode = 2
-size_flags_horizontal = 3
-text = "Partida 1 - Vacía"
 
-[node name="DeleteButton" type="Button" parent="SlotCenter/VBox/Slot1Row"]
-custom_minimum_size = Vector2(72, 44)
+[node name="Card2" parent="SlotCenter/VBox/Cards" instance=ExtResource("8_card")]
 layout_mode = 2
-text = "menu.delete"
 
-[node name="Slot2Row" type="HBoxContainer" parent="SlotCenter/VBox"]
+[node name="Card3" parent="SlotCenter/VBox/Cards" instance=ExtResource("8_card")]
 layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="PlayButton" type="Button" parent="SlotCenter/VBox/Slot2Row"]
-custom_minimum_size = Vector2(0, 44)
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Partida 2 - Vacía"
-
-[node name="DeleteButton" type="Button" parent="SlotCenter/VBox/Slot2Row"]
-custom_minimum_size = Vector2(72, 44)
-layout_mode = 2
-text = "menu.delete"
-
-[node name="Slot3Row" type="HBoxContainer" parent="SlotCenter/VBox"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="PlayButton" type="Button" parent="SlotCenter/VBox/Slot3Row"]
-custom_minimum_size = Vector2(0, 44)
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Partida 3 - Vacía"
-
-[node name="DeleteButton" type="Button" parent="SlotCenter/VBox/Slot3Row"]
-custom_minimum_size = Vector2(72, 44)
-layout_mode = 2
-text = "menu.delete"
 
 [node name="BackButton" type="Button" parent="SlotCenter/VBox"]
-custom_minimum_size = Vector2(0, 38)
+custom_minimum_size = Vector2(140, 30)
 layout_mode = 2
+size_flags_horizontal = 4
 text = "menu.back"
 
-[node name="LoadingOverlay" type="Control" parent="." unique_id=1795971986]
+[node name="ConfirmCenter" type="CenterContainer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dim" type="ColorRect" parent="ConfirmCenter"]
+custom_minimum_size = Vector2(640, 360)
+layout_mode = 2
+color = Color(0, 0, 0, 0.55)
+
+[node name="Panel" type="PanelContainer" parent="ConfirmCenter"]
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="Margin" type="MarginContainer" parent="ConfirmCenter/Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 14
+
+[node name="VBox" type="VBoxContainer" parent="ConfirmCenter/Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Prompt" type="Label" parent="ConfirmCenter/Panel/Margin/VBox"]
+custom_minimum_size = Vector2(268, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.65, 1)
+text = "menu.delete_confirm"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Buttons" type="HBoxContainer" parent="ConfirmCenter/Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="DeleteButton" type="Button" parent="ConfirmCenter/Panel/Margin/VBox/Buttons"]
+custom_minimum_size = Vector2(110, 30)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.45, 0.35, 1)
+text = "menu.delete"
+
+[node name="CancelButton" type="Button" parent="ConfirmCenter/Panel/Margin/VBox/Buttons"]
+custom_minimum_size = Vector2(110, 30)
+layout_mode = 2
+text = "menu.cancel"
+
+[node name="LoadingOverlay" type="Control" parent="."]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -133,7 +294,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="HellBackground" type="ColorRect" parent="LoadingOverlay" unique_id=1821502934]
+[node name="HellBackground" type="ColorRect" parent="LoadingOverlay"]
 material = SubResource("ShaderMaterial_hellbg")
 layout_mode = 1
 anchors_preset = 15
@@ -143,7 +304,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="StatusLabel" type="Label" parent="LoadingOverlay" unique_id=955623166]
+[node name="StatusLabel" type="Label" parent="LoadingOverlay"]
 layout_mode = 1
 anchors_preset = 12
 anchor_top = 1.0
@@ -155,3 +316,15 @@ grow_horizontal = 2
 grow_vertical = 0
 text = "menu.loading"
 horizontal_alignment = 1
+
+[node name="Fade" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="PsxPostProcess" parent="." instance=ExtResource("7_psx")]

@@ -791,6 +791,11 @@ func _build_transition_section(vbox: VBoxContainer) -> void:
 		)
 		btn.set_meta("transition_data", data)
 		_transition_buttons.append(btn)
+	var random_btn := _add_action_button(
+		options_row, "Al azar", _on_transition_option_pressed.bind(null)
+	)
+	random_btn.set_meta("transition_data", null)
+	_transition_buttons.append(random_btn)
 	var action_row := HBoxContainer.new()
 	action_row.add_theme_constant_override("separation", 3)
 	vbox.add_child(action_row)

@@ -158,6 +158,10 @@ func set_unlocked_abilities(unlocked_ids: Dictionary) -> void:
 		_ability.set_unlocked(_ability.is_unlocked_by(unlocked_ids))
 
 
+func supports_ability_unlock(unlock_id: StringName) -> bool:
+	return _ability != null and _ability.data != null and _ability.data.unlock_id == unlock_id
+
+
 ## Bloquea los ataques normales durante `seconds` (mientras una habilidad está en curso).
 func lock_attack(seconds: float) -> void:
 	_cooldown = maxf(_cooldown, seconds)

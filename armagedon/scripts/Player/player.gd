@@ -43,6 +43,8 @@ var invert_controls_left: float = 0.0
 var external_push: Vector3 = Vector3.ZERO
 var slow_multiplier: float = 1.0
 var slow_time_left: float = 0.0
+var friction_multiplier: float = 1.0
+var friction_time_left: float = 0.0
 
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _charges: float
@@ -146,6 +148,10 @@ func _physics_process(delta: float) -> void:
 		slow_time_left = maxf(slow_time_left - delta, 0.0)
 		if slow_time_left <= 0.0:
 			slow_multiplier = 1.0
+	if friction_time_left > 0.0:
+		friction_time_left = maxf(friction_time_left - delta, 0.0)
+		if friction_time_left <= 0.0:
+			friction_multiplier = 1.0
 	_recharge_dash(delta)
 	_respawn_if_fallen()
 
@@ -370,7 +376,8 @@ func _apply_horizontal_movement(delta: float, direction: Vector3, on_floor: bool
 	var target_speed: float = _current_speed()
 
 	if on_floor:
-		var friction: float = stats.ground_friction
+		var friction: float = stats.ground_friction * friction_multiplier
+		var accel: float = stats.ground_acceleration * clampf(friction_multiplier, 0.25, 1.0)
 		if wish_dir == Vector2.ZERO:
 			horiz = horiz.move_toward(
 				Vector2.ZERO, maxf(horiz.length(), target_speed) * friction * delta
@@ -379,9 +386,7 @@ func _apply_horizontal_movement(delta: float, direction: Vector3, on_floor: bool
 			if horiz.length() > target_speed:
 				horiz = horiz.move_toward(wish_dir * target_speed, friction * target_speed * delta)
 			else:
-				horiz = horiz.move_toward(
-					wish_dir * target_speed, stats.ground_acceleration * delta
-				)
+				horiz = horiz.move_toward(wish_dir * target_speed, accel * delta)
 	else:
 		if wish_dir == Vector2.ZERO:
 			horiz = horiz.move_toward(Vector2.ZERO, horiz.length() * stats.air_friction * delta)
@@ -681,6 +686,8 @@ func reset_for_new_run() -> void:
 	external_push = Vector3.ZERO
 	slow_multiplier = 1.0
 	slow_time_left = 0.0
+	friction_multiplier = 1.0
+	friction_time_left = 0.0
 	_crouching = false
 	_running = false
 	_air_jumps_left = stats.max_air_jumps

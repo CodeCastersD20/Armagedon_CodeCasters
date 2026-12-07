@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="TraicionTraitorStabData" format=3]
+
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Traicion/traicion_traitor_stab_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Traicion/traicion_traitor_stab_attack.gd" id="2_attack"]
+
+[resource]
+script = ExtResource("1_data")
+display_name = "Puñalada traidora"
+attack_script = ExtResource("2_attack")
+weight = 1.0
+telegraph_seconds = 0.9
+stop_while_telegraphing = true
+lucifer_warning = true
+marker_color = Color(0.45, 0.75, 1, 0.55)
+damage = 38.0
+radius = 4.0
+max_affected = 3
+cloak_duration = 5.5
+trigger_radius = 2.2
+explosion_radius = 3.5

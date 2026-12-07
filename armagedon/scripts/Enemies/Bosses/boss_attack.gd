@@ -30,7 +30,7 @@ func begin(player: Node3D) -> void:
 	_telegraph()
 	if cfg.warning_sfx != null:
 		AudioManager.play_sfx(cfg.warning_sfx)
-	if cfg.lucifer_warning:
+	if cfg.lucifer_warning and _is_lucifer():
 		AudioManager.play_lucifer_warning()
 
 
@@ -125,3 +125,7 @@ func _face(player: Node3D) -> void:
 	to_player.y = 0.0
 	if to_player.length_squared() > 0.0001:
 		enemy.face_direction(to_player)
+
+
+func _is_lucifer() -> bool:
+	return enemy != null and enemy.data != null and enemy.data.enemy_type == &"lucifer"

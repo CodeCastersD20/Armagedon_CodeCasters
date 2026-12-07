@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="LuciferCocytusWingsData" format=3]
+
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Lucifer/lucifer_cocytus_wings_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Lucifer/lucifer_cocytus_wings_attack.gd" id="2_attack"]
+
+[resource]
+script = ExtResource("1_data")
+display_name = "Alas de Cocito"
+attack_script = ExtResource("2_attack")
+weight = 1.0
+telegraph_seconds = 1.0
+stop_while_telegraphing = true
+lucifer_warning = true
+marker_color = Color(0.6, 0.9, 1, 0.55)
+damage = 28.0
+radius = 3.0
+wind_duration = 3.2
+push_speed = 7.0
+slow_multiplier = 0.6
+slow_duration = 0.4
+feather_interval = 0.45
+feathers_per_tick = 3
+feather_speed = 18.0
+feather_color = Color(0.75, 0.92, 1, 1)

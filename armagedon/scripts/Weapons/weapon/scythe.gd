@@ -144,6 +144,13 @@ func set_unlocked_abilities(unlocked_ids: Dictionary) -> void:
 		_cancel_charge()
 
 
+func supports_ability_unlock(unlock_id: StringName) -> bool:
+	return (
+		super.supports_ability_unlock(unlock_id)
+		or (ability != null and ability.unlock_id == unlock_id)
+	)
+
+
 func is_hunt_unlocked() -> bool:
 	return _hunt_unlocked
 

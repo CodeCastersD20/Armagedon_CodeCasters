@@ -7,6 +7,7 @@ extends EnemyAbility
 var profile: BossProfileData
 var _attacks: Array[BossAttack] = []
 var _current: BossAttack
+var _last_attack: BossAttack
 var _next_attack_left: float = 0.0
 
 
@@ -57,6 +58,7 @@ func step(delta: float, player: Node3D) -> bool:
 		return false
 	_current = _pick_attack()
 	if _current != null:
+		_last_attack = _current
 		_current.begin(player)
 	return false
 
@@ -83,14 +85,23 @@ func _schedule_next() -> void:
 
 func _pick_attack() -> BossAttack:
 	var total: float = 0.0
+	var active_count: int = 0
 	for attack: BossAttack in _attacks:
-		total += maxf(attack.cfg.weight, 0.0)
+		var w: float = maxf(attack.cfg.weight, 0.0)
+		if w > 0.0:
+			active_count += 1
+			if attack != _last_attack:
+				total += w
+	if active_count == 1:
+		for attack: BossAttack in _attacks:
+			if maxf(attack.cfg.weight, 0.0) > 0.0:
+				return attack
 	if total <= 0.0:
 		return null
 	var roll: float = randf() * total
 	for attack: BossAttack in _attacks:
 		var w: float = maxf(attack.cfg.weight, 0.0)
-		if w <= 0.0:
+		if w <= 0.0 or (active_count > 1 and attack == _last_attack):
 			continue
 		roll -= w
 		if roll <= 0.0:

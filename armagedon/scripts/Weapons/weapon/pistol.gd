@@ -137,6 +137,10 @@ func set_unlocked_abilities(unlocked_ids: Dictionary) -> void:
 		_stop_charge_immediately()
 
 
+func supports_ability_unlock(unlock_id: StringName) -> bool:
+	return super.supports_ability_unlock(unlock_id) or ricochet_unlock_id == unlock_id
+
+
 func _update_charge_animation(delta: float, charge_t: float) -> void:
 	var just_ready: bool = charge_t >= 1.0 and not _charge_ready_snapped
 	if just_ready:

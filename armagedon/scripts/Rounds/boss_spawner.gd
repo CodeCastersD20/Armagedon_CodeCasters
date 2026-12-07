@@ -14,6 +14,7 @@ const BOSS_SCENES: Array[PackedScene] = [
 	preload("res://scenes/Enemies/JefeWrapped.tscn"),
 ]
 const LUCIFER_SCENE: PackedScene = preload("res://scenes/Enemies/Lucifer.tscn")
+const LUCIFER_PROFILE: BossProfileData = preload("res://data/enemies/bosses/lucifer.tres")
 ## Jefe de cada círculo, en orden (índice 0 = Limbo … 8 = Traición).
 const CIRCLE_PROFILES: Array[BossProfileData] = [
 	preload("res://data/enemies/bosses/limbo.tres"),
@@ -74,7 +75,7 @@ func _on_round_started(round_number: int, is_boss_round: bool) -> void:
 		return
 	var lucifer_round: int = _round_manager.config.lucifer_round
 	if round_number == lucifer_round:
-		_spawn_boss(LUCIFER_SCENE, round_number)
+		_spawn_boss(LUCIFER_SCENE, round_number, 0, LUCIFER_PROFILE)
 		return
 	var profile: BossProfileData = _profile_for_round(round_number, lucifer_round)
 	var boss_index: int = _pick_boss_index()
@@ -137,6 +138,8 @@ func _spawn_boss(
 		AudioManager.play_boss_ira_music()
 	elif circle_idx == 6:
 		AudioManager.play_boss_herejia_music()
+	elif circle_idx == 7:
+		AudioManager.play_boss_violencia_music()
 	boss_spawned.emit(boss)
 
 
@@ -185,6 +188,7 @@ func _circle_index_for_round(round_number: int) -> int:
 		AudioManager.CIRCLE_4_MAX_ROUND,
 		AudioManager.CIRCLE_5_MAX_ROUND,
 		AudioManager.CIRCLE_6_MAX_ROUND,
+		AudioManager.CIRCLE_7_MAX_ROUND,
 	]
 	for i in limits.size():
 		if round_number <= limits[i]:

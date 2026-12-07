@@ -226,7 +226,22 @@ func _get_item_weight(item: Resource) -> float:
 func _is_item_eligible(item: Resource) -> bool:
 	if is_max_level(item):
 		return false
+	var upgrade := item as UpgradeData
+	if upgrade != null and upgrade.categoria == UpgradeData.Category.HABILIDAD_ARMA:
+		return _is_ability_weapon_owned(upgrade.id)
 	return true
+
+
+func _is_ability_weapon_owned(unlock_id: StringName) -> bool:
+	if unlock_id == &"" or not is_inside_tree():
+		return false
+	var weapon_manager := get_tree().get_first_node_in_group("weapon_manager") as WeaponManager
+	if weapon_manager == null:
+		return false
+	for weapon: Weapon in weapon_manager.get_weapons():
+		if weapon != null and weapon.supports_ability_unlock(unlock_id):
+			return true
+	return false
 
 
 func _is_weapon_owned(weapon_data: WeaponData) -> bool:

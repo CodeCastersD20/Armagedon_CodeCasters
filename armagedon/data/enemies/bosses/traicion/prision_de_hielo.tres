@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="TraicionIcePrisonData" format=3]
+
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Traicion/traicion_ice_prison_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Traicion/traicion_ice_prison_attack.gd" id="2_attack"]
+
+[resource]
+script = ExtResource("1_data")
+display_name = "Prisión de hielo"
+attack_script = ExtResource("2_attack")
+weight = 1.0
+telegraph_seconds = 1.05
+stop_while_telegraphing = true
+lucifer_warning = true
+marker_color = Color(0.4, 0.85, 1, 0.55)
+damage = 0.0
+radius = 2.8
+prison_hp = 110.0
+prison_duration = 5.0
+ice_color = Color(0.45, 0.85, 1, 0.5)

@@ -9,7 +9,18 @@ signal bus_volume_changed(bus_name: String, linear: float)
 signal voice_started(stream: AudioStream)
 signal voice_finished
 
-enum MusicMode { NONE, MENU, CIRCLE_1, CIRCLE_2, CIRCLE_3, CIRCLE_4, CIRCLE_5, CIRCLE_6, BOSS }
+enum MusicMode {
+	NONE,
+	MENU,
+	CIRCLE_1,
+	CIRCLE_2,
+	CIRCLE_3,
+	CIRCLE_4,
+	CIRCLE_5,
+	CIRCLE_6,
+	CIRCLE_7,
+	BOSS,
+}
 
 const BUS_MUSIC: String = "Music"
 const BUS_SFX: String = "SFX"
@@ -30,6 +41,7 @@ const CIRCLE_3_MAX_ROUND: int = 30
 const CIRCLE_4_MAX_ROUND: int = 40
 const CIRCLE_5_MAX_ROUND: int = 50
 const CIRCLE_6_MAX_ROUND: int = 60
+const CIRCLE_7_MAX_ROUND: int = 70
 
 const MUSIC_MENU: AudioStream = preload("res://assets/audio/music/Seventh_Circle_Hymn.ogg")
 const MUSIC_BOSS_LIMBO: AudioStream = preload("res://assets/audio/music/Last_Gate_of_the_Maze.ogg")
@@ -43,6 +55,9 @@ const MUSIC_BOSS_AVARICIA: AudioStream = preload(
 const MUSIC_BOSS_IRA: AudioStream = preload("res://assets/audio/music/Mire_of_the_Fifth.ogg")
 const MUSIC_BOSS_HEREJIA: AudioStream = preload(
 	"res://assets/audio/music/Crown_of_Fallen_Pride.ogg"
+)
+const MUSIC_BOSS_VIOLENCIA: AudioStream = preload(
+	"res://assets/audio/music/Where_Traitors_Sleep.ogg"
 )
 ## Voz de Lucifer «¡Esquiva esto!» antes de los ataques fuertes de jefe (GDD §7.3).
 const VOICE_LUCIFER_DODGE: AudioStream = preload(
@@ -82,6 +97,12 @@ const CIRCLE_6_TRACKS: Array[AudioStream] = [
 	preload("res://assets/audio/music/Crown_of_Cinders.ogg"),
 	preload("res://assets/audio/music/March_of_the_False_Icon.ogg"),
 	preload("res://assets/audio/music/Titan_s_Final_Requiem.ogg"),
+]
+const CIRCLE_7_TRACKS: Array[AudioStream] = [
+	preload("res://assets/audio/music/Beneath_the_Weight_of_Empires.ogg"),
+	preload("res://assets/audio/music/Ironclad_March_to_Ruin.ogg"),
+	preload("res://assets/audio/music/Sepulcher_of_the_Fallen_Warmaster.ogg"),
+	preload("res://assets/audio/music/The_Iron_Threnody.ogg"),
 ]
 
 var _music: AudioStreamPlayer
@@ -198,17 +219,17 @@ func play_menu_music() -> void:
 	play_music(MUSIC_MENU)
 
 
-## Actualiza la música al iniciar una ronda (círculos 1..6: rondas 1..60).
+## Actualiza la música al iniciar una ronda (círculos 1..7: rondas 1..70).
 func on_round_started(round_number: int, is_boss_round: bool) -> void:
-	if round_number > CIRCLE_6_MAX_ROUND:
+	if round_number > CIRCLE_7_MAX_ROUND:
 		if _music_mode != MusicMode.NONE and _music_mode != MusicMode.MENU:
 			_music_mode = MusicMode.NONE
 			fade_out_music(1.5)
 		return
 	if is_boss_round:
 		return
-	var target_mode: MusicMode = MusicMode.CIRCLE_6
-	var tracks: Array[AudioStream] = CIRCLE_6_TRACKS
+	var target_mode: MusicMode = MusicMode.CIRCLE_7
+	var tracks: Array[AudioStream] = CIRCLE_7_TRACKS
 	if round_number <= CIRCLE_1_MAX_ROUND:
 		target_mode = MusicMode.CIRCLE_1
 		tracks = CIRCLE_1_TRACKS
@@ -224,6 +245,9 @@ func on_round_started(round_number: int, is_boss_round: bool) -> void:
 	elif round_number <= CIRCLE_5_MAX_ROUND:
 		target_mode = MusicMode.CIRCLE_5
 		tracks = CIRCLE_5_TRACKS
+	elif round_number <= CIRCLE_6_MAX_ROUND:
+		target_mode = MusicMode.CIRCLE_6
+		tracks = CIRCLE_6_TRACKS
 	_music_mode = target_mode
 	if _music.playing and _music.stream in tracks:
 		return
@@ -258,6 +282,11 @@ func play_boss_ira_music() -> void:
 ## Inicia la música del jefe del sexto círculo (Herejía).
 func play_boss_herejia_music() -> void:
 	_play_boss_track(MUSIC_BOSS_HEREJIA)
+
+
+## Inicia la música del jefe del séptimo círculo (Violencia).
+func play_boss_violencia_music() -> void:
+	_play_boss_track(MUSIC_BOSS_VIOLENCIA)
 
 
 func _play_boss_track(track: AudioStream) -> void:
@@ -430,6 +459,8 @@ func _on_music_finished() -> void:
 			_play_next_circle_track(CIRCLE_5_TRACKS)
 		MusicMode.CIRCLE_6:
 			_play_next_circle_track(CIRCLE_6_TRACKS)
+		MusicMode.CIRCLE_7:
+			_play_next_circle_track(CIRCLE_7_TRACKS)
 		MusicMode.BOSS:
 			play_music(_active_boss_track)
 

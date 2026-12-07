@@ -60,9 +60,9 @@ func apply_to_pause_menu(
 	backdrop: ColorRect,
 	panel: PanelContainer,
 	main_panel: VBoxContainer,
-	settings_panel: VBoxContainer,
-	unsaved_panel: VBoxContainer,
-	tabs: TabContainer,
+	settings_panel: VBoxContainer = null,
+	unsaved_panel: VBoxContainer = null,
+	tabs: TabContainer = null,
 ) -> void:
 	root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	backdrop.color = COLOR_BACKDROP_TINT
@@ -80,17 +80,57 @@ func apply_to_pause_menu(
 
 	main_panel.custom_minimum_size = Vector2(268.0, 0.0)
 	main_panel.add_theme_constant_override("separation", 6)
-	settings_panel.custom_minimum_size = Vector2(436.0, 0.0)
-	settings_panel.add_theme_constant_override("separation", 5)
+	_style_title_and_divider(main_panel, 16, "PauseSkullsDivider")
+	_style_controls_recursive(main_panel)
+
+	if settings_panel != null and unsaved_panel != null and tabs != null:
+		var settings_root: Control = settings_panel.get_parent() as Control
+		var bindings_list := (
+			tabs.get_node_or_null("ControlsTab/BindingsScroll/BindingsList") as VBoxContainer
+		)
+		apply_to_settings_panel(
+			settings_root if settings_root != null else settings_panel,
+			settings_panel,
+			unsaved_panel,
+			tabs,
+			bindings_list,
+		)
+
+
+## Aplica la estética PSX Blood & Iron a SettingsPanel (compartido por Pausa y Menú principal).
+func apply_to_settings_panel(
+	settings_root: Control,
+	main_panel: VBoxContainer,
+	unsaved_panel: VBoxContainer,
+	tabs: TabContainer,
+	bindings_list: VBoxContainer = null,
+) -> void:
+	settings_root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	main_panel.custom_minimum_size = Vector2(436.0, 0.0)
+	main_panel.add_theme_constant_override("separation", 5)
 	unsaved_panel.custom_minimum_size = Vector2(310.0, 0.0)
 	unsaved_panel.add_theme_constant_override("separation", 6)
 
-	_style_title_and_divider(main_panel, 16, "PauseSkullsDivider")
-	_style_title_and_divider(settings_panel, 14, "SettingsSkullsDivider")
+	_style_title_and_divider(main_panel, 14, "SettingsSkullsDivider")
 	_style_title_and_divider(unsaved_panel, 13, "UnsavedSkullsDivider")
 
 	_style_tabs(tabs)
-	_style_controls_recursive(panel)
+	_style_controls_recursive(main_panel)
+	_style_controls_recursive(unsaved_panel)
+	style_bindings_list(bindings_list)
+
+
+## Estiliza todas las filas dinámicas de rebinding de controles.
+func style_bindings_list(bindings_list: VBoxContainer) -> void:
+	if bindings_list == null:
+		return
+	for row: Node in bindings_list.get_children():
+		if row.is_queued_for_deletion() or row.get_child_count() < 2:
+			continue
+		var lbl := row.get_child(0) as Label
+		var btn := row.get_child(1) as Button
+		if lbl != null and btn != null:
+			style_binding_row(lbl, btn)
 
 
 ## Estiliza los botones dinámicos creados en la lista de rebinding de controles.

@@ -2,18 +2,33 @@
 
 [ext_resource type="Script" uid="uid://g3xkb2ao6fsg" path="res://scripts/Weapons/weapon_data.gd" id="1_wdata"]
 [ext_resource type="PackedScene" path="res://scenes/Weapons/shotgun.tscn" id="2_scene"]
+[ext_resource type="AudioStream" uid="uid://dts48vb2k0a44" path="res://assets/audio/sfx/weapons/SFX_Shotgun_Fire.wav" id="3_fire"]
+[ext_resource type="AudioStream" uid="uid://pthd3mtrgip7" path="res://assets/audio/sfx/weapons/SFX_Shotgun_Pump.wav" id="4_reload"]
 
 [resource]
 script = ExtResource("1_wdata")
 display_name = "Shotgun"
-magazine_size = 2
-reload_seconds = 1.5
-attack_interval = 0.8
+damage = 160.0
+magazine_size = 8
+reload_seconds = 2.5
+attack_interval = 0.7
 automatic = false
+max_range = 30.0
 weapon_scene = ExtResource("2_scene")
+sfx_attack = ExtResource("3_fire")
+sfx_reload = ExtResource("4_reload")
+sfx_volume_db = -18.0
+pellet_count = 8
+pellet_spread_degrees = 6.0
+falloff_start_distance = 4.0
+falloff_end_distance = 20.0
+falloff_min_multiplier = 0.4
 recoil_kick_degrees = 26.0
 recoil_lift = 0.045
 recoil_recovery_seconds = 0.35
+reload_tilt_pitch_degrees = 15.0
+reload_tilt_roll_degrees = 22.0
+reload_tilt_drop = 0.05
 camera_punch_on_fire = 0.85
 camera_shake_on_fire = 0.65
 camera_shake_duration = 0.18

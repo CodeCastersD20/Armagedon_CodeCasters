@@ -63,11 +63,17 @@ const VOICE_BYE: Array[AudioStream] = [
 @export var hole_radius: float = 5.0
 @export var interaction_radius: float = 4.5
 @export var turn_speed: float = 5.0
+## Segundos que hay que mantener F apuntando a un arma del puesto para comprarla.
+## Un toque corto abre la tienda: así no se compra un arma por abrir la tienda rápido.
+@export_range(0.1, 3.0, 0.05) var weapon_buy_hold_seconds: float = 0.7
 
 var _is_active: bool = false
 var _is_retreating: bool = false
 var _player_in_range: bool = false
 var _rolled_this_rest: bool = false
+## Arma del puesto que se está comprando con F mantenida (null = sin compra en curso).
+var _hold_offer: ShopWeaponData
+var _hold_time: float = 0.0
 var _has_idle_anim: bool = false
 var _fallback_bob_time: float = 0.0
 var _display_anim_time: float = 0.0
@@ -89,6 +95,7 @@ var _stall_props_root: Node3D
 var _prompt_layer: CanvasLayer
 var _prompt_panel: PanelContainer
 var _prompt_action_label: Label
+var _prompt_font_theme: Theme
 var _skip_rest_panel: PanelContainer
 var _aim_query: PhysicsRayQueryParameters3D
 
@@ -160,6 +167,7 @@ func _process(delta: float) -> void:
 			_model_base_y + sin(_fallback_bob_time * FALLBACK_BOB_SPEED) * FALLBACK_BOB_AMPLITUDE
 		)
 	_animate_weapon_displays(delta)
+	_update_weapon_hold(delta)
 	_update_aim_prompt()
 	_rotate_toward_player(delta)
 
@@ -179,18 +187,50 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	_resolve_refs()
+	get_viewport().set_input_as_handled()
+	# Apuntando a un arma: la compra espera a ver si F se mantiene (_update_weapon_hold);
+	# si se suelta antes, fue un toque y abre la tienda.
 	var aimed: ShopWeaponData = _get_aimed_weapon_offer()
 	if aimed != null:
-		_purchase_weapon(aimed)
-		get_viewport().set_input_as_handled()
+		_hold_offer = aimed
+		_hold_time = 0.0
 		return
+	_open_shop()
+
+
+func _open_shop() -> void:
 	if _shop_ui == null:
 		return
 	var roll_new: bool = not _rolled_this_rest
 	_rolled_this_rest = true
 	_shop_ui.open_shop(roll_new)
 	_update_prompt_visibility()
-	get_viewport().set_input_as_handled()
+
+
+## Compra con F mantenida: suelta antes de tiempo = abre la tienda; deja de apuntar = cancela.
+func _update_weapon_hold(delta: float) -> void:
+	if _hold_offer == null:
+		return
+	if not _player_in_range or _is_shop_open() or get_tree().paused:
+		_cancel_weapon_hold()
+		return
+	if not Input.is_action_pressed("interact"):
+		_cancel_weapon_hold()
+		_open_shop()
+		return
+	if _get_aimed_weapon_offer() != _hold_offer:
+		_cancel_weapon_hold()
+		return
+	_hold_time += delta
+	if _hold_time >= weapon_buy_hold_seconds:
+		var offer: ShopWeaponData = _hold_offer
+		_cancel_weapon_hold()
+		_purchase_weapon(offer)
+
+
+func _cancel_weapon_hold() -> void:
+	_hold_offer = null
+	_hold_time = 0.0
 
 
 ## Sube el puesto elevador hasta raised_y al iniciar el descanso de 40 s.
@@ -251,6 +291,7 @@ func retreat(_arg1: Variant = null, _arg2: Variant = null) -> void:
 	_is_active = false
 	_player_in_range = false
 	_rolled_this_rest = false
+	_cancel_weapon_hold()
 	_update_prompt_visibility()
 	_interaction_area.set_deferred("monitoring", false)
 	_resolve_refs()
@@ -414,10 +455,22 @@ func _update_aim_prompt() -> void:
 	var slot: int = 0
 	if _weapon_manager != null and is_instance_valid(_weapon_manager):
 		slot = clampi(_weapon_manager.get_current_slot(), 0, WeaponManager.SLOT_COUNT - 1)
+	var key: String = DisplayConfig.format_event_label(DisplayConfig.get_action_event(&"interact"))
+	var action: String = "MANTÉN %s: COMPRAR" % key.to_upper()
+	if _hold_offer == aimed:
+		action = _hold_progress_text()
 	_set_prompt_text(
-		"COMPRAR %s · ◆ %d · H%d" % [aimed.nombre.to_upper(), price, slot + 1],
+		"%s %s · ◆ %d · H%d" % [action, aimed.nombre.to_upper(), price, slot + 1],
 		ShopTheme.COLOR_GOLD_BRIGHT
 	)
+
+
+## Barra de texto con el avance de la compra mantenida (p. ej. "▰▰▰▱▱").
+func _hold_progress_text() -> String:
+	const STEPS: int = 5
+	var ratio: float = clampf(_hold_time / maxf(weapon_buy_hold_seconds, 0.01), 0.0, 1.0)
+	var filled: int = roundi(ratio * STEPS)
+	return "▰".repeat(filled) + "▱".repeat(STEPS - filled)
 
 
 func _set_prompt_text(text: String, color: Color) -> void:
@@ -684,6 +737,16 @@ func _build_prompt_ui() -> void:
 	_skip_rest_panel.name = "SkipRestHintPanel"
 	_skip_rest_panel.visible = false
 	top_center.add_child(_skip_rest_panel)
+
+
+## Aplica la fuente de la tienda a los avisos del Mercader (comprar arma, saltar descanso).
+func set_font(font: Font, size_scale: float = 1.0) -> void:
+	if _prompt_layer == null:
+		return
+	if _prompt_font_theme == null:
+		_prompt_font_theme = Theme.new()
+	_prompt_font_theme.default_font = font
+	ShopTheme.apply_font_to_layer(_prompt_layer, _prompt_font_theme, size_scale)
 
 
 func _update_prompt_visibility() -> void:

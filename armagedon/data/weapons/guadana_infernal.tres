@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ShopWeaponData" format=3]
+
+[ext_resource type="Script" uid="uid://c2rts67pangi" path="res://scripts/shop/shop_weapon_data.gd" id="1_shop"]
+[ext_resource type="Resource" path="res://data/weapons/scythe_infernal.tres" id="2_wdata"]
+[ext_resource type="PackedScene" path="res://assets/models/weapons/infernal_scythe/InfernalScythe.glb" id="3_dmodel"]
+
+[resource]
+script = ExtResource("1_shop")
+id = &"guadana_infernal"
+nombre = "Guadaña Infernal"
+slot = 1
+efecto = "Guadaña a dos manos: barrido amplio. Lleva un cráneo de carnero que ruge al atacar."
+precio_tienda = 300
+weapon_data = ExtResource("2_wdata")
+display_model = ExtResource("3_dmodel")

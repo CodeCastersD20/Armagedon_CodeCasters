@@ -14,7 +14,7 @@ Armageddon: roguelike shooter en primera persona por rondas, low-poly PSX. **God
 ## Fuente de verdad
 - Diseño: `docs/GDD.md` es la **base de las mecánicas**, balance, sistemas y reglas del juego. **Léelo antes de implementar.** Si el código contradice el GDD, avisa; no inventes valores (salvo que el usuario pida explícitamente el cambio conociendo sus implicaciones).
 - Valores marcados `[PENDIENTE]` no están decididos: no los inventes, usa constantes configurables y deja `# TODO(GDD)`.
-- Fuera de alcance de la beta: jefes secretos, eventos especiales, comportamientos distintos por enemigo, círculos con nombre, multijugador.
+- Fuera de alcance de la beta: jefes secretos, eventos especiales, multijugador. (Cada círculo tiene su jefe con ataques propios: `docs/GDD.md` §7.3.)
 
 ## Reglas de diseño que no hay que romper
 - Munición infinita: el número de munición es el tamaño del cargador.
@@ -23,7 +23,7 @@ Armageddon: roguelike shooter en primera persona por rondas, low-poly PSX. **God
 - Todos los enemigos siguen al jugador y dañan al contacto.
 - HP 0 = escape (aro de luz), no muerte. Sin progreso entre partidas salvo el mejor Score.
 - El crítico es una tirada aleatoria y no afecta el Score.
-- Ronda sin límite de tiempo (cronómetro ascendente); descanso 40 s; jefe cada 10 rondas; ronda 100 Lucifer; 101+ el Vacío.
+- Ronda sin límite de tiempo (cronómetro ascendente); descanso 40 s; jefe de círculo cada 10 rondas; ronda 100 Lucifer; 101+ el Vacío (jefe de círculo al azar cada 10 rondas).
 
 ## Estructura del repo (proyecto Godot en `armagedon/`)
 ```
@@ -175,4 +175,9 @@ Se optimiza desde el principio, no al final (detalle y motivos en `docs/GDD.md` 
 | `gdlint: Definition out of order in global scope (class-definitions-order)` | Declarar un `enum` después de un `const` (o una clase interna fuera de `others`) | Ordenar: `signal`, `enum`, `const`, `static var`, `@export var`, `var`, clases internas; verificar con `gdlint armagedon` |
 | `godot: command not found` en el entorno local | El CLI de Godot no está en el PATH de la máquina | Validar con `gdlint armagedon && gdformat --check armagedon` y dejar la validación `godot --headless` al CI |
 | `SCRIPT ERROR: Compile Error: Identifier not found: AudioManager` al ejecutar un test con `godot --headless --script res://...` | `--script` usa el script como bucle principal y **no registra los autoloads**, así que ningún script que mencione `AudioManager` compila (incluso los ya existentes en `develop`) | Ejecutar el test como escena: `godot --headless --path armagedon res://scenes/Test/<test>.tscn`, que sí arranca con autoloads; crear la escena de prueba en `scenes/Test/` y el script en `scripts/Debug/` |
+| Un arma colgada de un `BoneAttachment3D` (socket de mano de `ZaharielArms.glb`) sale girada 90° (la espada apunta al frente en vez de arriba) | En los huesos importados de glTF el eje Y va a lo largo del hueso (el socket apunta hacia delante) y Z hacia arriba; los agarres se habían escrito en ejes de cámara (Y arriba, -Z delante) | Multiplicar el agarre por una rotación de 90° en X (`Basis(Vector3(1, 0, 0), Vector3(0, 0, 1), Vector3(0, -1, 0))`) y comprobarlo midiendo en ejecución la dirección del modelo en espacio de cámara |
+| `WARNING: 49 ObjectDB instances were leaked at exit` al cerrar tras la cinemática de intro | `ResourceLoader.load_threaded_request(main.tscn)` lanzado desde la cinemática deja recursos sin liberar al salir (aunque se recojan con `load_threaded_get`) | Cargar con `change_scene_to_file.call_deferred()` cuando la pantalla ya está en negro; comprobar ejecutando la escena y saliendo (`--quit-after`) |
 | `ModuleNotFoundError: No module named 'pkg_resources'` al correr `gdlint`/`gdformat` (CI o local) | `gdtoolkit==4.3.3` importa `pkg_resources`, que viene en `setuptools` y los entornos nuevos de Python (3.12 en Actions, 3.14 local) ya no lo traen | Instalar junto a `setuptools<81`: `pip install "gdtoolkit==4.3.3" "setuptools<81"` (en local con pipx: `pipx inject --force gdtoolkit "setuptools<81"`) |
+| `SCRIPT ERROR: Out of bounds get index` en `EnemyManager._physics_process` | `step_physics()` de un enemigo (explosión del kamikaze) mata a otros, que se desregistran con swap-remove y la lista se acorta mientras se recorre | Al inicio de cada vuelta, si `i >= _enemies.size()`, bajar `i` al último índice válido antes de leer |
+| Las balas y la espada atraviesan a un jefe (Lucifer) sin hacerle daño | La escena del enemigo es un `CharacterBody3D` propio sin `collision_layer = 4`: queda en la capa 1 (Player) y los raycasts de armas (`HIT_MASK = 6`, World + Enemy) no lo detectan | Toda escena de enemigo/jefe declara `collision_layer = 4` (Enemy) y `collision_mask = 3`; las que heredan de `Enemy.tscn` ya lo traen |
+| CI `Pruebas automatizadas` falla con `[FAIL] menu.slot_corrupted formatea el número de slot` | Se renombró una clave de traducción (`menu.slot_corrupted` → `menu.slot_corrupted_short`, sin `%d`) y `test/test_security_persistence.gd` seguía usando la vieja | Al renombrar claves de `.po`, buscar usos en `armagedon/test/` y correr `godot --headless --path armagedon -s res://test/test_security_persistence.gd` antes del push |

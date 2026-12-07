@@ -4,13 +4,13 @@
 [ext_resource type="Script" uid="uid://m6k4wygx0ehg" path="res://scripts/Enemies/Abilities/ability_data.gd" id="2_abdata"]
 [ext_resource type="Script" uid="uid://dkbeu3pin2myd" path="res://scripts/Enemies/Abilities/charger.gd" id="3_ability"]
 [ext_resource type="Resource" path="res://data/enemies/drops/the_wrapped.tres" id="4_drops"]
-[ext_resource type="Script" path="res://scripts/Enemies/Behaviors/behavior_data.gd" id="b_script"]
 [ext_resource type="Resource" path="res://data/enemies/behaviors/kite_cargador.tres" id="b_kite_cargador"]
-[ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/enemies/SFX_Wrapped_Scream.wav" id="sfx_prox"]
-[ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/enemies/SFX_Wrapped_Scream_1.wav" id="sfx_var_1"]
-[ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/enemies/SFX_Wrapped_Scream_2.wav" id="sfx_var_2"]
-[ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/enemies/SFX_Wrapped_Scream_3.wav" id="sfx_var_3"]
-[ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/enemies/SFX_Wrapped_Scream_4.wav" id="sfx_var_4"]
+[ext_resource type="Script" uid="uid://o8ocge3qjpfv" path="res://scripts/Enemies/Behaviors/behavior_data.gd" id="b_script"]
+[ext_resource type="AudioStream" uid="uid://igtyq23xrt3m" path="res://assets/audio/sfx/enemies/SFX_Wrapped_Scream.wav" id="sfx_prox"]
+[ext_resource type="AudioStream" uid="uid://olbxckfduam0" path="res://assets/audio/sfx/enemies/SFX_Wrapped_Scream_1.wav" id="sfx_var_1"]
+[ext_resource type="AudioStream" uid="uid://c3rcqj4inodf2" path="res://assets/audio/sfx/enemies/SFX_Wrapped_Scream_2.wav" id="sfx_var_2"]
+[ext_resource type="AudioStream" uid="uid://1focpth16ig" path="res://assets/audio/sfx/enemies/SFX_Wrapped_Scream_3.wav" id="sfx_var_3"]
+[ext_resource type="AudioStream" uid="uid://c2of181ywrq7g" path="res://assets/audio/sfx/enemies/SFX_Wrapped_Scream_4.wav" id="sfx_var_4"]
 
 [sub_resource type="Resource" id="Resource_ability"]
 script = ExtResource("2_abdata")
@@ -29,6 +29,7 @@ knockback_speed = 20.0
 [resource]
 script = ExtResource("1_edata")
 display_name = "The Wrapped Cargador"
+enemy_type = &"the_wrapped"
 max_health = 325.0
 contact_damage = 30.0
 move_speed = 2.8
@@ -39,8 +40,7 @@ tint_color = Color(0.25, 0.25, 0.3, 1)
 scale_multiplier = 1.1
 ability_script = ExtResource("3_ability")
 ability = SubResource("Resource_ability")
-drops = ExtResource("4_drops")
 behaviors = Array[ExtResource("b_script")]([ExtResource("b_kite_cargador")])
+drops = ExtResource("4_drops")
 sfx_proximity = ExtResource("sfx_prox")
 sfx_proximity_variations = Array[AudioStream]([ExtResource("sfx_var_1"), ExtResource("sfx_var_2"), ExtResource("sfx_var_3"), ExtResource("sfx_var_4")])
-sfx_proximity_volume_db = -4.0

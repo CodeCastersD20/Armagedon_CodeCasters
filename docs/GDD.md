@@ -44,20 +44,20 @@ Cada 10 rondas es un círculo. Al iniciar cada tramo se muestra el nombre del c�
 
 | Rondas | Círculo | Jefe al final |
 |---|---|---|
-| 1–10 | 1. Limbo | Ronda 10 |
-| 11–20 | 2. Lujuria | Ronda 20 |
-| 21–30 | 3. Gula | Ronda 30 |
-| 31–40 | 4. Avaricia y Prodigalidad | Ronda 40 |
-| 41–50 | 5. Ira y Pereza | Ronda 50 |
-| 51–60 | 6. Herejía | Ronda 60 |
-| 61–70 | 7. Violencia | Ronda 70 |
-| 71–80 | 8. Fraude | Ronda 80 |
-| 81–90 | 9. Traición | Ronda 90 |
+| 1–10 | 1. Limbo | Ronda 10: Jefe de Limbo |
+| 11–20 | 2. Lujuria | Ronda 20: Jefe de Lujuria |
+| 21–30 | 3. Gula | Ronda 30: Jefe de Gula |
+| 31–40 | 4. Avaricia y Prodigalidad | Ronda 40: Jefe de Avaricia |
+| 41–50 | 5. Ira y Pereza | Ronda 50: Jefe de Ira |
+| 51–60 | 6. Herejía | Ronda 60: Jefe de Herejía |
+| 61–70 | 7. Violencia | Ronda 70: Jefe de Violencia |
+| 71–80 | 8. Fraude | Ronda 80: Jefe de Fraude |
+| 81–90 | 9. Traición | Ronda 90: Jefe de Traición |
 | 91–99 | **Castillo de Lucifer** (nombre tentativo) | — |
 | 100 | Final: **Lucifer** | Lucifer |
-| 101+ | **El Vacío (Void)**: rondas infinitas hasta morir | — |
+| 101+ | **El Vacío (Void)**: rondas infinitas hasta morir | Cada 10 rondas, uno de los 9 jefes al azar (sin repetir el anterior) |
 
-**Nota de alcance:** los círculos con nombre son **[FUTURO]**. En la beta basta con numerar rondas y que cada 10 haya un jefe. Para la beta, un jefe es una versión más grande, con más vida y más daño; Lucifer sigue la misma regla.
+Cada círculo tiene **su propio jefe** con ataques temáticos (§7.3). Los nombres propios de los jefes son **[PENDIENTE]**; por ahora se llaman «Jefe de <círculo>».
 
 ### 2.2 Transición entre círculos [EXPERIMENTO]
 
@@ -67,16 +67,15 @@ Al vencer al jefe no se pasa de golpe al siguiente círculo; el jugador vive un 
 1. El jefe muere: el cronómetro se para y la horda se limpia (estado `TRANSITION`).
 2. Respiro de 6 s sin enemigos para recoger los drops.
 3. Aparece el **Sello del Jefe** (un haz de luz marca dónde). El jugador lo rompe con **F**.
-4. Viaje de la opción elegida. El círculo cambia (niebla, cielo, luna y tinte de la arena) cuando el jugador no ve la arena.
+4. Viaje de la opción sorteada. El círculo cambia (niebla, cielo, luna y tinte de la arena) cuando el jugador no ve la arena.
 5. Llegada a la arena del nuevo círculo con el cartel del nombre, y luego descanso con el Mercader.
 
-**Opciones** (se elige una en `data/rounds/circle_transition_config.tres` → `selected`, o en el menú debug F1). Valores en `data/rounds/transitions/*.tres` (`TODO(GDD)`).
+**Opciones:** en cada paso de círculo (p. ej. Limbo → Lujuria) se sortea una al azar de `options` en `data/rounds/circle_transition_config.tres`, **sin repetir la del paso anterior** (`random_order = true`). Para fijar una: `random_order = false` + `selected`, o forzarla en el menú debug F1 (botón «Al azar» para volver al sorteo). Valores en `data/rounds/transitions/*.tres` (`TODO(GDD)`).
 
 | Opción | Estado | Qué pasa |
 |---|---|---|
 | **A. Elevador del Mercader** | Hecha | El sello aparece sobre la plataforma central (a ras del suelo). Bajan cadenas y la plataforma desciende por un pozo de **catacumba**: osario de huesos y cráneos, nichos, antorchas con fuego 2D, cráneos y brazos esqueléticos que se lanzan al pasar y almas que gritan. Todo se puede romper a tiros. En la plataforma se puede caminar pero no saltar ni esquivar (una pared invisible en el borde evita caer). Tras un fundido llega colgada de las cadenas sobre la arena nueva y encaja en el hueco. Se puede mirar y disparar. |
 | **E. Visión del arcángel** | Hecha | El alma del jefe entra en Zahariel y hay un destello. Visión en un vacío: el nombre del círculo, siluetas que esperan y una frase. Despierta en la arena levantándose del suelo. |
-| **B. Puerta y escalera** | Hecha | Se abre una reja en el muro sur y el jugador la cruza. Baja **a pie** por una escalera de caracol de catacumba (antorchas, cráneos que se lanzan, inscripción "Lasciate ogne speranza"). Al fondo, un umbral de luz lo devuelve a la arena nueva por la reja, que cae de golpe tras él. Si cae o se sale, vuelve al último punto seguro. Si no llega en `max_wait_seconds` (90 s), la transición sigue sola. |
 | **D. La arena se hunde** | Hecha | Con el jugador en la plataforma central, el suelo cae por anillos de fuera a dentro sobre un abismo rojo. El pilar baja por el pozo de catacumba y **emerge desde abajo** por el hueco central en la arena nueva. |
 | **C. Barca de Caronte** | Hecha | En el muro oeste se abre un paso de niebla con el farol de Caronte y el jugador lo cruza. Va de pie en la barca por un río negro entre columnas de roca: Caronte rema, salen brazos del agua, cruzan almas, hay cráneos en las rocas y el nombre del círculo asoma en la niebla. Se puede mirar y disparar. Un arco de luz en la orilla lo devuelve a la arena nueva por el mismo paso, que se cierra. |
 
@@ -168,13 +167,31 @@ Munición **infinita**: el número de munición es el tamaño del cargador antes
 | Arma | Daño | Velocidad de ataque | Notas |
 |---|---|---|---|
 | Espada | 35 | 1.2 s por ataque | Daña a varios enemigos a la vez (arco frontal) |
+| Guadañas (5 variantes) | 45 | 1.1 s por ataque | A dos manos, sin escudo. Barrido amplio: arco de 150° y alcance de 3.2 m (la espada usa 90° y 2.5 m) |
+
+**Guadañas:** cinco armas melee a dos manos con las **mismas stats** (provisionales, `TODO(GDD)`, en `data/weapons/scythe_*.tres`); cambian el modelo, sus animaciones y su habilidad única (§6.4). No llevan escudo ni el pasivo de §6.1. Cada modelo trae una animación en bucle en reposo y otra al atacar:
+
+| Guadaña | Modelo | Animación en reposo | Al atacar |
+|---|---|---|---|
+| Guadaña del Ojo | Carcasa mecánica con un ojo en cada cara | El ojo mira alrededor (sin parpadear) | Párpado de enojo y pupila contraída |
+| Guadaña Caída | Oro ennegrecido, grieta de fuego, plumas quemadas | El halo roto gira y flota | El halo gira rápido y se agranda |
+| Guadaña Infernal | Cráneo de carnero, mango de vértebras | Castañea la mandíbula y laten los ojos | Ruge: abre la mandíbula y los ojos se encienden |
+| Guadaña Angelical | Oro y plata, alas blancas, runas | Las alas respiran y las runas flotan | Las alas se abren de golpe y las runas destellan |
+| Guadaña del Segador | Madera curva, hierro con filo de brasa, farol | La correa y el farol se balancean, la llama parpadea | El golpe lanza correa y farol hacia atrás, la llama crece |
+
+**Habilidad de la Guadaña del Ojo: *Cazadora de Brujas*** (clic derecho, acción `block`: con escudo bloquea, con la guadaña carga la habilidad). Se compra en la tienda (§6.4). Las demás guadañas tienen su habilidad en §6.4.
+- **Cargar:** mientras se mantiene clic derecho, el arma se transforma (1.25 s): la hoja de acero se pliega, el ojo del tambor se cierra y brota una media luna plana de energía con el ojo del arma en su parte gruesa. Si se suelta antes de 0.45 s, la carga se cancela y no gasta la habilidad.
+- **Soltar:** barrido que golpea a **todos los enemigos del frente** (cono de 110° y 24 m, con línea de visión). Más daño cuanto más cerca: 260 a quemarropa → 40 en el borde del alcance, escalado por la carga (40 % con la carga mínima, 100 % completa). Puede ser crítico e ignora blindajes.
+- **Jefes:** reciben el 35 % del daño (`EnemyData.is_boss`).
+- **Enfriamiento:** 30 s (sigue corriendo con el arma guardada).
+- Valores provisionales (`TODO(GDD)`) en `data/weapons/scythe_eye_witch_hunter.tres`.
 
 **Escudo**
 - **Clic derecho:** cubre todo el daño que viene de frente.
 - **Pasivo:** mientras se lleve **equipada** la combinación espada + escudo, el daño recibido se reduce un **30%** de forma permanente (no hace falta cubrirse). Cubrirse con clic derecho sigue bloqueando todo el daño frontal. Otras espadas futuras (p. ej. espada larga) no llevarán escudo y no tendrán este pasivo. El 30% es provisional y se ajusta en QA.
 - **[FUTURO] Parry de proyectiles:** algunos proyectiles de enemigos podrán ser desviados únicamente haciendo *parry* con el escudo. **[PENDIENTE]** ventana de *parry* y proyectiles reflejables.
 
-**Habilidad única de la espada:** *La Espada en Llamas* (tecla **E**). Cada arma tendrá una habilidad única; por ahora solo está pensada la de la espada.
+**Habilidad única de la espada:** *La Espada en Llamas* (tecla **E**, porque el clic derecho es cubrirse). Se compra en la tienda (§6.4).
 - **Cargar:** mientras se mantiene E, la espada sube y la hoja se prende en fuego (llamas 2D pixel art que crecen con la carga).
 - **Soltar:** lanza una media luna de fuego hacia adelante. Es un sprite 2D que siempre mira a la cámara, así se lee igual aunque el jugador se mueva.
 - **Escala con la carga:** a más carga, más daño, más enemigos atravesados (cada uno recibe daño una vez) y más alcance. Con poca carga atraviesa a pocos enemigos y se deshace antes.
@@ -186,7 +203,7 @@ Munición **infinita**: el número de munición es el tamaño del cargador antes
 | Arma | Daño | Cargador | Recarga | Cadencia | Notas |
 |---|---|---|---|---|---|
 | Pistola | 10 | 12 | 2 s | 0.3 s entre disparos (200 RPM) | Arma de fuego inicial |
-| Escopeta | 50 (pegada al enemigo) | 6 | 3.5 s | 0.9 s entre disparos (≈67 RPM) | Más daño cerca, menos lejos; golpea a varios enemigos |
+| Escopeta | 160 por disparo (8 perdigones de 20, pegada al enemigo) | 8 | 2.5 s | 0.7 s entre disparos (≈86 RPM) | Más daño cerca: completo hasta 4 m y baja hasta 40 % a 20 m; golpea a varios enemigos |
 | Subfusil | 14 | 30 | 3 s | 0.08 s entre disparos (750 RPM) | |
 | Rifle FX-05 | 28 | 60 | 3.5 s | 650 RPM | |
 
@@ -201,6 +218,24 @@ Ejemplo propuesto (ajustable):
 - Rifle (28): normal 28, crítico **56**.
 - Con mejoras: +10% de probabilidad y +0.5 al multiplicador → 15% de probabilidad y ×2.5 → espada crítica **87**.
 
+### 6.4 Habilidades de armas
+
+Cada arma tiene **una habilidad única** que **no viene incluida**: se **compra en la tienda** (§8.1, una vez por habilidad, 200 Esq. provisional). Aplica también a *La Espada en Llamas*, *Ricochet* y *Cazadora de Brujas*. Tecla: la espada usa **E** (clic derecho = cubrirse); el resto, **clic derecho** (acción `block`). Si una habilidad necesita objetivo (*Juicio*, *Marca*) y no lo hay, no se gasta. El enfriamiento sigue corriendo con el arma guardada; al guardar el arma se corta lo que esté en curso (vuelo de *Cosecha*, caída de *Ángel Caído*, *Ráfaga Sagrada*).
+
+**Implementación:** nodo hijo `WeaponAbility` en la escena del arma (`scripts/Weapons/abilities/`), datos en `data/weapons/abilities/*.tres` y mejora de tienda `data/upgrades/habilidad_*.tres`. Valores provisionales (`TODO(GDD)`):
+
+| Arma | Habilidad | Estado | Efecto | Valores provisionales |
+|---|---|---|---|---|
+| Espada + escudo | *La Espada en Llamas* | Implementada (§6.1) | Carga y lanza una media luna de fuego que atraviesa enemigos | Ver §6.1 |
+| Pistola | *Ricochet* | Implementada | Disparo cargado que rebota en paredes y suelo | Carga 0.45 s, hasta 5 rebotes |
+| Guadaña del Ojo | *Cazadora de Brujas* | Implementada (§6.1) | Golpe cargado a todos los enemigos del frente | Ver §6.1 |
+| Guadaña Angelical | *Juicio* | Implementada | A los enemigos del frente (**máximo 5**) les cae a cada uno un rayo de luz desde el cielo. Daño **fijo y muy alto**: en rondas tempranas casi seguro los mata de un golpe; en rondas altas, con enemigos más fuertes, solo hace mucho daño | 600 de daño, cono de 100° y 22 m, CD 25 s |
+| Guadaña Caída | *Ángel Caído* | Implementada | Salto y golpe contra el suelo que suelta una onda de choque alrededor (solo en suelo) | Salto 9 m/s, picado 32 m/s, 180 de daño en 6 m, empuje 12, CD 14 s |
+| Guadaña Infernal | *Siega Ígnea* (nombre provisional) | Implementada | Giro de 360° con daño fijo a todo lo que alcanza; deja a los enemigos en estado **quemado** (daño en el tiempo) | 120 de daño en 5 m; quemado 20/s durante 4 s; CD 12 s |
+| Guadaña del Segador | *Cosecha* | Implementada | Lanza la guadaña como bumerán: atraviesa enemigos y vuelve. Cada baja durante el vuelo reduce el enfriamiento | 90 de daño (ida y vuelta), 18 m, −1.5 s de CD por baja, CD 10 s |
+| Escopeta | *Bala de Dragón* | Implementada | Cono de fuego de corto alcance que empuja a los enemigos | 140 de daño, cono de 70° y 9 m, empuje 14, CD 10 s |
+| Subfusil | *Ráfaga Sagrada* | Implementada | Unos segundos sin dispersión y con balas que perforan | 5 s, +3 enemigos atravesados; CD 18 s al terminar |
+| Rifle FX-05 | *Marca* | Implementada | Un disparo marca al enemigo: recibe daño extra y, al morir, la marca salta a otro enemigo | Daño recibido ×1.5 durante 10 s, salto a 15 m, CD 12 s |
 
 ---
 
@@ -213,18 +248,18 @@ Ejemplo propuesto (ajustable):
 | Esqueleto Condenado | 30 | 10 | Ronda 1 |
 | Demonio del Averno | 80 | 21 | Ronda 2 |
 | The Wrapped | 325 | 30 | Ronda 4 |
-| **Jefe** (rondas 10, 20…) | 3,534 | 40 | Cada 10 rondas |
+| **Jefe** (rondas 10, 20…, §7.3) | 3,534 | 40 | Cada 10 rondas |
 | Lucifer (ronda 100) | 30,000 | 150 | Ronda 100 |
 
 Los stats de la tabla son los de la ronda 1 y escalan con la ronda (§9).
 
 - **Tope de enemigos simultáneos:** 30.
-- **Jefe de beta:** un enemigo más grande (`1.5×` la altura del modelo base), con más vida (`3,534 HP`) y más daño (`40`). Lucifer, igual. En las rondas múltiplo de 10 (`BossSpawner`) sale al azar uno de estos 3 modelos (sin repetir el inmediatamente anterior):
+- **Jefes:** ver §7.3 (jefe por círculo con ataques propios). El **modelo** sale al azar entre estos 3 (sin repetir el inmediatamente anterior); los tamaños de abajo son los del modelo base, antes del `×1.3` de §7.3:
   - **Jefe Esqueleto** (`JefeSqueletor.tscn`): versión gigante (`2.7 m` de alto, radio `0.6 m`) del Esqueleto Condenado; `move_speed = 3.0 m/s`, `contact_range = 2.25 m`.
   - **Jefe Demonio** (`JefeDemonio.tscn`): versión gigante (`3.45 m` de alto, radio `0.78 m`) del Demonio del Averno; `move_speed = 3.15 m/s`, `contact_range = 2.76 m`.
   - **Jefe The Wrapped** (`JefeWrapped.tscn`): versión gigante (`3.9 m` de alto, radio `0.9 m`) de The Wrapped; `move_speed = 2.8 m/s`, `contact_range = 3.0 m`.
 - **Drops:** esferas azules (Fe), esferas rojas (vida) y Esquirlas de Alma (moneda); ver valores, comportamiento y probabilidades por tipo de enemigo en §11.
-- **[FUTURO]** Comportamientos distintos por enemigo, jefes secretos (Malenia, animatrónicos) y eventos especiales. **Por ahora no hay eventos especiales.**
+- **[FUTURO]** Jefes secretos (Malenia, animatrónicos) y eventos especiales. **Por ahora no hay eventos especiales.**
 
 ### 7.1 Variantes de enemigos con habilidades [EXPERIMENTO]
 
@@ -234,7 +269,7 @@ Implementadas en `experiment/sandbox` (a validar con playtest antes de pasar a i
 |---|---|---|---|---|
 | Esqueleto Condenado | Tirador | Azul | Proyectil recto (8 de daño, cada 2 s, aviso 0.4 s) | 3 |
 | | Invocador | Verde | 2-4 mini esqueletos (40 % vida, 50 % daño, atacan más rápido), cada 8 s | 3 |
-| | Kamikaze | Amarillo | Velocidad ×1.8; explota al llegar (radio 4 m, 50 % del daño a enemigos) | 3 |
+| | Kamikaze | Amarillo | Velocidad ×1.8; explota al llegar (radio 4 m, 50 % del daño a enemigos). A 12 m del jugador suena una mecha con tic-tac en 3D desde el enemigo y una luz naranja parpadea sobre él; el tono y el parpadeo se aceleran al acercarse | 3 |
 | Demonio del Averno | Lanzallamas | Rojo | Cono de 5 m; quemadura de 1.5 s, 3 de daño cada 0.5 s | 5 |
 | | Escupe-creep | Morado | Proyectil en arco que deja una zona dañina 4 s | 5 |
 | | Teletransportador | Cian | Parpadea 0.7 s y reaparece detrás del jugador, cada 6 s | 5 |
@@ -287,6 +322,62 @@ Los enemigos no persiguen todos en línea recta: cada tipo tiene una forma de ac
 - **No hacer fila:** si un enemigo queda detrás de otro visto desde el jugador (menos de 9°), se abre de lado para no compartir la línea de fuego. Así una ráfaga o un tajo no atraviesa a varios en hilera.
 - **Cerco:** los que van directo al jugador (perseguidor, emboscador cerca o con el jugador quieto, golpear y retirarse) reciben un ángulo repartido alrededor de él. Rodean por el arco hasta su lado y solo se cierran cuando están alineados; a menos de 3 m van directo a golpear. Mantener distancia, órbita y flanqueo ya tienen su ruta y no entran al cerco.
 
+### 7.3 Jefes por círculo [EXPERIMENTO]
+
+Cada círculo tiene un jefe con ataques que hay que **esquivar**, temáticos de su círculo (§2.1). El **modelo** sigue saliendo al azar entre los 3 jefes de §7 (Esqueleto, Demonio, The Wrapped); lo que pertenece al círculo es el **kit de ataques**. En **El Vacío** (101+) sale cada 10 rondas uno de los 9 kits al azar, sin repetir el anterior.
+
+**Reglas comunes**
+- **Fija al jugador:** va directo a Zahariel (no entra en el cerco ni la separación de la horda, §7.2), lo mira siempre y mantiene la presión (si queda lejos, acelera para alcanzarlo). Un jefe puede romper esta regla si su mecánica lo pide (p. ej. teletransportarse a la espalda).
+- **Tamaño:** `×1.3` sobre el modelo de jefe actual. **Lucifer siempre es el más grande.**
+- **Ritmo:** usa un ataque al azar de su kit cada **7–10 s**; entre medias persigue y pega al contacto. La horda llena los huecos.
+- **Horda:** sale con la oleada normal, como hasta ahora (§9).
+- **Fases:** ninguna por ahora (el kit es el mismo todo el combate).
+- **Avisos:** cada ataque se anuncia con una **marca en el suelo** (círculo o línea roja que se llena), un **sonido propio** y, en los ataques fuertes, la **voz de Lucifer** («esquiva esto»).
+- **Stats:** los de §7 (`3,534 HP`, `40` de daño, escalan por ronda); se ajustan en QA.
+- **Valores** (daño, radios, tiempos) de cada ataque: **[PENDIENTE]**.
+
+| Círculo | Ataque | Qué hace |
+|---|---|---|
+| 1. Limbo | Entre mundos | Se desvanece y reaparece **a la espalda** con un tajo; un suspiro y un destello avisan de dónde sale |
+| | Almas en pena | Suelta almas lentas que flotan hacia ti y explotan al tocarte; se pueden destruir a tiros |
+| | Golpe de llanto | Pisotón que lanza un anillo de almas por el suelo que hay que saltar |
+| 2. Lujuria | Encanto | Un beso/proyectil que, si te da, **invierte los controles** 2–3 s |
+| | Atracción fatal | Te jala hacia él (con aviso) y remata con un golpe; se corta con dash |
+| | Huracán | Viento que te empuja en una dirección unos segundos; hay que caminar contra él o usar coberturas |
+| 3. Gula | Devorar | Se come a enemigos de la horda para **curarse y crecer**; conviene matarlos antes de que lleguen a él |
+| | Granizo | Marca círculos en el suelo donde cae granizo poco después |
+| | Charcos de lodo | Vomita lodo que deja charcos que ralentizan |
+| | Tres cabezas | Como Cerbero: tres mordidas en cono seguidas, cada una hacia donde estés |
+| 4. Avaricia y Prodigalidad | Peñasco rodante | Empuja una roca de oro que rueda y rebota por la arena |
+| | Robar Esquirlas | Cada golpe que te da te roba Esquirlas; las suelta si le pegas fuerte o al morir |
+| | Escudo de oro | Es **invulnerable** mientras haya cofres o ídolos en la arena; hay que destruirlos para dañarle |
+| | Lluvia de monedas | Monedas que caen y explotan; algunas son reales y se pueden recoger |
+| 5. Ira y Pereza | Dos humores | Alterna modo **Ira** (rápido, embiste en cadena) y modo **Pereza** (lento, con un aura que te ralentiza) |
+| | Furia creciente | Cuanto más daño recibe, más rápido se mueve y ataca |
+| | Emerger del pantano | Se hunde en el suelo y sale bajo tus pies; una burbuja avisa dónde |
+| | Ondas de rabia | Pisotones con anillos que se expanden y hay que saltar uno tras otro |
+| 6. Herejía | Tumbas ardientes | Brotan sarcófagos que escupen columnas de fuego en línea |
+| | Fuego del suelo | Líneas de fuego que avanzan por el suelo hacia ti |
+| | Falsa fe | Convierte las esferas de Vida y Fe del suelo en trampas que explotan |
+| 7. Violencia | Centauro arquero | Mantiene la distancia y lanza ráfagas de flechas |
+| | Marea de sangre | Una ola de sangre cruza la arena; hay que saltarla o subirse a una cobertura |
+| | Lluvia de fuego | Copos de fuego caen por toda la arena durante unos segundos |
+| | Bosque de espinas | Brotan árboles con espinas del suelo que bloquean el paso y dañan |
+| 8. Fraude | Ilusiones | Crea copias de sí mismo; solo el real recibe daño (lo delata, p. ej., su sombra) |
+| | Asesino a la espalda | Se vuelve invisible y aparece detrás de ti para apuñalarte |
+| | Disfraz | Se encoge y se esconde entre la horda con la forma de un enemigo normal |
+| | Robar arma | Te quita el arma equipada unos segundos; obliga a usar la otra |
+| 9. Traición | Suelo helado | Congela zonas de la arena: patinas y cuesta frenar |
+| | Prisión de hielo | Te encierra en un bloque de hielo que debes romper a golpes antes de que llegue |
+| | Viento helado | Ráfagas de alas que te ralentizan y empujan hacia atrás |
+| | Puñalada traidora | Algunos enemigos de la horda se vuelven invisibles o explotan al acercarse |
+| 100. **Lucifer** | Trono fijo | Habilidad corta: se sienta en el trono, invoca enemigos, te lanza proyectiles y se cura **muy poco** |
+| | Alas de Cocito | Bate las alas: viento helado en toda la arena y lluvia de plumas que cortan |
+| | Caída del ángel | Salta y cae sobre ti con una onda enorme |
+| | Resumen del Infierno | Usa un ataque de cada círculo |
+
+**Implementación (base común):** `BossProfileData` por círculo (`data/enemies/bosses/*.tres`: tamaño, ritmo, fijación y lista de ataques), `BossBrain` (elige un ataque cada 7–10 s y gestiona aviso → golpe), `BossAttack`/`BossAttackData` (base de cada ataque) y `TelegraphMarker` (marca en el suelo). Los ataques concretos aún no están hechos.
+
 ---
 
 ## 8. Mercante Anónimo, tienda y mejoras
@@ -295,7 +386,7 @@ El Mercante aparece **40 segundos** entre rondas. Al entrar a la tienda:
 
 - **Siempre se ofrecen:** Vida y Fe.
 - **Además se sortean 4 opciones** entre mejoras, habilidades y poderes de Fe. Las armas ya no entran en el sorteo aleatorio.
-- **Sorteo de armas sobre el puesto:** desde el **segundo descanso** el Mercader expone hasta 3 armas que el jugador no lleve equipadas como modelos girando sobre peanas, junto al menú. Para comprar una, el jugador **apunta con la mira** al arma y pulsa `interact` (F): se paga su precio y reemplaza el arma del hueco equipado. Las mejoras globales de ese tipo ya compradas se conservan en el arma nueva. El menú de la tienda solo muestra consumibles, mejoras y Fe; las armas se compran sobre el puesto. La **espada + escudo** inicial vuelve a estar disponible en el sorteo si se reemplaza, para poder recuperar el pasivo.
+- **Sorteo de armas sobre el puesto:** desde el **segundo descanso** el Mercader sortea (por peso) y expone hasta 3 armas que el jugador no lleve equipadas como modelos girando sobre peanas, junto al menú. Para comprar una, el jugador **apunta con la mira** al arma y **mantiene** `interact` (F) 0,7 s (el aviso muestra el avance; un toque corto abre la tienda, así no se compra por accidente): se paga su precio y reemplaza el arma del hueco equipado. Las mejoras globales de ese tipo ya compradas se conservan en el arma nueva. Al abrir la tienda se ignoran clics, aceptar y F durante 0,4 s, para que el clic o la F con que se venía jugando no compre nada ni inicie la ronda. El menú de la tienda solo muestra consumibles, mejoras y Fe; las armas se compran sobre el puesto. La **espada + escudo** inicial vuelve a estar disponible en el sorteo si se reemplaza, para poder recuperar el pasivo.
 
 Moneda: Esquirlas de Alma. **[PENDIENTE]** confirmar.
 
@@ -331,7 +422,8 @@ Valores base sincronizados con los recursos `.tres` de `armagedon/data/` (`upgra
 | Subfusil | Armas y Habilidades | Reemplaza el arma del hueco equipado por el subfusil | 250 Esq. | Reemplazo de arma (ver §6.2) | Reemplazable (sin límite) |
 | Rifle FX-05 | Armas y Habilidades | Reemplaza el arma del hueco equipado por el rifle | 350 Esq. | Reemplazo de arma (ver §6.2) | Reemplazable (sin límite) |
 | Espada + escudo | Armas y Habilidades | Reemplaza el arma del hueco equipado por la espada + escudo (recupera el pasivo espada+escudo) | 200 Esq. | Reemplazo de arma (ver §6.2) | Reemplazable (sin límite) |
-| Habilidades de otras armas | Armas y Habilidades | Una habilidad única por arma **[FUTURO]** | **[PENDIENTE]** | Desbloqueo de habilidad **[PENDIENTE]** | 1 **[PENDIENTE]** |
+| Guadañas (Ojo, Caída, Infernal, Angelical, del Segador) | Armas y Habilidades | Reemplaza el arma del hueco equipado por la guadaña elegida (§6.1) | 300 Esq. (provisional) | Reemplazo de arma (ver §6.2) | Reemplazable (sin límite) |
+| Habilidades de otras armas (Ricochet, Cazadora de Brujas, Juicio, Ángel Caído, Siega Ígnea, Cosecha, Bala de Dragón, Ráfaga Sagrada, Marca) | Armas y Habilidades | Desbloquea la habilidad única del arma (§6.4) | 200 Esq. (provisional) | Desbloqueo de habilidad | 1 |
 
 > **Notas de balance y economía:**
 > - **Coherencia con drops de Esquirlas de Alma (ref. `#25`):** la escala de precios se divide en niveles claros — consumibles siempre disponibles (`50 Esq.`), mejoras incrementales (`100–150 Esq.`), habilidades/movilidad avanzada (`200–250 Esq.`) y armas de tienda (`150–350 Esq.`) — calibrada para coordinar con la cantidad y probabilidad de drops de Esquirlas de Alma definidos en `#25`, de forma que el jugador pueda adquirir 1–2 mejoras o consumibles en descansos tempranos y ahorrar para armas o desbloqueos de mayor impacto.
@@ -342,7 +434,7 @@ Valores base sincronizados con los recursos `.tres` de `armagedon/data/` (`upgra
 ## 9. Oleadas
 
 - **Cantidad constante:** 12 enemigos simultáneos en todas las rondas (1–100); al morir uno se repone otro. El tope duro de 30 (§17) es un límite de seguridad, no un objetivo de aparición.
-- **Escalado de stats:** la vida, el daño y la velocidad de cada enemigo se calculan con `stat = base × (1 + 0.1 × (ronda − 1))`. La velocidad se aplica como multiplicador sobre la velocidad base configurada en `data/`.
+- **Escalado de stats:** la vida, el daño y la velocidad de cada enemigo se calculan con `stat = base × (1 + 0.1 × (ronda − 1))`. La velocidad se aplica como multiplicador sobre la velocidad base configurada en `data/` y **tiene tope**: deja de subir en la primera ronda de Lujuria (ronda 11, ×2.0); desde ahí solo escalan vida y daño (`EnemyData.speed_scaling_max_round`).
 - **Composición por rango de rondas:**
 
   | Rondas | Enemigos en la horda |
@@ -369,7 +461,7 @@ Diseño completo, diagrama cenital y justificación de flujo en `docs/arena_layo
 - **Geometría:** Coliseo circular poligonal (`24` lados, estética low-poly PSX) en `armagedon/scenes/World/coliseo.tscn`, con suelo plano, muralla perimetral cerrada y texturizado `TEXTURE_FILTER_NEAREST` compatible con el tinte dinámico de `CircleAtmosphere`.
 - **Radio jugable (suelo):** `25.0 m` (diámetro total `50.0 m`, área total `1,963.5 m²`, `~1,885 m²` fuera del foso central).
 - **Muralla exterior:** Radio externo `27.0 m` (grosor `2.0 m`), altura `12.0 m`.
-- **Punto focal (Norte, `Z = -26 m`):** Aguja de roca elevada (`AgujaTrono`, `Height: 24.0 m`, `Radius: 5.0 m`) incrustada en el muro norte, con línea de visión despejada desde el centro y el spawn del jugador `(0, 0.1, 15)`. La muralla Sur (`(0, 0, 24.6)`) queda libre para la compuerta de transición de círculo (`GateStairsTransition`).
+- **Punto focal (Norte, `Z = -26 m`):** Aguja de roca elevada (`AgujaTrono`, `Height: 24.0 m`, `Radius: 5.0 m`) incrustada en el muro norte, con línea de visión despejada desde el centro y el spawn del jugador `(0, 0.1, 15)`. La muralla Sur (`(0, 0, 24.6)`) queda libre (antes la usaba la transición «Puerta y escalera», eliminada).
 - **Colisiones y rendimiento (§17):** Suelo físico en 8 losas simples (`SueloColision`), un único `StaticBody3D` (`CoberturasColision`) con `BoxShape3D` simples para coberturas y rampas, y cero colisiones en props decorativos, portones o escombros.
 
 ### 10.2 Flujo y capacidad (tope de 30 enemigos)
@@ -439,10 +531,19 @@ Cada columna se evalúa de forma independiente al morir el enemigo (un mismo ene
 - **Estamina:** 3 cargas.
 - **Ranuras de poderes** (centro): íconos de ejemplo, solo boceto (no son necesariamente poderes de Fe).
 - **Munición:** cargador (la reserva es infinita).
-- **Mira** al centro.
-- **Ronda actual** y **cronómetro** (ascendente desde 00:00). **[PENDIENTE]** Score y combo en pantalla.
+- **Mira** al centro: un punto dorado.
+- **Estilo:** HUD gótico único (`data/ui/hud/gothic.tres`): emblema dorado con la vida, barra de Fe, cargas de dash, Esquirlas en una placa a la izquierda del arco de munición (abajo a la derecha), ronda y cronómetro en una placa arriba a la izquierda, y el medidor de estilo (Score y combo) arriba a la derecha.
+- **Indicador de daño:** un arco rojo alrededor de la mira apunta hacia quien pegó (sigue el giro del jugador) y se desvanece en ~1,3 s; el daño sin origen (zonas) enciende un anillo tenue.
+- **Ronda actual** y **cronómetro** (ascendente desde 00:00), arriba a la izquierda.
+- **Medidor de estilo** (arriba a la derecha): Score, letra del combo (D..SSS) con su título y bajas, multiplicador, barra que se vacía hasta que expira el combo y un feed con los últimos puntos (`+120 DEMONIO`, `+2,000 RONDA`), §16.1.
 
-**Menús:** splash ("Presiona ENTER para descender"), tienda del Mercante. **[PENDIENTE]** pausa, pantalla de escape con Score. **Opciones:** límite de FPS y V-Sync (ver §17.4); el resto de ajustes **[PENDIENTE]**.
+**Menús:** splash ("Presiona cualquier tecla para descender"), tienda del Mercante. **Pantalla de Score** al escapar (`scenes/UI/ScoreScreen.tscn`, tras el destello blanco): marco gótico con rayos de luz y brasas, título y subtítulo (ronda y tiempo jugado), emblema con el rango E..SSS (§16.3) que cae como un sello, desglose animado (bajas, mejor combo, rondas, bono de tiempo, Fe), total que cuenta hacia arriba, mejor Score y aviso de nuevo récord. Enter salta la animación; otra pulsación (o clic en «Continuar») vuelve al menú. **[PENDIENTE]** pausa. **Opciones:** límite de FPS y V-Sync (ver §17.4); el resto de ajustes **[PENDIENTE]**.
+
+**Pantalla de inicio** (`scenes/UI/PlayMenu.tscn`, escena principal): fondo 3D en vivo (`scenes/UI/TitleStage.tscn`) con la sala de ladrillo morado, la Puerta del Infierno de la intro (calavera, pentagramas), el rayo rojo, pilares con antorchas, brasas y Zahariel de espaldas con las alas abiertas (clip `splash_pose`); la cámara orbita despacio. Encima, el logo «Armageddon» y "Presiona cualquier tecla para descender" parpadeando. Al pulsar cualquier tecla, botón del mouse o del mando, el logo sube y aparece el menú: **Jugar** (elegir slot), **Configuración** y **Salir**.
+
+**Selección de partida:** tres tarjetas «lápida» (`scenes/UI/SaveSlotCard.tscn`) con número romano (I, II, III), emblema, mejor Score y mejor ronda; las vacías dicen «Nueva cruzada» y las dañadas «Archivo dañado» (no se pueden jugar, solo borrar). Borrar pide confirmación (no se puede deshacer). Al enfocar una tarjeta, la cámara del fondo se acerca a Zahariel, gira hacia ella y el rayo y el aura destellan.
+
+**Configuración general:** audio (Master, Música, SFX, Voz), idioma, gráficos y controles son **globales del juego**, no del slot: se guardan en `user://settings.cfg` (autoload `DisplayConfig`) y se editan con el mismo panel (`scenes/UI/SettingsPanel.tscn`) desde el menú principal y desde la pausa. Los slots (`user://save_slot_N.cfg`) solo guardan progreso: mejor Score, mejor ronda e intro vista.
 
 ---
 
@@ -455,12 +556,14 @@ Cada columna se evalúa de forma independiente al morir el enemigo (un mismo ene
 | Uso | Autor / Pack | Licencia |
 |---|---|---|
 | Espada y escudo | Amos — PSX weapon pack | CC0 |
+| Guadañas (5 modelos) | Propios del equipo, hechos en Blender (Guadaña del Ojo: diseño original inspirado en una referencia, sin copiarla) | Propios |
 | Brazos y armas de fuego | Kuptchi — PSX-Weapons Assets | Libre sin atribución |
 | Esqueleto | Puck — PSX Low Poly Skeleton | CC0 |
 | Rifle FX-05 | Puck — PSX Rifle Free | CC0 (sin atribución requerida) |
 | Demonio del Averno | Max Damage — Zombie low-poly | Requiere atribución |
 | The Wrapped | Codyanka — THE WRAPPED | CC0 (dominio público) |
 | Personajes / monstruos (referencia de diseño) | Elbolilloduro — Characters PSX | Licencia propia: uso comercial y no comercial sin atribución; prohibido re-subir el pack |
+| Calavera de carnero (puerta de la intro) | Loïc Norgeot — Lowpoly Animal Skulls - 1 (Sketchfab), modificada a PSX | Requiere atribución (CC BY 4.0) |
 | `SFX_Sword_Slash` | CogFireStudios — Hit Swing Sword Small 3 (freesound 547041) | CC0 |
 | `SFX_Pistol_Fire` | Kodack — Pistol Shot (freesound 253736) | CC0 |
 | `SFX_Shotgun_Pump` | Dentrabert — Shotgun Pump (freesound 673320) | CC0 |
@@ -475,6 +578,7 @@ Cada columna se evalúa de forma independiente al morir el enemigo (un mismo ene
 | `SFX_Upgrade_Buy` | Esteban Yepes — Caja Registradora (SoundCloud) | Requiere atribución |
 | `SFX_Fall_Impact` | Vrymaa — Body Fall, heavy dangerous (freesound 734629) | CC0 |
 | `SFX_Grace_Shatter` | matthewHoldenSound — Crystal class shatter (freesound 542565) | CC0 |
+| Logo «Armageddon» (pantalla de inicio) | Recortado del concept art del equipo (`assets/textures/ui/title_logo.png`) | Propio |
 | Fuente de texto (UI) | Pixelify Sans — The Pixelify Sans Project Authors (`assets/fonts/`) | OFL 1.1 |
 | Fuente de números (HUD) | Jersey 10 — The Soft Type Project Authors (`assets/fonts/`) | OFL 1.1 |
 
@@ -501,13 +605,26 @@ Efectos a 22.05 kHz / 16 bits.
 
 | Escena | Disparador | Cámara | Texto / voz | Audio |
 |---|---|---|---|---|
-| 1. Splash | Arranque | Cámara lenta orbitando a Zahariel | "ARMAGEDDON — Presiona [ENTER] para descender" | "Coro de Ceniza" |
-| 2. Caída | Inicio (8 s, omitible) | De ruinas grises a abismo rojo; el aura dorada se apaga | Narrador: "Purgar la Tierra no bastó. Al cruzar el umbral del Infierno, tu gracia divina se ha extinguido." Lucifer: "Bienvenido a mi reino, Zahariel... Aquí eres solo carne y hierro. ¡Que empiece la cacería!" | Caída, cristal roto, risa |
+| 1. Splash | Arranque | Cámara lenta orbitando a Zahariel | "ARMAGEDDON — Presiona cualquier tecla para descender" | "Coro de Ceniza" |
+| 2. Caída | Inicio. **Primera partida del slot:** cinemática "Descenso al abismo" en 3ª persona (~32 s, se salta manteniendo ENTER/ESC) y después la caída en 1ª persona. **Siguientes partidas:** solo la caída en 1ª persona | De ruinas grises a abismo rojo; el aura dorada se apaga | Narrador: "Purgar la Tierra no bastó. Al cruzar el umbral del Infierno, tu gracia divina se ha extinguido." Lucifer: "Bienvenido a mi reino, Zahariel... Aquí eres solo carne y hierro. ¡Que empiece la cacería!" | Caída, cristal roto, risa |
 | 3. Rondas | Ronda activa | FOV 90°, weapon bob | Ronda 4, aparece The Wrapped: "Mis torturadores reclaman tus huesos." | "Liturgia del Plomo" |
 | 4. Descanso | Fin de ronda | Aparece el Mercante | "Las almas que siegas pesan en tus manos, Arcángel... Dámelas, y te daré con qué matar a un dios." | Campana, "Santuario de Azufre" |
 | 5. Escape (nueva) | HP = 0 | Un aro de luz envuelve a Zahariel y lo eleva al Cielo | **[PENDIENTE]** línea | **[PENDIENTE]** |
 
-**Lámina de storyboard:** [PENDIENTE]
+**Lámina de storyboard "Descenso al abismo"** (`scenes/Cinematics/intro_descent.tscn`, solo la primera vez por slot; `SaveManager.intro_seen`):
+
+| Toma | Plano | Duración | Acción | Aura |
+|---|---|---|---|---|
+| 1 | General, cámara fija | 4 s | Ruinas grises bajo ceniza; Zahariel avanza por la avenida hacia las puertas | 100 % |
+| 2 | Medio largo, contrapicado (tilt ↑) | 3 s | Se detiene ante el umbral; la grieta entre las hojas late en rojo | 100 % |
+| 3 | General, cámara baja | 4 s | Puerta: muro de ladrillo, marco de piedra de castillo con arco apuntado, calavera con cuernos y un pentagrama en cada hoja. Las hojas se abren de par en par hacia dentro; luz roja inunda la avenida; Zahariel a contraluz | 100 % |
+| 4 | Primer plano, dolly in | 3 s | Cruza el umbral; el aura parpadea y saltan chispas de las alas | 40 % |
+| 5 | Detalle, cámara lateral | 3 s | El aura se extingue; el guantelete aprieta la empuñadura. Disuelve de gris a rojo | 0 % |
+| 6 | General, travelling lateral | 5 s | El abismo: ríos de lava, agujas de roca, cadenas colosales; Zahariel al borde del acantilado | 0 % |
+| 7 | General, contrapicado (tilt ↑) | 5 s | El Coliseo de la arena sobre una meseta en el mar de lava; tilt por la AgujaTrono hasta el trono de su cumbre, contra el sol rojo. **[PENDIENTE]** modelo de Lucifer sentado (hueco `LuciferSlot`) | 0 % |
+| 8 | Sobre el hombro, dolly in lento | 5 s | Desde el acantilado sur (como el spawn), la horda despierta sobre las murallas del Coliseo; funde a negro y sigue la caída en 1ª persona | 0 % |
+
+Clave de color: gris ceniza (Tierra, tomas 1-3), oro (gracia de Zahariel, se apaga en 4-5), rojo (Infierno, de la toma 4 al final). Voces y diálogos **[PENDIENTE]**: las graba el equipo.
 
 ---
 
@@ -516,10 +633,11 @@ Efectos a 22.05 kHz / 16 bits.
 Premia la agresividad en combate (combos sin recibir daño), la eficiencia al limpiar rondas y el progreso en el descenso. El golpe crítico **no** afecta el puntaje.
 
 ### 16.1 Combo y multiplicador
-- **Inicio del combo:** matar **2 enemigos en `≤ 0.5 s`**. La primera baja puntúa a `×1.0`; al concretarse la segunda dentro de la ventana, el combo inicia con `bajas_en_combo = 2`.
+- **Inicio del combo:** matar **2 enemigos en `≤ 2 s`**. La primera baja puntúa a `×1.0`; al concretarse la segunda dentro de la ventana, el combo inicia con `bajas_en_combo = 2`.
 - **Extensión del combo:** cada baja adicional dentro de la ventana de mantenimiento suma `+1` a `bajas_en_combo` y aumenta el multiplicador.
-- **Ventana de expiración:** si pasan **`1.5 s`** sin matar a ningún enemigo, el combo expira (`bajas_en_combo = 0`, multiplicador vuelve a `×1.0`).
-- **Ruptura por daño:** recibir cualquier golpe enemigo **rompe el combo de inmediato** (`bajas_en_combo = 0`, multiplicador vuelve a `×1.0`), sin restar puntos acumulados.
+- **Ventana de expiración:** si pasan **`4 s`** sin matar a ningún enemigo, el combo expira (`bajas_en_combo = 0`, multiplicador vuelve a `×1.0`). Cada baja recarga la ventana completa. (Antes `0.5 s` / `1.5 s`: se relajó porque mantener el combo era demasiado difícil.)
+- **Golpe recibido:** recibir un golpe **recorta el combo a la mitad** (`bajas_en_combo = floor(bajas × 0.5)`); si queda por debajo de 2, se rompe (`×1.0`). No resta puntos acumulados.
+- **Medidor de estilo (HUD):** según `bajas_en_combo` se muestra una letra con el mismo título celestial que el rango final (§16.3): **D** (2 bajas), **C** (5), **B** (9), **A** (14), **S** (20), **SS** (28), **SSS** (40, tope `×5.0`), con una barra que se vacía hasta que expira el combo.
 - **Fórmula oficial del multiplicador:** `multiplicador = min(1.0 + 0.1 × bajas_en_combo, 5.0)`. El tope de **`×5.0`** se alcanza a las **40 bajas consecutivas** en combo. El puntaje de cada baja se redondea al entero más cercano (`roundi`).
 
 ### 16.2 Tabla de puntos base y bonos
@@ -535,7 +653,7 @@ Premia la agresividad en combate (combos sin recibir daño), la eficiencia al li
 | **Bono de ronda por tiempo** | `1,000 × factor` (Score) / `100 × factor` (Esq.) | No | Sin límite de tiempo (§3 y `round_config.gd`): `factor = max(0.25, 90 / (90 + t))` según los segundos `t` que tardó la ronda |
 | **Fe recuperada (esfera azul)** | `15 / esfera` | No | Equivalente a `1 pt` por punto de Fe restaurado (no aplica a la recarga comprada en tienda) |
 | **Poder de Fe recuperado** | `250 / nivel` | No | Al adquirir o subir de nivel un Poder de Fe en la tienda |
-| **Golpe recibido** | `0` (sin resta) | — | **Rompe el combo** (`bajas_en_combo = 0`, multiplicador `×1.0`). Se elimina la penalización previa de `−50` para evitar puntajes negativos y centrar el castigo en perder el multiplicador |
+| **Golpe recibido** | `0` (sin resta) | — | **Recorta el combo a la mitad** (se rompe si quedan menos de 2 bajas). Se elimina la penalización previa de `−50` para evitar puntajes negativos y centrar el castigo en perder el multiplicador |
 
 ### 16.3 Tabla de rangos
 
@@ -543,11 +661,16 @@ Al finalizar la partida (escape con HP = 0), la pantalla de Score asigna un rang
 
 | Rango | Título | Umbral de puntaje | Referencia de partida |
 |---|---|---|---|
-| **D** | Alma Errante | `0 – 14,999 pts` | Partida inicial (rondas 1–3) |
-| **C** | Centinela Caído | `15,000 – 39,999 pts` | Supervivencia temprana (rondas 4–6) |
-| **B** | Verdugo Celestial | `40,000 – 79,999 pts` | Partida sólida con combos regulares (rondas 7–9) |
-| **A** | Serafín de Guerra | `80,000 – 149,999 pts` | Supera al primer Jefe (ronda 10+) con combos constantes |
-| **S** | **Arcángel Supremo** | `150,000+ pts` | Dominio total: múltiples jefes, combos altos cerca de `×5.0` y rondas limpias con bono de tiempo |
+| **E** | Penitente | `0 – 9,999 pts` | Partida inicial (rondas 1–2) |
+| **D** | Alma Errante | `10,000 – 24,999 pts` | Supervivencia temprana (rondas 3–4) |
+| **C** | Centinela Caído | `25,000 – 49,999 pts` | Rondas 5–7 |
+| **B** | Verdugo Celestial | `50,000 – 89,999 pts` | Partida sólida con combos regulares (rondas 8–9) |
+| **A** | Serafín de Guerra | `90,000 – 149,999 pts` | Supera al primer Jefe (ronda 10+) con combos constantes |
+| **S** | **Arcángel Supremo** | `150,000 – 249,999 pts` | Varios jefes y combos altos |
+| **SS** | Trono Ardiente | `250,000 – 399,999 pts` | Dominio total cerca de `×5.0` |
+| **SSS** | Mano de Dios | `400,000+ pts` | Descenso profundo con combos al tope y rondas limpias |
+
+Cada letra tiene un único título, el mismo en el medidor de estilo del HUD y en la pantalla de Score. D–S son los títulos originales del GDD (S = «Arcángel Supremo», #106); **E, SS y SSS y todos los umbrales son provisionales** (configurables en `data/score_config.tres`, a revisar en el balanceo #95).
 
 ### 16.4 Ejemplo recalculado (Ronda 4)
 
@@ -574,7 +697,7 @@ Sustituye el ejemplo anterior (`46,540 pts`), que quedó obsoleto tras el cambio
 | — | *Subtotal bonos* | `60 + 250 + 2,000 + 2,500` | **`4,810`** |
 | **Total** | **Score obtenido en Ronda 4** | **`959 + 1,139 + 4,810`** | **`6,908 pts`** |
 
-> **Nota técnica (`#101–#106` y `#95`):** todos los parámetros del sistema de Score — puntos base por enemigo, incremento de combo (`0.1`), tope (`×5.0`), ventanas de inicio (`0.5 s`) y expiración (`1.5 s`), bonos de ronda/tiempo/Fe y umbrales de rango — se expondrán como constantes configurables en un `Resource` dentro de `armagedon/data/` (ej. `score_config.tres`), sin valores hardcodeados en código, para facilitar la implementación en `#101–#106` y el balanceo final en `#95`.
+> **Nota técnica (`#101–#106` y `#95`):** todos los parámetros del sistema de Score — puntos base por enemigo, incremento de combo (`0.1`), tope (`×5.0`), ventanas de inicio (`2 s`) y expiración (`4 s`), recorte por golpe (`0.5`), bonos de ronda/tiempo/Fe y umbrales de rango — se expondrán como constantes configurables en un `Resource` dentro de `armagedon/data/` (ej. `score_config.tres`), sin valores hardcodeados en código, para facilitar la implementación en `#101–#106` y el balanceo final en `#95`.
 
 > **Nota técnica (`#101–#106`):** las bajas se consumen desde `EnemyEvents.enemy_died` (contrato en `AGENTS.md` → “Eventos globales de gameplay”), no desde `take_damage()` ni sondeando el grupo `enemies`; los puntos base salen del `Resource` indicado arriba, no de comparar `enemy_type` en código. Los timers de combo deben ignorar el hit-stop (`Engine.time_scale = 0`).
 
@@ -584,7 +707,7 @@ Sustituye el ejemplo anterior (`46,540 pts`), que quedó obsoleto tras el cambio
 
 - Meta: 60 FPS en las 4 PCs (la más modesta: AMD Ryzen 5 serie 7000 + gráficos AMD integrados + 8 GB de RAM).
 - Tope de 30 enemigos a la vez.
-- **Fuera de alcance de la beta:** multijugador, jefes secretos, eventos especiales, comportamientos distintos por enemigo, guardado entre partidas, círculos con nombre.
+- **Fuera de alcance de la beta:** multijugador, jefes secretos, eventos especiales y guardado entre partidas.
 
 Principio: medir antes de optimizar (Profiler y Monitors de Godot, siempre sobre un build exportado, no sobre el editor). Las técnicas de abajo se aplican poco a poco, cuando existe el contenido que las necesita.
 
@@ -611,7 +734,7 @@ Principio: medir antes de optimizar (Profiler y Monitors de Godot, siempre sobre
 
 - **Límite de FPS:** 30, 60, 144, 180 o ilimitado. **[PENDIENTE]** valor por defecto (propuesta: 60, igual que la meta). Mientras no exista el menú, el autoload `DisplayConfig` (`scripts/Settings/display_config.gd`) aplica 180 FPS y V-Sync activado, y guarda la elección en `user://settings.cfg`.
 - **V-Sync:** activado o desactivado.
-- Se guardan como preferencia de usuario (archivo de configuración local). No cuentan como progreso entre partidas, así que no contradicen la regla de "sin progreso salvo el mejor Score".
+- Se guardan como preferencia de usuario global (`user://settings.cfg`, igual para los 3 slots). No cuentan como progreso entre partidas, así que no contradicen la regla de "sin progreso salvo el mejor Score".
 - Viven en el menú de opciones (§12).
 
 ### 17.5 Caché, preload y pooling
@@ -681,6 +804,8 @@ Reglas que se aplican desde el inicio (la lista operativa vive en `AGENTS.md`, �
 14. Verificar el shader PSX en Windows y en la PC con iGPU (§17.8).
 15. Meta-progresión, dificultad y pactos (§19): borrador `[EXPERIMENTO]` `[FUTURO]`; falta decidir tope de poder permanente, curva de Score por reto, tope de enemigos por dificultad y nombre de la moneda de reliquias.
 16. Eventos durante la partida y Pactos de reino (§20): borrador `[EXPERIMENTO]` `[FUTURO]`; falta elegir qué eventos pasan a implementación, frecuencias, círculo de desbloqueo, condiciones en ronda y mejoras únicas de Limbo, Cielo e Infierno.
+17. Habilidades de armas (§6.4): ajustar valores y precios en QA, iconos propios en la tienda (ahora reutilizan iconos de mejoras) y nombre definitivo de *Siega Ígnea*.
+18. Jefes por círculo (§7.3): nombres propios, valores de cada ataque, assets (marcas, sonidos de aviso) y el audio «esquiva esto» de Lucifer.
 
 ---
 

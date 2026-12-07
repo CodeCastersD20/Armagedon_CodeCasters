@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/Player/fp_arms.gd" id="1_arms"]
+[ext_resource type="PackedScene" uid="uid://c7fmvmgc0l0ap" path="res://assets/models/player/ZaharielArms.glb" id="2_model"]
+
+[node name="ZaharielArms" type="Node3D"]
+script = ExtResource("1_arms")
+
+[node name="Model" parent="." instance=ExtResource("2_model")]

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BossProfileData" format=3]
+
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/boss_profile_data.gd" id="1_profile"]
+[ext_resource type="Resource" path="res://data/enemies/bosses/ira/dos_humores.tres" id="2_humores"]
+[ext_resource type="Resource" path="res://data/enemies/bosses/ira/furia_creciente.tres" id="3_furia"]
+[ext_resource type="Resource" path="res://data/enemies/bosses/ira/emerger_del_pantano.tres" id="4_pantano"]
+[ext_resource type="Resource" path="res://data/enemies/bosses/ira/ondas_de_rabia.tres" id="5_ondas"]
+
+[resource]
+script = ExtResource("1_profile")
+circle_index = 5
+display_name = "Jefe de Ira"
+attacks = Array[Resource("res://scripts/Enemies/Bosses/boss_attack_data.gd")]([ExtResource("2_humores"), ExtResource("3_furia"), ExtResource("4_pantano"), ExtResource("5_ondas")])

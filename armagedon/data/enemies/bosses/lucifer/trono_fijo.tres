@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="LuciferThroneData" format=3]
+
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Lucifer/lucifer_throne_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Lucifer/lucifer_throne_attack.gd" id="2_attack"]
+
+[resource]
+script = ExtResource("1_data")
+display_name = "Trono fijo"
+attack_script = ExtResource("2_attack")
+weight = 1.0
+telegraph_seconds = 0.95
+stop_while_telegraphing = true
+lucifer_warning = false
+marker_color = Color(1, 0.15, 0.1, 0.55)
+damage = 38.0
+radius = 4.5
+duration = 3.2
+summon_count = 2
+summon_radius = 4.5
+projectile_interval = 0.85
+projectile_speed = 16.0
+heal_fraction = 0.025
+projectile_color = Color(1, 0.2, 0.1, 1)

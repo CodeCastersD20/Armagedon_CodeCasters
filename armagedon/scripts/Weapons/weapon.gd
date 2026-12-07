@@ -20,6 +20,10 @@ const ENEMY_IMPACT_SCALE: float = 2.0
 const MULTISHOT_SPREAD_RAD: float = 0.04363323  # 2.5 grados entre proyectiles
 ## World (capa 2 = 2) | Enemy (capa 3 = 4).
 const HIT_MASK: int = 6
+## Melee: altura (sobre los pies) del punto al que se apunta en cada enemigo
+## para la línea de visión.
+const MELEE_TARGET_HEIGHT: float = 0.9
+const MELEE_MAX_TARGETS: int = 32
 const _HITSCAN_TRACER = preload("res://scripts/Weapons/hitscan_tracer.gd")
 
 ## Recursos compartidos por todos los disparos/impactos: se crean una vez, no por disparo.
@@ -47,6 +51,16 @@ var _initial_rot_x: float = 0.0
 var _multishot_bonus: int = 0
 var _pierce_bonus: int = 0
 var _initial_pos_y: float = 0.0
+## Daño acumulado del disparo actual por enemigo (collider -> suma de multiplicadores).
+var _pending_hits: Dictionary = {}
+## Consulta de esfera del golpe melee, reutilizada (no se crea una por golpe).
+var _melee_shape: SphereShape3D
+var _melee_query: PhysicsShapeQueryParameters3D
+## Habilidad comprable del arma (nodo hijo `WeaponAbility`, GDD §6.4). Null = sin habilidad.
+var _ability: WeaponAbility
+## Bonos temporales de habilidades (Ráfaga Sagrada): no los pisan las mejoras de la tienda.
+var _ability_pierce_bonus: int = 0
+var _ability_no_spread: bool = false
 
 
 func _ready() -> void:
@@ -68,6 +82,11 @@ func _ready() -> void:
 	PsxStyle.apply(self)
 	if not is_melee():
 		_setup_muzzle_flash()
+	for child: Node in get_children():
+		if child is WeaponAbility:
+			_ability = child as WeaponAbility
+			_ability.setup(self)
+			break
 
 
 func _process(delta: float) -> void:
@@ -116,6 +135,54 @@ func release_ability() -> void:
 	pass
 
 
+## Acción secundaria del arma (acción `block`, clic derecho). Con escudo, el jugador se cubre y el
+## arma no hace nada; si el arma tiene `WeaponAbility` (GDD §6.4), la activa.
+func try_secondary() -> bool:
+	return _ability != null and _ability.try_activate()
+
+
+## Se suelta la acción secundaria.
+func release_secondary() -> void:
+	if _ability != null:
+		_ability.release()
+
+
+## Habilidad comprable del arma (GDD §6.4), o null.
+func get_ability() -> WeaponAbility:
+	return _ability
+
+
+## La tienda (UpgradeApplier) pasa los ids de habilidades compradas: { id: true }.
+func set_unlocked_abilities(unlocked_ids: Dictionary) -> void:
+	if _ability != null:
+		_ability.set_unlocked(_ability.is_unlocked_by(unlocked_ids))
+
+
+func supports_ability_unlock(unlock_id: StringName) -> bool:
+	return _ability != null and _ability.data != null and _ability.data.unlock_id == unlock_id
+
+
+## Bloquea los ataques normales durante `seconds` (mientras una habilidad está en curso).
+func lock_attack(seconds: float) -> void:
+	_cooldown = maxf(_cooldown, seconds)
+
+
+## Gesto del arma al usar una habilidad (barrido, retroceso). Cada arma lo sobrescribe.
+func play_ability_motion() -> void:
+	pass
+
+
+## Ráfaga Sagrada: perforación extra y disparos sin dispersión mientras dura.
+func set_ability_fire_bonus(pierce_bonus: int, no_spread: bool) -> void:
+	_ability_pierce_bonus = maxi(pierce_bonus, 0)
+	_ability_no_spread = no_spread
+
+
+## Nodo del modelo visible del arma ("Model"), o null.
+func get_model_node() -> Node3D:
+	return get_node_or_null("Model") as Node3D
+
+
 ## Ataca si la cadencia y el cargador lo permiten. Con el cargador vacío empieza a recargar.
 func try_attack() -> bool:
 	if _cooldown > 0.0 or is_reloading():
@@ -161,11 +228,19 @@ func cancel_reload() -> void:
 	_muzzle_left = 0.0
 	if _muzzle_flash != null:
 		_muzzle_flash.visible = false
+	if _ability != null:
+		_ability.cancel()
 	if _base_recoil_tween != null and _base_recoil_tween.is_valid():
 		_base_recoil_tween.kill()
 	rotation.x = _initial_rot_x
 	position.y = _initial_pos_y
 	position.z = 0.0
+
+
+## Actualiza enfriamientos pasivos mientras el arma está guardada (WeaponManager la llama).
+func tick_holstered(delta: float) -> void:
+	if _ability != null:
+		_ability.tick(delta)
 
 
 ## Devuelve el daño del golpe; tira el crítico. Sin relación con headshot ni Score.
@@ -237,11 +312,53 @@ func _perform_attack() -> void:
 	_show_muzzle_flash()
 	_apply_fire_camera_feedback()
 	_play_base_recoil()
-	var shots: int = 1 + _multishot_bonus
-	for i: int in shots:
-		var yaw: float = (float(i) - float(shots - 1) * 0.5) * MULTISHOT_SPREAD_RAD
-		var dir: Vector3 = base_dir.rotated(up_axis, yaw) if shots > 1 else base_dir
-		_fire_single_ray(from, dir, tracer_from)
+	_pending_hits.clear()
+	var pellets: int = maxi(data.pellet_count, 1)
+	if pellets > 1:
+		var right_axis: Vector3 = camera.global_basis.x
+		var spread: float = 0.0 if _ability_no_spread else deg_to_rad(data.pellet_spread_degrees)
+		for _i: int in pellets + _multishot_bonus:
+			var dir: Vector3 = _random_cone_dir(base_dir, up_axis, right_axis, spread)
+			_fire_single_ray(from, dir, tracer_from)
+	else:
+		var shots: int = 1 + _multishot_bonus
+		for i: int in shots:
+			var yaw: float = (float(i) - float(shots - 1) * 0.5) * MULTISHOT_SPREAD_RAD
+			var dir: Vector3 = base_dir.rotated(up_axis, yaw) if shots > 1 else base_dir
+			_fire_single_ray(from, dir, tracer_from)
+	_apply_pending_hits(1.0 / float(pellets))
+
+
+## Dirección aleatoria dentro de un cono (distribución uniforme en el disco).
+static func _random_cone_dir(
+	base_dir: Vector3, up_axis: Vector3, right_axis: Vector3, half_angle: float
+) -> Vector3:
+	if half_angle <= 0.0:
+		return base_dir
+	var radius: float = sqrt(randf()) * half_angle
+	var theta: float = randf() * TAU
+	var dir: Vector3 = base_dir.rotated(up_axis, cos(theta) * radius)
+	return dir.rotated(right_axis, sin(theta) * radius).normalized()
+
+
+## Multiplicador de daño según la distancia (1 si el arma no tiene caída configurada).
+func _falloff_multiplier(distance: float) -> float:
+	if data.falloff_end_distance <= 0.0:
+		return 1.0
+	var span: float = maxf(data.falloff_end_distance - data.falloff_start_distance, 0.01)
+	var t: float = clampf((distance - data.falloff_start_distance) / span, 0.0, 1.0)
+	return lerpf(1.0, data.falloff_min_multiplier, t)
+
+
+## Aplica el daño acumulado del disparo: un take_damage y una tirada de crítico por enemigo.
+func _apply_pending_hits(per_ray_scale: float) -> void:
+	for raw: Variant in _pending_hits.keys():
+		var factor: float = _pending_hits[raw]
+		if not is_instance_valid(raw):
+			continue
+		var roll: Dictionary = roll_damage()
+		(raw as Object).call("take_damage", roll["damage"] * factor * per_ray_scale, roll["crit"])
+	_pending_hits.clear()
 
 
 func _fire_single_ray(from: Vector3, dir: Vector3, tracer_from: Vector3) -> void:
@@ -250,7 +367,7 @@ func _fire_single_ray(from: Vector3, dir: Vector3, tracer_from: Vector3) -> void
 	var exclude: Array[RID] = _player_exclude().duplicate()
 	var end_pos: Vector3 = from + dir * data.max_range
 	var cur_from: Vector3 = from
-	var max_hits: int = 1 + _pierce_bonus
+	var max_hits: int = 1 + _pierce_bonus + _ability_pierce_bonus
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	for _hit_idx: int in max_hits:
 		var remaining_dist: float = cur_from.distance_to(end_pos)
@@ -269,8 +386,8 @@ func _fire_single_ray(from: Vector3, dir: Vector3, tracer_from: Vector3) -> void
 		var is_enemy: bool = collider != null and collider.has_method("take_damage")
 		_spawn_impact(hit_pos, hit_norm, ENEMY_IMPACT_SCALE if is_enemy else 1.0)
 		if is_enemy:
-			var roll: Dictionary = roll_damage()
-			collider.call("take_damage", roll["damage"], roll["crit"])
+			var factor: float = _falloff_multiplier(from.distance_to(hit_pos))
+			_pending_hits[collider] = float(_pending_hits.get(collider, 0.0)) + factor
 		hit_target.emit(collider, hit_pos, hit_norm)
 		if not is_enemy or not (collider is CollisionObject3D):
 			end_pos = hit_pos
@@ -321,6 +438,88 @@ func _player_exclude() -> Array[RID]:
 		if _player_body != null:
 			_player_exclude_cache.append(_player_body.get_rid())
 	return _player_exclude_cache
+
+
+## Golpe melee en el sector frontal (espada, guadañas). Todo en espacio de mundo desde la cámara,
+## sin usar la rotación del modelo: cuerpos dentro de una esfera de radio max_range, dentro del arco
+## arc_angle_degrees (en el plano horizontal, así acierta a cualquier altura) y sin pared de por
+## medio. Aplica daño una vez por enemigo, impactos, sacudida y hit-stop.
+## Devuelve los golpes como [{"collider": Object, "point": Vector3}].
+func _melee_arc_hit() -> Array[Dictionary]:
+	var hits: Array[Dictionary] = []
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	if camera == null:
+		return hits
+	var origin: Vector3 = camera.global_position
+	var forward: Vector3 = -camera.global_basis.z
+	forward.y = 0.0
+	if forward.length_squared() < 0.0001:
+		# Mirando casi recto arriba o abajo: se usa el frente del jugador.
+		forward = -camera.global_basis.y
+		forward.y = 0.0
+	forward = forward.normalized()
+	var exclude: Array[RID] = _player_exclude()
+	var space_state := get_world_3d().direct_space_state
+	if _melee_shape == null:
+		_melee_shape = SphereShape3D.new()
+		_melee_query = PhysicsShapeQueryParameters3D.new()
+		_melee_query.shape = _melee_shape
+		_melee_query.collision_mask = HIT_MASK
+	_melee_shape.radius = maxf(data.max_range, 0.01)
+	_melee_query.transform = Transform3D(Basis.IDENTITY, origin)
+	_melee_query.exclude = exclude
+	var min_dot: float = cos(deg_to_rad(data.arc_angle_degrees * 0.5))
+	var hit_targets: Array[Object] = []
+	for result in space_state.intersect_shape(_melee_query, MELEE_MAX_TARGETS):
+		var collider := result["collider"] as Node3D
+		# El daño solo se aplica una vez por enemigo en este golpe.
+		if collider == null or hit_targets.has(collider) or not collider.has_method("take_damage"):
+			continue
+		var target_point: Vector3 = collider.global_position + Vector3.UP * MELEE_TARGET_HEIGHT
+		var to_target: Vector3 = target_point - origin
+		var flat: Vector3 = Vector3(to_target.x, 0.0, to_target.z)
+		# Pegado al jugador siempre cuenta; si no, debe caer dentro del arco.
+		if flat.length() > 0.3 and forward.dot(flat.normalized()) < min_dot:
+			continue
+		if not _has_line_of_sight(space_state, origin, target_point, exclude):
+			continue
+		hit_targets.append(collider)
+		var roll: Dictionary = roll_damage()
+		collider.call("take_damage", roll["damage"], roll["crit"])
+		var normal: Vector3 = -to_target.normalized()
+		_spawn_impact(target_point, normal, ENEMY_IMPACT_SCALE)
+		hit_target.emit(collider, target_point, normal)
+		hits.append({"collider": collider, "point": target_point})
+	if not hits.is_empty():
+		_melee_hit_feedback()
+	return hits
+
+
+## Sacudida de cámara y hit-stop corto cuando un golpe melee conecta.
+func _melee_hit_feedback() -> void:
+	var player_node := _player_body
+	if player_node == null or not is_instance_valid(player_node):
+		player_node = get_tree().get_first_node_in_group("player") as CollisionObject3D
+		_player_body = player_node
+	if player_node != null:
+		if player_node.has_method("add_camera_punch"):
+			player_node.call("add_camera_punch", 0.85)
+		if player_node.has_method("add_camera_shake"):
+			player_node.call("add_camera_shake", 0.35, 0.12)
+	Enemy._trigger_hit_stop(get_tree(), 0.035, 0.85, false)
+
+
+## Ninguna pared (capa World) debe estar entre el jugador y el enemigo.
+func _has_line_of_sight(
+	space_state: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3, exclude: Array[RID]
+) -> bool:
+	if _ray_query == null:
+		_ray_query = PhysicsRayQueryParameters3D.new()
+	_ray_query.from = from
+	_ray_query.to = to
+	_ray_query.collision_mask = 2
+	_ray_query.exclude = exclude
+	return space_state.intersect_ray(_ray_query).is_empty()
 
 
 ## Toma un nodo libre del pool o crea uno nuevo (solo la primera vez que hace falta).
@@ -420,6 +619,8 @@ func prewarm() -> void:
 	var impact := _acquire_impact(pos, Vector3.ZERO)
 	if _muzzle_flash != null:
 		_muzzle_flash.visible = true
+	if _ability != null:
+		_ability.prewarm(pos)
 	await _HITSCAN_TRACER.prewarm(get_tree())
 	_pool_release(impact, _impact_pool)
 	if is_instance_valid(_muzzle_flash):

@@ -16,6 +16,8 @@ const BOSS_ENTRY_DEFS: Array[Dictionary] = [
 	{"label": "Jefe Demonio", "path": "res://scenes/Enemies/JefeDemonio.tscn"},
 	{"label": "Jefe Wrapped", "path": "res://scenes/Enemies/JefeWrapped.tscn"},
 ]
+## Botones de arma por fila en la pestaña Armas.
+const WEAPON_BUTTON_COLUMNS: int = 5
 ## Armas para los dos huecos (cualquier tipo en cualquier hueco; solo una equipada).
 const SLOT_WEAPON_DEFS: Array[Dictionary] = [
 	{"label": "Espada+Escudo", "path": "res://data/weapons/sword.tres"},
@@ -23,13 +25,15 @@ const SLOT_WEAPON_DEFS: Array[Dictionary] = [
 	{"label": "Escopeta", "path": "res://data/weapons/shotgun.tres"},
 	{"label": "Rifle FX-05", "path": "res://data/weapons/rifle_fx05.tres"},
 	{"label": "Subfusil", "path": "res://data/weapons/smg.tres"},
+	{"label": "G. Ojo", "path": "res://data/weapons/scythe_eye.tres"},
+	{"label": "G. Caída", "path": "res://data/weapons/scythe_fallen.tres"},
+	{"label": "G. Infernal", "path": "res://data/weapons/scythe_infernal.tres"},
+	{"label": "G. Angelical", "path": "res://data/weapons/scythe_angel.tres"},
+	{"label": "G. Segador", "path": "res://data/weapons/scythe_reaper.tres"},
 ]
+const TEST_BOSS_PROFILE_PATH: String = "res://data/enemies/bosses/debug/test_boss.tres"
 const SUMMON_COLUMNS: int = 2
 const FONT_DEFS: Array[Dictionary] = [
-	{"label": "PixelifySans", "path": "res://assets/fonts/PixelifySans.ttf", "scale": 1.0},
-	{"label": "Jersey 10", "path": "res://assets/fonts/Jersey10-Regular.ttf", "scale": 1.15},
-	{"label": "HomeVideo", "path": "res://assets/fonts/HomeVideo-Regular.ttf", "scale": 1.25},
-	{"label": "Ithaca", "path": "res://assets/fonts/Ithaca.ttf", "scale": 1.35},
 	{"label": "Pixelta", "path": "res://assets/fonts/Pixelta.ttf", "scale": 1.3},
 	{"label": "RetroByte", "path": "res://assets/fonts/RetroByte.ttf", "scale": 1.35},
 	{"label": "Star Crush", "path": "res://assets/fonts/StarCrush.ttf", "scale": 1.25},
@@ -47,6 +51,7 @@ var _status_label: Label
 var _god_toggle: CheckButton
 var _slash_toggle: CheckButton
 var _next_round_btn: Button
+var _round_spin: SpinBox
 var _toggle_rest_btn: Button
 var _add_shards_btn: Button
 var _add_faith_btn: Button
@@ -56,13 +61,14 @@ var _time_buttons: Dictionary = {}
 var _champion_toggle: CheckButton
 var _transition_buttons: Array[Button] = []
 var _transition_status: Label
-var _upgrade_entries: Array[Dictionary] = []
+var _upgrades_tab: DebugUpgradesTab
 ## Por hueco: un botón por cada arma de SLOT_WEAPONS.
 var _weapon_buttons: Array[Array] = []
 
 var _squeletor_scene: PackedScene
 var _horde_config: HordeConfig
 var _boss_entries: Array[Dictionary] = []
+var _test_boss_profile: BossProfileData
 var _slot_weapons: Array[Dictionary] = []
 
 var _is_open: bool = false
@@ -86,6 +92,7 @@ func _ready() -> void:
 func _load_debug_resources() -> void:
 	_squeletor_scene = load(SQUELETOR_SCENE_PATH) as PackedScene
 	_horde_config = load(HORDE_CONFIG_PATH) as HordeConfig
+	_test_boss_profile = load(TEST_BOSS_PROFILE_PATH) as BossProfileData
 	_boss_entries.clear()
 	for def: Dictionary in BOSS_ENTRY_DEFS:
 		var scene := load(String(def["path"])) as PackedScene
@@ -215,8 +222,10 @@ func _build_ui() -> void:
 	_build_general_tab(_create_tab_vbox("General"))
 	_build_enemies_tab(_create_tab_vbox("Enemigos"))
 	_build_weapon_section(_create_tab_vbox("Armas"))
-	_build_upgrades_tab(_create_tab_vbox("Mejoras"))
-	_build_hud_tab(_create_tab_vbox("HUD"))
+	_upgrades_tab = DebugUpgradesTab.new()
+	_upgrades_tab.changed.connect(_refresh_ui)
+	_create_tab_vbox("Mejoras").add_child(_upgrades_tab)
+	_build_hud_tab(_create_tab_vbox("Fuentes"))
 
 
 func _create_tab_vbox(tab_name: String) -> VBoxContainer:
@@ -284,6 +293,22 @@ func _build_general_tab(vbox: VBoxContainer) -> void:
 	_add_shards_btn = _add_action_button(game_row, "+1000 Esq.", _on_add_shards_pressed)
 	_add_shards_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
+	var jump_row := HBoxContainer.new()
+	jump_row.add_theme_constant_override("separation", 3)
+	vbox.add_child(jump_row)
+	var jump_label := Label.new()
+	jump_label.text = "Ir a ronda"
+	jump_row.add_child(jump_label)
+	_round_spin = SpinBox.new()
+	_round_spin.min_value = 1
+	_round_spin.max_value = 120
+	_round_spin.value = 100
+	_round_spin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	jump_row.add_child(_round_spin)
+	_add_action_button(jump_row, "Ir", _on_jump_round_pressed)
+	_add_action_button(jump_row, "R99", _jump_to_round.bind(99))
+	_add_action_button(jump_row, "R100 (Lucifer)", _jump_to_round.bind(100))
+
 	_build_transition_section(vbox)
 
 
@@ -302,30 +327,6 @@ func _build_enemies_tab(vbox: VBoxContainer) -> void:
 	var kill_btn := _add_action_button(spawn_row, "Matar todos", _on_kill_all_pressed)
 	kill_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_build_summon_section(vbox)
-
-
-func _build_upgrades_tab(vbox: VBoxContainer) -> void:
-	var reset_btn := _add_action_button(
-		vbox, "Reiniciar mejoras y poderes", _on_reset_upgrades_pressed
-	)
-	reset_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 4)
-	grid.add_theme_constant_override("v_separation", 3)
-	vbox.add_child(grid)
-	_upgrade_entries.clear()
-	var items: Array[Resource] = []
-	for item: UpgradeData in ShopManager.always_pool:
-		items.append(item)
-	for item: Resource in ShopManager.random_pool:
-		if not (item is ShopWeaponData):
-			items.append(item)
-	for item: Resource in items:
-		var btn := _add_action_button(grid, "", _on_debug_upgrade_pressed.bind(item))
-		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.clip_text = true
-		_upgrade_entries.append({"item": item, "button": btn})
 
 
 ## Sección "Invocar": un botón por enemigo (normales, variantes y jefes) + interruptor de Campeón.
@@ -356,6 +357,36 @@ func _build_summon_section(vbox: VBoxContainer) -> void:
 					_add_summon_button(grid, variant.data.display_name, entry.scene, variant.data)
 	for boss in _boss_entries:
 		_add_summon_button(grid, boss["label"], boss["scene"], null)
+	_build_circle_boss_section(vbox)
+
+
+## Jefes por círculo (GDD §7.3): invoca ya el jefe de un círculo (modelo al azar) con su kit.
+func _build_circle_boss_section(vbox: VBoxContainer) -> void:
+	var header := Label.new()
+	header.text = "Jefe por círculo (kit + fijación)"
+	vbox.add_child(header)
+	var grid := GridContainer.new()
+	grid.columns = SUMMON_COLUMNS
+	grid.add_theme_constant_override("h_separation", 3)
+	grid.add_theme_constant_override("v_separation", 3)
+	vbox.add_child(grid)
+	var profiles: Array[BossProfileData] = BossSpawner.CIRCLE_PROFILES.duplicate()
+	if _test_boss_profile != null:
+		profiles.append(_test_boss_profile)
+	for profile: BossProfileData in profiles:
+		var btn := _add_action_button(
+			grid, profile.display_name, _on_circle_boss_pressed.bind(profile)
+		)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.clip_text = true
+
+
+func _on_circle_boss_pressed(profile: BossProfileData) -> void:
+	var spawner := get_tree().get_first_node_in_group("boss_spawner") as BossSpawner
+	if spawner == null:
+		push_warning("DebugControls: no hay BossSpawner en la escena")
+		return
+	spawner.spawn_debug_boss(profile)
 
 
 func _scene_label(scene: PackedScene) -> String:
@@ -425,7 +456,7 @@ func _refresh_ui() -> void:
 			)
 
 	_refresh_transition_section()
-	_refresh_upgrades_section()
+	_upgrades_tab.refresh()
 
 	var enemy_count: int = get_tree().get_nodes_in_group("enemies").size()
 	_status_label.text = (
@@ -632,6 +663,20 @@ func _on_next_round_pressed() -> void:
 		round_mgr.call("debug_next_round")
 
 
+func _on_jump_round_pressed() -> void:
+	_jump_to_round(int(_round_spin.value))
+
+
+## Empieza directamente la ronda `target` y cierra el menú para verla.
+func _jump_to_round(target: int) -> void:
+	var round_mgr := get_tree().get_first_node_in_group("round_manager") as RoundManager
+	if round_mgr == null:
+		return
+	if _is_open:
+		_toggle_menu()
+	round_mgr.debug_jump_to_round(target)
+
+
 func _on_toggle_rest_pressed() -> void:
 	var round_mgr := get_tree().get_first_node_in_group("round_manager") as RoundManager
 	if round_mgr == null:
@@ -659,51 +704,31 @@ func _build_weapon_section(vbox: VBoxContainer) -> void:
 	header.text = "Armas (2 huecos, cualquier tipo)"
 	vbox.add_child(header)
 	for slot in range(WeaponManager.SLOT_COUNT):
-		var weapon_row := HBoxContainer.new()
-		weapon_row.add_theme_constant_override("separation", 3)
-		vbox.add_child(weapon_row)
 		var slot_label := Label.new()
-		slot_label.text = "%d:" % (slot + 1)
-		weapon_row.add_child(slot_label)
+		slot_label.text = "Hueco %d:" % (slot + 1)
+		vbox.add_child(slot_label)
+		# Cuadrícula (no HFlowContainer): su tamaño mínimo ya incluye todas las filas, así
+		# _fit_panel() reserva la altura completa de la pestaña.
+		var grid := GridContainer.new()
+		grid.columns = WEAPON_BUTTON_COLUMNS
+		grid.add_theme_constant_override("h_separation", 3)
+		grid.add_theme_constant_override("v_separation", 3)
+		vbox.add_child(grid)
 		var row: Array[Button] = []
 		for i in range(_slot_weapons.size()):
 			var btn := _add_action_button(
-				weapon_row, _slot_weapons[i]["label"], _on_slot_weapon_pressed.bind(slot, i)
+				grid, _slot_weapons[i]["label"], _on_slot_weapon_pressed.bind(slot, i)
 			)
 			btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			btn.clip_text = true
 			btn.tooltip_text = "Hueco %d: %s" % [slot + 1, _slot_weapons[i]["label"]]
 			row.append(btn)
 		_weapon_buttons.append(row)
 
 
-## Selector de estilo de HUD: cada botón aplica el estilo al instante.
+## Pruebas de fuente de la tienda, diálogos y avisos del Mercader: se aplica al instante.
 func _build_hud_tab(vbox: VBoxContainer) -> void:
-	var header := Label.new()
-	header.text = "Estilo de HUD (se aplica al instante)"
-	vbox.add_child(header)
-	for i in range(HudView.STYLES.size()):
-		var style := HudView.STYLES[i] as HudStyleData
-		var btn := _add_action_button(vbox, style.display_name, _on_hud_style_pressed.bind(i))
-		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-
-	var font_header := Label.new()
-	font_header.text = "Fuente del HUD (se aplica al instante)"
-	vbox.add_child(font_header)
-	var font_row := HFlowContainer.new()
-	font_row.add_theme_constant_override("h_separation", 3)
-	font_row.add_theme_constant_override("v_separation", 3)
-	vbox.add_child(font_row)
-	for def: Dictionary in FONT_DEFS:
-		var btn := _add_action_button(
-			font_row,
-			String(def["label"]),
-			_on_font_pressed.bind(String(def["path"]), float(def["scale"]))
-		)
-		btn.tooltip_text = String(def["path"])
-
 	var shop_font_header := Label.new()
-	shop_font_header.text = "Fuente de la Tienda (se aplica al instante)"
+	shop_font_header.text = "Fuente de Tienda, diálogos y Mercader (al instante)"
 	vbox.add_child(shop_font_header)
 	var shop_font_row := HFlowContainer.new()
 	shop_font_row.add_theme_constant_override("h_separation", 3)
@@ -718,16 +743,6 @@ func _build_hud_tab(vbox: VBoxContainer) -> void:
 		btn.tooltip_text = String(def["path"])
 
 
-func _on_font_pressed(font_path: String, size_scale: float = 1.0) -> void:
-	var font := load(font_path) as Font
-	if font == null:
-		push_warning("DebugControls: no se pudo cargar fuente %s" % font_path)
-		return
-	var hud := get_tree().get_first_node_in_group("hud_view") as HudView
-	if hud != null:
-		hud.set_font(font, size_scale)
-
-
 func _on_shop_font_pressed(font_path: String, size_scale: float = 1.0) -> void:
 	var font := load(font_path) as Font
 	if font == null:
@@ -736,12 +751,12 @@ func _on_shop_font_pressed(font_path: String, size_scale: float = 1.0) -> void:
 	var shop_ui := get_tree().get_first_node_in_group("shop_ui") as ShopUI
 	if shop_ui != null:
 		shop_ui.set_font(font, size_scale)
-
-
-func _on_hud_style_pressed(index: int) -> void:
-	var hud := get_tree().get_first_node_in_group("hud_view") as HudView
-	if hud != null:
-		hud.set_style(index)
+	var merchant := get_tree().get_first_node_in_group("merchant_npc") as MerchantNPC
+	if merchant != null:
+		merchant.set_font(font, size_scale)
+	var subtitles := get_tree().get_first_node_in_group("subtitle_overlay") as SubtitleOverlay
+	if subtitles != null:
+		subtitles.set_font(font, size_scale)
 
 
 func _find_weapon_manager() -> WeaponManager:
@@ -776,6 +791,11 @@ func _build_transition_section(vbox: VBoxContainer) -> void:
 		)
 		btn.set_meta("transition_data", data)
 		_transition_buttons.append(btn)
+	var random_btn := _add_action_button(
+		options_row, "Al azar", _on_transition_option_pressed.bind(null)
+	)
+	random_btn.set_meta("transition_data", null)
+	_transition_buttons.append(random_btn)
 	var action_row := HBoxContainer.new()
 	action_row.add_theme_constant_override("separation", 3)
 	vbox.add_child(action_row)
@@ -822,36 +842,4 @@ func _on_kill_boss_pressed() -> void:
 		var enemy := node as Enemy
 		if enemy != null and enemy.get_parent() is BossSpawner and not enemy.is_dead():
 			enemy.take_damage(999999.0, false, true)
-	_refresh_ui()
-
-
-func _refresh_upgrades_section() -> void:
-	for entry: Dictionary in _upgrade_entries:
-		var item := entry["item"] as Resource
-		var btn := entry["button"] as Button
-		var cur: int = ShopManager.get_item_level(item)
-		var max_lvl: int = 0
-		var item_name: String = ""
-		if item is UpgradeData:
-			var up := item as UpgradeData
-			item_name = up.nombre
-			max_lvl = up.nivel_maximo
-		elif item is FaithPowerData:
-			var fp := item as FaithPowerData
-			item_name = fp.nombre
-			max_lvl = fp.nivel_maximo
-		btn.text = "%s (%d/%d)" % [item_name, cur, max_lvl] if max_lvl > 0 else item_name
-		btn.tooltip_text = btn.text
-		btn.disabled = ShopManager.is_max_level(item)
-
-
-func _on_debug_upgrade_pressed(item: Resource) -> void:
-	if item == null or ShopManager.is_max_level(item):
-		return
-	ShopManager.register_purchase(item)
-	_refresh_ui()
-
-
-func _on_reset_upgrades_pressed() -> void:
-	ShopManager.reset_shop_state()
 	_refresh_ui()

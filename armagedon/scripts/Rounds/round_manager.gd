@@ -178,6 +178,18 @@ func debug_next_round() -> void:
 		start_game()
 
 
+## Debug: salta directamente a la ronda `target` y la empieza (con su jefe o Lucifer si toca).
+## No da recompensas de la ronda que se deja a medias.
+func debug_jump_to_round(target: int) -> void:
+	if not OS.is_debug_build():
+		return
+	current_round = maxi(target, 1) - 1
+	_round_elapsed = 0.0
+	_rest_time_left = 0.0
+	_set_state(State.REST)
+	start_next_round()
+
+
 func _set_state(new_state: State) -> void:
 	if new_state == current_state:
 		return

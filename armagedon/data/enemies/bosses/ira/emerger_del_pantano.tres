@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="IraSwampEmergeData" format=3]
+
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Ira/ira_swamp_emerge_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Ira/ira_swamp_emerge_attack.gd" id="2_attack"]
+
+[resource]
+script = ExtResource("1_data")
+display_name = "Emerger del pantano"
+attack_script = ExtResource("2_attack")
+weight = 1.0
+telegraph_seconds = 1.15
+stop_while_telegraphing = true
+lucifer_warning = true
+marker_color = Color(0.55, 0.75, 0.2, 0.55)
+damage = 42.0
+radius = 4.0
+bubble_color = Color(0.55, 0.75, 0.25, 0.85)

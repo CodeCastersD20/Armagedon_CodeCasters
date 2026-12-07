@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="TraicionIcyWindData" format=3]
+
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Traicion/traicion_icy_wind_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Traicion/traicion_icy_wind_attack.gd" id="2_attack"]
+
+[resource]
+script = ExtResource("1_data")
+display_name = "Viento helado"
+attack_script = ExtResource("2_attack")
+weight = 1.0
+telegraph_seconds = 0.95
+stop_while_telegraphing = true
+lucifer_warning = false
+marker_color = Color(0.55, 0.9, 1, 0.5)
+damage = 0.0
+radius = 2.0
+wind_duration = 3.0
+push_speed = 7.5
+slow_multiplier = 0.55
+slow_duration = 0.4

@@ -111,6 +111,12 @@ func has_active() -> bool:
 	return _count > 0
 
 
+func pop_active_positions(out_positions: Array[Vector3]) -> void:
+	for i: int in range(_count):
+		out_positions.append(_positions[i])
+	clear()
+
+
 func _make_transform(index: int, hidden: bool) -> Transform3D:
 	if hidden:
 		return Transform3D(Basis().scaled(Vector3.ZERO), _positions[index])

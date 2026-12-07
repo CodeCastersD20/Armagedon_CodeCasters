@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="HerejiaBurningTombsData" format=3]
+
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Herejia/herejia_burning_tombs_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Herejia/herejia_burning_tombs_attack.gd" id="2_attack"]
+
+[resource]
+script = ExtResource("1_data")
+display_name = "Tumbas ardientes"
+attack_script = ExtResource("2_attack")
+weight = 1.0
+telegraph_seconds = 1.0
+stop_while_telegraphing = true
+lucifer_warning = true
+marker_color = Color(1, 0.35, 0.1, 0.55)
+damage = 35.0
+radius = 4.0
+tomb_count = 3
+tomb_hp = 70.0
+tomb_duration = 7.5
+fire_interval = 2.1
+fire_telegraph = 0.75
+line_length = 16.0
+line_width = 1.6
+spawn_radius = 8.0
+tomb_color = Color(0.28, 0.22, 0.25, 1)
+flame_color = Color(1, 0.4, 0.1, 0.85)

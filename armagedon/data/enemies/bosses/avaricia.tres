@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BossProfileData" format=3]
+
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/boss_profile_data.gd" id="1_profile"]
+[ext_resource type="Resource" path="res://data/enemies/bosses/avaricia/penasco_rodante.tres" id="2_boulder"]
+[ext_resource type="Resource" path="res://data/enemies/bosses/avaricia/robar_esquirlas.tres" id="3_steal"]
+[ext_resource type="Resource" path="res://data/enemies/bosses/avaricia/escudo_de_oro.tres" id="4_shield"]
+[ext_resource type="Resource" path="res://data/enemies/bosses/avaricia/lluvia_de_monedas.tres" id="5_rain"]
+
+[resource]
+script = ExtResource("1_profile")
+circle_index = 4
+display_name = "Jefe de Avaricia"
+attacks = Array[Resource("res://scripts/Enemies/Bosses/boss_attack_data.gd")]([ExtResource("2_boulder"), ExtResource("3_steal"), ExtResource("4_shield"), ExtResource("5_rain")])

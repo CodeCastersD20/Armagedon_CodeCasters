@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BossProfileData" format=3]
+
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/boss_profile_data.gd" id="1_profile"]
+[ext_resource type="Resource" path="res://data/enemies/bosses/traicion/suelo_helado.tres" id="2_suelo"]
+[ext_resource type="Resource" path="res://data/enemies/bosses/traicion/prision_de_hielo.tres" id="3_prision"]
+[ext_resource type="Resource" path="res://data/enemies/bosses/traicion/viento_helado.tres" id="4_viento"]
+[ext_resource type="Resource" path="res://data/enemies/bosses/traicion/punalada_traidora.tres" id="5_punalada"]
+
+[resource]
+script = ExtResource("1_profile")
+circle_index = 9
+display_name = "Jefe de Traición"
+attacks = Array[Resource("res://scripts/Enemies/Bosses/boss_attack_data.gd")]([ExtResource("2_suelo"), ExtResource("3_prision"), ExtResource("4_viento"), ExtResource("5_punalada")])

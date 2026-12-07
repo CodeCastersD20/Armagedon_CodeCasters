@@ -6,20 +6,32 @@ msgstr ""
 msgid "menu.title"
 msgstr "ARMAGEDDON"
 
+msgid "menu.press_start"
+msgstr "Press any key to descend"
+
 msgid "menu.play"
 msgstr "PLAY"
 
 msgid "menu.select_save"
 msgstr "SELECT SAVE"
 
-msgid "menu.slot_empty"
-msgstr "Slot %d - Empty"
+msgid "menu.slot_new"
+msgstr "NEW CRUSADE"
 
-msgid "menu.slot_filled"
-msgstr "Slot %d - Score: %d | Round: %d"
+msgid "menu.slot_score"
+msgstr "Score %d"
 
-msgid "menu.slot_corrupted"
-msgstr "Slot %d - Corrupted file (delete to reset)"
+msgid "menu.slot_round"
+msgstr "Round %d"
+
+msgid "menu.slot_corrupted_short"
+msgstr "CORRUPTED FILE"
+
+msgid "menu.delete_confirm"
+msgstr "Delete save %s? This cannot be undone."
+
+msgid "menu.cancel"
+msgstr "Cancel"
 
 msgid "menu.delete"
 msgstr "Delete"
@@ -210,21 +222,6 @@ msgstr "Health: %d / %d"
 msgid "faith.label"
 msgstr "Faith: %d / %d"
 
-msgid "shards.label"
-msgstr "Shards: %d"
-
-msgid "dash.label"
-msgstr "Dash: %d / %d"
-
-msgid "ammo.melee"
-msgstr "Weapon: %s (melee)"
-
-msgid "ammo.reloading"
-msgstr "  (reloading %.1f s)"
-
-msgid "round.label"
-msgstr "Round: %d | %s | %02d:%02d"
-
 msgid "round.state.round"
 msgstr "ROUND"
 
@@ -365,3 +362,93 @@ msgstr "Skeleton Boss"
 
 msgid "enemy.Jefe The Wrapped"
 msgstr "The Wrapped Boss"
+
+msgid "intro.skip_hint"
+msgstr "Hold ENTER to skip"
+
+msgid "score.title"
+msgstr "YOU ESCAPED"
+
+msgid "score.subtitle"
+msgstr "You rose to Heaven  ·  Round %d  ·  %s"
+
+msgid "score.rank"
+msgstr "RANK"
+
+msgid "score.kills"
+msgstr "Kills (%d)"
+
+msgid "score.best_combo"
+msgstr "Best combo"
+
+msgid "score.rounds"
+msgstr "Rounds cleared"
+
+msgid "score.time_bonus"
+msgstr "Time bonus"
+
+msgid "score.faith"
+msgstr "Faith"
+
+msgid "score.total"
+msgstr "TOTAL"
+
+msgid "score.best"
+msgstr "Best Score: %s"
+
+msgid "score.new_best"
+msgstr "NEW RECORD!"
+
+msgid "score.continue"
+msgstr "[ENTER] Continue"
+
+msgid "score.reason.squeletor"
+msgstr "SKELETON"
+
+msgid "score.reason.demonio"
+msgstr "DEMON"
+
+msgid "score.reason.the_wrapped"
+msgstr "THE WRAPPED"
+
+msgid "score.reason.jefe"
+msgstr "BOSS"
+
+msgid "score.reason.lucifer"
+msgstr "LUCIFER"
+
+msgid "score.reason.round_clear"
+msgstr "ROUND"
+
+msgid "score.reason.time_bonus"
+msgstr "TIME BONUS"
+
+msgid "score.reason.faith_orb"
+msgstr "FAITH"
+
+msgid "score.reason.faith_power"
+msgstr "FAITH POWER"
+
+msgid "rank.e"
+msgstr "Penitent"
+
+msgid "rank.d"
+msgstr "Wandering Soul"
+
+msgid "rank.c"
+msgstr "Fallen Sentinel"
+
+msgid "rank.b"
+msgstr "Celestial Executioner"
+
+msgid "rank.a"
+msgstr "War Seraph"
+
+msgid "rank.s"
+msgstr "Supreme Archangel"
+
+msgid "rank.ss"
+msgstr "Burning Throne"
+
+msgid "rank.sss"
+msgstr "Hand of God"

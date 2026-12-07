@@ -7,11 +7,15 @@ signal shop_closed
 signal purchase_completed(item: Resource, new_level: int)
 
 const RANDOM_OFFER_COUNT: int = 4
+## Tras abrir, se ignoran clics, aceptar y F durante este tiempo (ms): el clic o la F con la
+## que se venía jugando no compra la carta bajo el cursor ni inicia la ronda.
+const OPEN_INPUT_GRACE_MS: int = 400
 
 # TODO(GDD §12): asignar SFX_Upgrade_Buy
 @export var sfx_upgrade_buy: AudioStream
 
 var _is_open: bool = false
+var _opened_at_ms: int = 0
 var _purchased_ids: Dictionary = {}
 var _always_entries: Array[Dictionary] = []
 var _random_entries: Array[Dictionary] = []
@@ -76,6 +80,9 @@ func _input(event: InputEvent) -> void:
 		if focused != null and not focused.is_hovered():
 			focused.release_focus()
 		return
+	if Time.get_ticks_msec() - _opened_at_ms < OPEN_INPUT_GRACE_MS and _is_confirm_input(event):
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey:
 		var key_event := event as InputEventKey
 		if key_event.pressed and not key_event.echo:
@@ -99,6 +106,15 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+func _is_confirm_input(event: InputEvent) -> bool:
+	return (
+		event is InputEventMouseButton
+		or event.is_action("ui_accept")
+		or event.is_action("interact")
+		or event.is_action("next_round")
+	)
+
+
 func open_shop(roll_new: bool = true) -> void:
 	if _is_open:
 		return
@@ -111,6 +127,7 @@ func open_shop(roll_new: bool = true) -> void:
 		ShopManager.roll_offers(RANDOM_OFFER_COUNT)
 		_purchased_ids.clear()
 	_is_open = true
+	_opened_at_ms = Time.get_ticks_msec()
 	visible = true
 	# TODO(#85): reproducir SFX/voz del Mercante al abrir la tienda
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -144,7 +161,7 @@ func is_open() -> bool:
 	return _is_open
 
 
-## Aplica una fuente personalizada y escala solo a la UI de la tienda (DebugControls).
+## Aplica una fuente personalizada y escala a la UI de la tienda (DebugControls).
 func set_font(font: Font, size_scale: float = 1.0) -> void:
 	if _shop_theme == null:
 		_shop_theme = Theme.new()
@@ -156,32 +173,7 @@ func set_font(font: Font, size_scale: float = 1.0) -> void:
 func _apply_shop_font() -> void:
 	if _shop_theme == null:
 		return
-	for child: Node in get_children():
-		var ctrl := child as Control
-		if ctrl != null:
-			ctrl.theme = _shop_theme
-			_apply_font_scale_recursive(ctrl)
-
-
-func _apply_font_scale_recursive(node: Node) -> void:
-	if node is RichTextLabel:
-		var rtl := node as RichTextLabel
-		if rtl.has_theme_font_size_override("normal_font_size") or rtl.has_meta("_base_normal_fs"):
-			if not rtl.has_meta("_base_normal_fs"):
-				rtl.set_meta("_base_normal_fs", rtl.get_theme_font_size("normal_font_size"))
-			var base_ns: int = int(rtl.get_meta("_base_normal_fs"))
-			rtl.add_theme_font_size_override(
-				"normal_font_size", roundi(float(base_ns) * _font_scale)
-			)
-	elif node is Control:
-		var ctrl := node as Control
-		if ctrl.has_theme_font_size_override("font_size") or ctrl.has_meta("_base_fs"):
-			if not ctrl.has_meta("_base_fs"):
-				ctrl.set_meta("_base_fs", ctrl.get_theme_font_size("font_size"))
-			var base_fs: int = int(ctrl.get_meta("_base_fs"))
-			ctrl.add_theme_font_size_override("font_size", roundi(float(base_fs) * _font_scale))
-	for child: Node in node.get_children():
-		_apply_font_scale_recursive(child)
+	ShopTheme.apply_font_to_layer(self, _shop_theme, _font_scale)
 
 
 func _connect_scene_refs() -> void:

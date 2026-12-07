@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="IraGrowingFuryData" format=3]
+
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Ira/ira_growing_fury_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Ira/ira_growing_fury_attack.gd" id="2_attack"]
+
+[resource]
+script = ExtResource("1_data")
+display_name = "Furia creciente"
+attack_script = ExtResource("2_attack")
+weight = 0.0
+telegraph_seconds = 0.1
+stop_while_telegraphing = false
+lucifer_warning = false
+damage = 0.0
+radius = 1.0
+max_speed_bonus = 0.65
+max_attack_rate_bonus = 0.8

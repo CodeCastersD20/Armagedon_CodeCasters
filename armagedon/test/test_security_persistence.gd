@@ -154,8 +154,8 @@ func _test_localization_safety() -> void:
 	lm.call("set_language", "zz_invalid")
 	_assert_true(String(lm.call("get_language")) == "es", "Locale inválido cae a 'es'")
 
-	var formatted: String = String(lm.call("tf", "menu.slot_corrupted", [TEST_SLOT]))
-	_assert_true(formatted.contains("3"), "menu.slot_corrupted formatea el número de slot")
+	var formatted: String = String(lm.call("tf", "menu.slot_round", [TEST_SLOT]))
+	_assert_true(formatted.contains("3"), "menu.slot_round formatea el número de ronda")
 
 	var safe_mismatch: String = String(lm.call("tf", "menu.slot_filled", [1]))
 	_assert_true(not safe_mismatch.is_empty(), "tf() con args faltantes no crashea")

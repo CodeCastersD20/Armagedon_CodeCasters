@@ -400,11 +400,11 @@ El primer rayo con el que interactúa el jugador (`interact`, F) es el que vale;
 3. **Pasillo:** un pasillo largo con **suelo a cuadros blanco y negro**, sucio, con paredes manchadas, fluorescentes rotos que parpadean y tramos muy oscuros. Se camina un rato hasta una puerta con el nombre **«BON»**.
 4. **Habitación de Bon:** al abrir la puerta se enciende una luz. La habitación es una **arena cuadrada grande**, casi totalmente a oscuras; solo Bon, parado en una esquina, está bien iluminado y se ve perfecto. Al entrar, Bon **grita abriendo la boca** y empieza la pelea.
 
-**Pelea:** en la beta Bon solo tiene **ataques cuerpo a cuerpo**: daño por contacto, un **zarpazo** en cono corto con aviso y una **embestida** en línea recta con aviso que se esquiva hacia un lado. Usa la barra de vida de jefe. Sus stats escalan con la ronda como cualquier jefe.
+**Pelea:** en la beta Bon solo tiene **ataques cuerpo a cuerpo**: daño por contacto, un **zarpazo** en cono corto con aviso y una **embestida** en línea recta con aviso que se esquiva hacia un lado. Usa la barra de vida de jefe. Es **muy difícil**: sus stats son **fijos** (no escalan con la ronda) e iguales a los de **Lucifer en la ronda 100** (multiplicador `1 + 0,1 × 99 = 10,9`): **327 000 HP**, **1 635** de daño por contacto, velocidad **7,7**, y **654** de daño por zarpazo y por embestida (como el golpe más fuerte de Lucifer); ataca cada 2–3,5 s.
 
 **Recompensa y salida:** al matar a Bon el jugador recibe **1000 Esquirlas** y aparece un **rayo de luz**. Este lleva al jugador al **descanso de la ronda siguiente al jefe del círculo** (por ejemplo, ronda 11), con la atmósfera del círculo nuevo.
 
-**Valores provisionales** `TODO(GDD)`: HP base de Bon, daño de contacto y de cada ataque, intervalo entre ataques, tamaño de la sala (**~24 × 24 m**), largo del bosque (**~40 m**) y del pasillo (**~30 m**).
+**Valores provisionales** `TODO(GDD)`: tamaño de la sala (**~24 × 24 m**), largo del bosque (**~40 m**) y del pasillo (**~30 m**).
 
 **Implementación:**
 - `SecretRouteTracker` sigue el «sin daño» (escucha `Player.damaged` y `RoundManager.round_started`).

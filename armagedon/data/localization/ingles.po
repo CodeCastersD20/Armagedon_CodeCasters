@@ -243,6 +243,12 @@ msgstr "BOSS"
 msgid "seal.prompt"
 msgstr "[F] Break the seal"
 
+msgid "seal.secret_prompt"
+msgstr "[F] Follow the interference?"
+
+msgid "secret.door_prompt"
+msgstr "[F] Open the door"
+
 msgid "circle.0"
 msgstr "1. LIMBO"
 

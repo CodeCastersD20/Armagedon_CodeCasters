@@ -805,13 +805,24 @@ func _build_transition_section(vbox: VBoxContainer) -> void:
 	test_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var kill_boss_btn := _add_action_button(action_row, "Matar jefe", _on_kill_boss_pressed)
 	kill_boss_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var secret_row := HBoxContainer.new()
+	secret_row.add_theme_constant_override("separation", 3)
+	vbox.add_child(secret_row)
+	var force_btn := _add_action_button(secret_row, "Forzar ruta secreta", _on_force_secret_pressed)
+	force_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var bunker_btn := _add_action_button(secret_row, "Probar búnker", _on_test_bunker_pressed)
+	bunker_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 
 func _refresh_transition_section() -> void:
 	var director := _find_transition_director()
 	var selected: CircleTransitionData = director.get_selected() if director != null else null
 	for btn in _transition_buttons:
-		btn.disabled = director == null or btn.get_meta("transition_data") == selected
+		# set_meta(..., null) borra la clave (botón «Al azar»): comprobar antes de leerla.
+		var btn_data: Variant = (
+			btn.get_meta("transition_data") if btn.has_meta("transition_data") else null
+		)
+		btn.disabled = director == null or btn_data == selected
 	if _transition_status != null:
 		var state: String = "en curso" if director != null and director.is_active() else "lista"
 		_transition_status.text = "Transición de círculo (%s)" % state
@@ -831,6 +842,23 @@ func _on_transition_option_pressed(data: CircleTransitionData) -> void:
 
 
 func _on_transition_test_pressed() -> void:
+	var director := _find_transition_director()
+	if director != null:
+		_toggle_menu()
+		director.debug_start_now()
+
+
+## Da por limpio el círculo: al vencer al jefe saldrá también el rayo rojo (GDD §7.4).
+func _on_force_secret_pressed() -> void:
+	var tracker := get_tree().get_first_node_in_group("secret_route_tracker") as SecretRouteTracker
+	if tracker != null:
+		tracker.debug_force_clean()
+	_refresh_ui()
+
+
+## Lanza ya la transición con los dos rayos (fuerza la ruta secreta).
+func _on_test_bunker_pressed() -> void:
+	_on_force_secret_pressed()
 	var director := _find_transition_director()
 	if director != null:
 		_toggle_menu()

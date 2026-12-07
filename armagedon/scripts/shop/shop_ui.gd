@@ -75,6 +75,11 @@ func _exit_tree() -> void:
 func _input(event: InputEvent) -> void:
 	if not _is_open:
 		return
+	if event is InputEventMouseMotion:
+		var focused: Control = get_viewport().gui_get_focus_owner()
+		if focused != null and not focused.is_hovered():
+			focused.release_focus()
+		return
 	if Time.get_ticks_msec() - _opened_at_ms < OPEN_INPUT_GRACE_MS and _is_confirm_input(event):
 		get_viewport().set_input_as_handled()
 		return
@@ -94,6 +99,10 @@ func _input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("ui_cancel"):
 		close_shop()
+		get_viewport().set_input_as_handled()
+		return
+	if get_viewport().gui_get_focus_owner() == null and _is_focus_nav_event(event):
+		_focus_initial_button()
 		get_viewport().set_input_as_handled()
 
 
@@ -127,7 +136,6 @@ func open_shop(roll_new: bool = true) -> void:
 	_update_next_round_button()
 	_populate_offers()
 	_update_balance_label()
-	_focus_initial_button.call_deferred()
 	shop_opened.emit()
 
 
@@ -377,11 +385,22 @@ func _focus_initial_button() -> void:
 		target.grab_focus()
 
 
+func _is_focus_nav_event(event: InputEvent) -> bool:
+	return (
+		event.is_action_pressed("ui_up")
+		or event.is_action_pressed("ui_down")
+		or event.is_action_pressed("ui_left")
+		or event.is_action_pressed("ui_right")
+		or event.is_action_pressed("ui_focus_next")
+		or event.is_action_pressed("ui_focus_prev")
+	)
+
+
 func _ensure_valid_focus() -> void:
 	if not _is_open:
 		return
 	var focused := get_viewport().gui_get_focus_owner() as Button
-	if focused != null and not focused.disabled:
+	if focused == null or not focused.disabled:
 		return
 	var target: Button = _find_first_enabled_button()
 	if target != null:

@@ -73,7 +73,7 @@ func modify_damage(amount: float, ignore_armor: bool = false) -> float:
 	return amount
 
 
-func _on_boss_died() -> void:
+func _on_boss_died(_dead_enemy: Node = null) -> void:
 	for attack: BossAttack in _attacks:
 		attack.on_boss_died()
 

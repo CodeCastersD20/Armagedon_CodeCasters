@@ -116,13 +116,6 @@ func set_flame_slash_unlocked(unlocked: bool) -> void:
 	if _flame_slash_unlocked == next:
 		return
 	_flame_slash_unlocked = next
-
-
-func supports_ability_unlock(unlock_id: StringName) -> bool:
-	return (
-		super.supports_ability_unlock(unlock_id)
-		or (slash_wave != null and unlock_id == &"habilidad_tajo_distancia")
-	)
 	if not _flame_slash_unlocked:
 		_charging = false
 		_release_requested = false
@@ -130,6 +123,13 @@ func supports_ability_unlock(unlock_id: StringName) -> bool:
 		_flame_off_left = 0.0
 		_set_flames(false, 0.0)
 	_emit_ability_state()
+
+
+func supports_ability_unlock(unlock_id: StringName) -> bool:
+	return (
+		super.supports_ability_unlock(unlock_id)
+		or (slash_wave != null and unlock_id == &"habilidad_tajo_distancia")
+	)
 
 
 func is_flame_slash_unlocked() -> bool:

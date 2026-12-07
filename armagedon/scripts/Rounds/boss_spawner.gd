@@ -1,7 +1,8 @@
 class_name BossSpawner
 extends Node
-## Spawnea el jefe genérico en las rondas múltiplo de 10 y a Lucifer en la 100
-## (GDD §7, §9, §264-267).
+## Spawnea el jefe del círculo en las rondas múltiplo de 10 y a Lucifer en la 100 (GDD §7.3, §9).
+## El modelo sale al azar entre BOSS_SCENES; el kit (BossProfileData) es el del círculo. En El
+## Vacío (después de Lucifer) sale un perfil al azar sin repetir el anterior.
 
 signal boss_spawned(enemy: Enemy)
 signal boss_health_changed(current: float, maximum: float)
@@ -13,6 +14,19 @@ const BOSS_SCENES: Array[PackedScene] = [
 	preload("res://scenes/Enemies/JefeWrapped.tscn"),
 ]
 const LUCIFER_SCENE: PackedScene = preload("res://scenes/Enemies/Lucifer.tscn")
+## Jefe de cada círculo, en orden (índice 0 = Limbo … 8 = Traición).
+const CIRCLE_PROFILES: Array[BossProfileData] = [
+	preload("res://data/enemies/bosses/limbo.tres"),
+	preload("res://data/enemies/bosses/lujuria.tres"),
+	preload("res://data/enemies/bosses/gula.tres"),
+	preload("res://data/enemies/bosses/avaricia.tres"),
+	preload("res://data/enemies/bosses/ira.tres"),
+	preload("res://data/enemies/bosses/herejia.tres"),
+	preload("res://data/enemies/bosses/violencia.tres"),
+	preload("res://data/enemies/bosses/fraude.tres"),
+	preload("res://data/enemies/bosses/traicion.tres"),
+]
+const ROUNDS_PER_CIRCLE: int = 10
 const SPAWN_DISTANCE: float = 8.0
 # TODO(GDD): puntos de aparición del arena y separación sin definir (§269).
 const MIN_CLEARANCE: float = 3.0
@@ -25,6 +39,7 @@ const DEFAULT_ARENA_LAYOUT: ArenaLayoutData = preload("res://data/arena_layout.t
 var _round_manager: RoundManager
 var _boss: Enemy
 var _last_boss_index: int = -1
+var _last_void_profile: int = -1
 var _spawn_request_id: int = 0
 
 
@@ -46,20 +61,22 @@ func _connect_round_manager() -> void:
 		push_error("BossSpawner sin RoundManager")
 		return
 	_round_manager.round_started.connect(_on_round_started)
+	TelegraphMarker.prewarm(get_tree())
 
 
 func _on_round_started(round_number: int, is_boss_round: bool) -> void:
 	if round_number <= 1:
 		_last_boss_index = -1
+		_last_void_profile = -1
 	if not is_boss_round or _round_manager == null:
 		return
 	if is_instance_valid(_boss) and not _boss.is_dead():
 		return
 	var lucifer_round: int = _round_manager.config.lucifer_round
-	if round_number >= lucifer_round:
-		if round_number == lucifer_round:
-			_spawn_boss(LUCIFER_SCENE, round_number)
+	if round_number == lucifer_round:
+		_spawn_boss(LUCIFER_SCENE, round_number)
 		return
+	var profile: BossProfileData = _profile_for_round(round_number, lucifer_round)
 	var boss_index: int = _pick_boss_index()
 	if boss_index < 0:
 		return
@@ -72,7 +89,7 @@ func _on_round_started(round_number: int, is_boss_round: bool) -> void:
 		if not _entrance_still_valid(request_id, round_number):
 			return
 	_last_boss_index = boss_index
-	_spawn_boss(BOSS_SCENES[boss_index], round_number, circle_idx)
+	_spawn_boss(BOSS_SCENES[boss_index], round_number, circle_idx, profile)
 
 
 ## Tras la espera de la entrada: el árbol, la solicitud y la ronda siguen vigentes.
@@ -86,15 +103,24 @@ func _entrance_still_valid(request_id: int, round_number: int) -> bool:
 	)
 
 
-func _spawn_boss(scene: PackedScene, round_number: int, circle_idx: int = 0) -> void:
+func _spawn_boss(
+	scene: PackedScene, round_number: int, circle_idx: int = 0, profile: BossProfileData = null
+) -> void:
 	var boss: Enemy = scene.instantiate() as Enemy
 	if boss == null:
 		push_error("BossSpawner: escena de jefe inválida en la ronda %d" % round_number)
 		return
 	boss.start_round = round_number
+	if profile != null:
+		boss.visual_scale = maxf(profile.size_multiplier, 0.1)
 	boss.health_changed.connect(_on_boss_health_changed)
 	boss.died.connect(_on_boss_died)
 	add_child(boss)
+	if profile != null:
+		var brain := BossBrain.new()
+		brain.name = "BossBrain"
+		brain.profile = profile
+		boss.attach_ability(brain)
 	boss.set_spawn_position(_find_spawn_point(boss))
 	DebugLogger.log_spawn("BossSpawner", boss, boss.global_position, round_number)
 	_boss = boss
@@ -110,6 +136,43 @@ func _spawn_boss(scene: PackedScene, round_number: int, circle_idx: int = 0) -> 
 	elif circle_idx == 5:
 		AudioManager.play_boss_ira_music()
 	boss_spawned.emit(boss)
+
+
+## Perfil del jefe: el del círculo de la ronda (10 = Limbo … 90 = Traición). En El Vacío
+## (después de Lucifer), uno al azar sin repetir el anterior.
+func _profile_for_round(round_number: int, lucifer_round: int) -> BossProfileData:
+	if CIRCLE_PROFILES.is_empty():
+		return null
+	if round_number < lucifer_round:
+		var idx: int = clampi(
+			floori(float(round_number - 1) / float(ROUNDS_PER_CIRCLE)),
+			0,
+			CIRCLE_PROFILES.size() - 1
+		)
+		return CIRCLE_PROFILES[idx]
+	var count: int = CIRCLE_PROFILES.size()
+	var pick: int = randi_range(0, count - 1)
+	if count > 1 and _last_void_profile >= 0:
+		pick = randi_range(0, count - 2)
+		if pick >= _last_void_profile:
+			pick += 1
+	_last_void_profile = pick
+	return CIRCLE_PROFILES[pick]
+
+
+## Depuración: invoca ya un jefe con el perfil dado (modelo al azar), sin esperar a su ronda.
+func spawn_debug_boss(profile: BossProfileData) -> void:
+	# Sin matarlo: su muerte dispararía la transición de círculo.
+	if is_instance_valid(_boss):
+		var old: Enemy = _boss
+		_clear_boss()
+		old.queue_free()
+	var round_number: int = _round_manager.current_round if _round_manager != null else 1
+	var boss_index: int = _pick_boss_index()
+	if boss_index < 0:
+		return
+	_last_boss_index = boss_index
+	_spawn_boss(BOSS_SCENES[boss_index], maxi(round_number, 1), 0, profile)
 
 
 func _circle_index_for_round(round_number: int) -> int:

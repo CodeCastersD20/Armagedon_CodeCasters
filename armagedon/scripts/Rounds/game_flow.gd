@@ -732,7 +732,7 @@ func set_cinematic_view(hidden: bool) -> void:
 	if _shield != null:
 		var manager := get_tree().get_first_node_in_group("weapon_manager") as WeaponManager
 		var current: Weapon = manager.get_current_weapon() if manager != null else null
-		_shield.visible = not hidden and current != null and current.is_melee()
+		_shield.visible = not hidden and current != null and current.data.has_shield
 
 
 ## Fundido de pantalla completa (capa del portal). Devuelve el tween para poder esperarlo.

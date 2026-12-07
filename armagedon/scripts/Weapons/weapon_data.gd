@@ -25,6 +25,9 @@ enum Kind { FIRE, MELEE }
 @export_range(10.0, 360.0, 5.0) var arc_angle_degrees: float = 90.0
 ## Solo melee: segundos desde el clic hasta que el golpe conecta (sincroniza con la animación).
 @export var hit_delay_seconds: float = 0.0
+## Solo melee: el arma va con escudo (se ve, se cubre con clic derecho y da el pasivo de §6.1).
+## Solo la espada + escudo; las guadañas son a dos manos y no lo llevan.
+@export var has_shield: bool = false
 ## Escena con un script que herede de Weapon (#41, #45...). Si está vacía se usa Weapon base.
 @export var weapon_scene: PackedScene
 ## Modelo provisional mientras no haya escena propia.

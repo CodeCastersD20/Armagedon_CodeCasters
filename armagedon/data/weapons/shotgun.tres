@@ -8,10 +8,10 @@
 [resource]
 script = ExtResource("1_wdata")
 display_name = "Shotgun"
-damage = 50.0
-magazine_size = 6
-reload_seconds = 3.5
-attack_interval = 0.9
+damage = 160.0
+magazine_size = 8
+reload_seconds = 2.5
+attack_interval = 0.7
 automatic = false
 max_range = 30.0
 weapon_scene = ExtResource("2_scene")
@@ -21,8 +21,8 @@ sfx_volume_db = -18.0
 pellet_count = 8
 pellet_spread_degrees = 6.0
 falloff_start_distance = 4.0
-falloff_end_distance = 15.0
-falloff_min_multiplier = 0.3
+falloff_end_distance = 20.0
+falloff_min_multiplier = 0.4
 recoil_kick_degrees = 26.0
 recoil_lift = 0.045
 recoil_recovery_seconds = 0.35

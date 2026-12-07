@@ -16,6 +16,8 @@ const BOSS_ENTRY_DEFS: Array[Dictionary] = [
 	{"label": "Jefe Demonio", "path": "res://scenes/Enemies/JefeDemonio.tscn"},
 	{"label": "Jefe Wrapped", "path": "res://scenes/Enemies/JefeWrapped.tscn"},
 ]
+## Botones de arma por fila en la pestaña Armas.
+const WEAPON_BUTTON_COLUMNS: int = 5
 ## Armas para los dos huecos (cualquier tipo en cualquier hueco; solo una equipada).
 const SLOT_WEAPON_DEFS: Array[Dictionary] = [
 	{"label": "Espada+Escudo", "path": "res://data/weapons/sword.tres"},
@@ -23,13 +25,15 @@ const SLOT_WEAPON_DEFS: Array[Dictionary] = [
 	{"label": "Escopeta", "path": "res://data/weapons/shotgun.tres"},
 	{"label": "Rifle FX-05", "path": "res://data/weapons/rifle_fx05.tres"},
 	{"label": "Subfusil", "path": "res://data/weapons/smg.tres"},
+	{"label": "G. Ojo", "path": "res://data/weapons/scythe_eye.tres"},
+	{"label": "G. Caída", "path": "res://data/weapons/scythe_fallen.tres"},
+	{"label": "G. Infernal", "path": "res://data/weapons/scythe_infernal.tres"},
+	{"label": "G. Angelical", "path": "res://data/weapons/scythe_angel.tres"},
+	{"label": "G. Segador", "path": "res://data/weapons/scythe_reaper.tres"},
 ]
+const TEST_BOSS_PROFILE_PATH: String = "res://data/enemies/bosses/debug/test_boss.tres"
 const SUMMON_COLUMNS: int = 2
 const FONT_DEFS: Array[Dictionary] = [
-	{"label": "PixelifySans", "path": "res://assets/fonts/PixelifySans.ttf", "scale": 1.0},
-	{"label": "Jersey 10", "path": "res://assets/fonts/Jersey10-Regular.ttf", "scale": 1.15},
-	{"label": "HomeVideo", "path": "res://assets/fonts/HomeVideo-Regular.ttf", "scale": 1.25},
-	{"label": "Ithaca", "path": "res://assets/fonts/Ithaca.ttf", "scale": 1.35},
 	{"label": "Pixelta", "path": "res://assets/fonts/Pixelta.ttf", "scale": 1.3},
 	{"label": "RetroByte", "path": "res://assets/fonts/RetroByte.ttf", "scale": 1.35},
 	{"label": "Star Crush", "path": "res://assets/fonts/StarCrush.ttf", "scale": 1.25},
@@ -64,6 +68,7 @@ var _weapon_buttons: Array[Array] = []
 var _squeletor_scene: PackedScene
 var _horde_config: HordeConfig
 var _boss_entries: Array[Dictionary] = []
+var _test_boss_profile: BossProfileData
 var _slot_weapons: Array[Dictionary] = []
 
 var _is_open: bool = false
@@ -87,6 +92,7 @@ func _ready() -> void:
 func _load_debug_resources() -> void:
 	_squeletor_scene = load(SQUELETOR_SCENE_PATH) as PackedScene
 	_horde_config = load(HORDE_CONFIG_PATH) as HordeConfig
+	_test_boss_profile = load(TEST_BOSS_PROFILE_PATH) as BossProfileData
 	_boss_entries.clear()
 	for def: Dictionary in BOSS_ENTRY_DEFS:
 		var scene := load(String(def["path"])) as PackedScene
@@ -219,7 +225,7 @@ func _build_ui() -> void:
 	_upgrades_tab = DebugUpgradesTab.new()
 	_upgrades_tab.changed.connect(_refresh_ui)
 	_create_tab_vbox("Mejoras").add_child(_upgrades_tab)
-	_build_hud_tab(_create_tab_vbox("HUD"))
+	_build_hud_tab(_create_tab_vbox("Fuentes"))
 
 
 func _create_tab_vbox(tab_name: String) -> VBoxContainer:
@@ -351,6 +357,36 @@ func _build_summon_section(vbox: VBoxContainer) -> void:
 					_add_summon_button(grid, variant.data.display_name, entry.scene, variant.data)
 	for boss in _boss_entries:
 		_add_summon_button(grid, boss["label"], boss["scene"], null)
+	_build_circle_boss_section(vbox)
+
+
+## Jefes por círculo (GDD §7.3): invoca ya el jefe de un círculo (modelo al azar) con su kit.
+func _build_circle_boss_section(vbox: VBoxContainer) -> void:
+	var header := Label.new()
+	header.text = "Jefe por círculo (kit + fijación)"
+	vbox.add_child(header)
+	var grid := GridContainer.new()
+	grid.columns = SUMMON_COLUMNS
+	grid.add_theme_constant_override("h_separation", 3)
+	grid.add_theme_constant_override("v_separation", 3)
+	vbox.add_child(grid)
+	var profiles: Array[BossProfileData] = BossSpawner.CIRCLE_PROFILES.duplicate()
+	if _test_boss_profile != null:
+		profiles.append(_test_boss_profile)
+	for profile: BossProfileData in profiles:
+		var btn := _add_action_button(
+			grid, profile.display_name, _on_circle_boss_pressed.bind(profile)
+		)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.clip_text = true
+
+
+func _on_circle_boss_pressed(profile: BossProfileData) -> void:
+	var spawner := get_tree().get_first_node_in_group("boss_spawner") as BossSpawner
+	if spawner == null:
+		push_warning("DebugControls: no hay BossSpawner en la escena")
+		return
+	spawner.spawn_debug_boss(profile)
 
 
 func _scene_label(scene: PackedScene) -> String:
@@ -668,51 +704,31 @@ func _build_weapon_section(vbox: VBoxContainer) -> void:
 	header.text = "Armas (2 huecos, cualquier tipo)"
 	vbox.add_child(header)
 	for slot in range(WeaponManager.SLOT_COUNT):
-		var weapon_row := HBoxContainer.new()
-		weapon_row.add_theme_constant_override("separation", 3)
-		vbox.add_child(weapon_row)
 		var slot_label := Label.new()
-		slot_label.text = "%d:" % (slot + 1)
-		weapon_row.add_child(slot_label)
+		slot_label.text = "Hueco %d:" % (slot + 1)
+		vbox.add_child(slot_label)
+		# Cuadrícula (no HFlowContainer): su tamaño mínimo ya incluye todas las filas, así
+		# _fit_panel() reserva la altura completa de la pestaña.
+		var grid := GridContainer.new()
+		grid.columns = WEAPON_BUTTON_COLUMNS
+		grid.add_theme_constant_override("h_separation", 3)
+		grid.add_theme_constant_override("v_separation", 3)
+		vbox.add_child(grid)
 		var row: Array[Button] = []
 		for i in range(_slot_weapons.size()):
 			var btn := _add_action_button(
-				weapon_row, _slot_weapons[i]["label"], _on_slot_weapon_pressed.bind(slot, i)
+				grid, _slot_weapons[i]["label"], _on_slot_weapon_pressed.bind(slot, i)
 			)
 			btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			btn.clip_text = true
 			btn.tooltip_text = "Hueco %d: %s" % [slot + 1, _slot_weapons[i]["label"]]
 			row.append(btn)
 		_weapon_buttons.append(row)
 
 
-## Selector de estilo de HUD: cada botón aplica el estilo al instante.
+## Pruebas de fuente de la tienda, diálogos y avisos del Mercader: se aplica al instante.
 func _build_hud_tab(vbox: VBoxContainer) -> void:
-	var header := Label.new()
-	header.text = "Estilo de HUD (se aplica al instante)"
-	vbox.add_child(header)
-	for i in range(HudView.STYLES.size()):
-		var style := HudView.STYLES[i] as HudStyleData
-		var btn := _add_action_button(vbox, style.display_name, _on_hud_style_pressed.bind(i))
-		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-
-	var font_header := Label.new()
-	font_header.text = "Fuente del HUD (se aplica al instante)"
-	vbox.add_child(font_header)
-	var font_row := HFlowContainer.new()
-	font_row.add_theme_constant_override("h_separation", 3)
-	font_row.add_theme_constant_override("v_separation", 3)
-	vbox.add_child(font_row)
-	for def: Dictionary in FONT_DEFS:
-		var btn := _add_action_button(
-			font_row,
-			String(def["label"]),
-			_on_font_pressed.bind(String(def["path"]), float(def["scale"]))
-		)
-		btn.tooltip_text = String(def["path"])
-
 	var shop_font_header := Label.new()
-	shop_font_header.text = "Fuente de la Tienda (se aplica al instante)"
+	shop_font_header.text = "Fuente de Tienda, diálogos y Mercader (al instante)"
 	vbox.add_child(shop_font_header)
 	var shop_font_row := HFlowContainer.new()
 	shop_font_row.add_theme_constant_override("h_separation", 3)
@@ -727,16 +743,6 @@ func _build_hud_tab(vbox: VBoxContainer) -> void:
 		btn.tooltip_text = String(def["path"])
 
 
-func _on_font_pressed(font_path: String, size_scale: float = 1.0) -> void:
-	var font := load(font_path) as Font
-	if font == null:
-		push_warning("DebugControls: no se pudo cargar fuente %s" % font_path)
-		return
-	var hud := get_tree().get_first_node_in_group("hud_view") as HudView
-	if hud != null:
-		hud.set_font(font, size_scale)
-
-
 func _on_shop_font_pressed(font_path: String, size_scale: float = 1.0) -> void:
 	var font := load(font_path) as Font
 	if font == null:
@@ -745,12 +751,12 @@ func _on_shop_font_pressed(font_path: String, size_scale: float = 1.0) -> void:
 	var shop_ui := get_tree().get_first_node_in_group("shop_ui") as ShopUI
 	if shop_ui != null:
 		shop_ui.set_font(font, size_scale)
-
-
-func _on_hud_style_pressed(index: int) -> void:
-	var hud := get_tree().get_first_node_in_group("hud_view") as HudView
-	if hud != null:
-		hud.set_style(index)
+	var merchant := get_tree().get_first_node_in_group("merchant_npc") as MerchantNPC
+	if merchant != null:
+		merchant.set_font(font, size_scale)
+	var subtitles := get_tree().get_first_node_in_group("subtitle_overlay") as SubtitleOverlay
+	if subtitles != null:
+		subtitles.set_font(font, size_scale)
 
 
 func _find_weapon_manager() -> WeaponManager:

@@ -11,6 +11,8 @@ signal health_changed(current: float, maximum: float)
 signal faith_changed(current: float, maximum: float)
 ## Emite cuando el escudo bloquea exitosamente un ataque frontal (para sonido/efecto).
 signal attack_blocked(damage_blocked: float)
+## Recibió daño que restó vida. source_position = Vector3.INF si no tiene origen (zona, debug).
+signal damaged(amount: float, source_position: Vector3)
 ## HP llegó a 0: no es muerte, es el escape (aro de luz). Lo escucha el RoundManager (#72).
 signal player_escaped
 ## Emite al impactar contra el suelo tras un ground slam (Ctrl en el aire).
@@ -37,6 +39,10 @@ const MIN_STEP_SPEED: float = 0.8
 
 ## Multiplicador del daño recibido (1.0 = normal). El escudo (#42) lo baja, p. ej. a 0.5.
 var damage_taken_multiplier: float = 1.0
+var invert_controls_left: float = 0.0
+var external_push: Vector3 = Vector3.ZERO
+var slow_multiplier: float = 1.0
+var slow_time_left: float = 0.0
 
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _charges: float
@@ -135,6 +141,11 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	_invuln_timer = maxf(_invuln_timer - delta, 0.0)
 	_stun_time_left = maxf(_stun_time_left - delta, 0.0)
+	invert_controls_left = maxf(invert_controls_left - delta, 0.0)
+	if slow_time_left > 0.0:
+		slow_time_left = maxf(slow_time_left - delta, 0.0)
+		if slow_time_left <= 0.0:
+			slow_multiplier = 1.0
 	_recharge_dash(delta)
 	_respawn_if_fallen()
 
@@ -183,6 +194,8 @@ func _physics_process(delta: float) -> void:
 		if stunned
 		else Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	)
+	if invert_controls_left > 0.0:
+		input_dir = -input_dir
 	var direction: Vector3 = (transform.basis * Vector3(input_dir.x, 0.0, input_dir.y)).normalized()
 
 	if not Input.is_action_pressed("crouch"):
@@ -238,6 +251,10 @@ func _physics_process(delta: float) -> void:
 		velocity.x += _knockback_velocity.x
 		velocity.z += _knockback_velocity.z
 		_knockback_velocity = _knockback_velocity.move_toward(Vector3.ZERO, 28.0 * delta)
+	if external_push.length_squared() > 0.0001:
+		velocity.x += external_push.x
+		velocity.z += external_push.z
+		external_push = Vector3.ZERO
 	move_and_slide()
 	_update_footsteps(delta)
 	_update_camera_feel(delta, input_dir)
@@ -257,11 +274,12 @@ func _update_running(input_dir: Vector2) -> void:
 
 
 func _current_speed() -> float:
+	var base: float = stats.move_speed
 	if _crouching:
-		return stats.move_speed * stats.crouch_speed_multiplier
-	if stats.always_run or _running:
-		return stats.move_speed * stats.run_speed_multiplier
-	return stats.move_speed
+		base = stats.move_speed * stats.crouch_speed_multiplier
+	elif stats.always_run or _running:
+		base = stats.move_speed * stats.run_speed_multiplier
+	return base * slow_multiplier
 
 
 ## Agacharse mientras se mantiene C; no se levanta si hay techo encima.
@@ -430,6 +448,11 @@ func apply_knockback(impulse: Vector3) -> void:
 	_knockback_velocity = Vector3(impulse.x, 0.0, impulse.z)
 
 
+## Fija la velocidad vertical (habilidades de arma: salto y caída de *Ángel Caído*, GDD §6.4).
+func set_vertical_speed(speed: float) -> void:
+	velocity.y = speed
+
+
 ## Aturde brevemente al jugador (ej. impacto de embestida del cargador).
 func apply_stun(duration: float) -> void:
 	if duration <= 0.0:
@@ -444,6 +467,10 @@ func apply_stun(duration: float) -> void:
 
 func is_stunned() -> bool:
 	return _stun_time_left > 0.0
+
+
+func is_dashing() -> bool:
+	return _dash_time_left > 0.0
 
 
 ## Suma un desplazamiento temporal al FOV (p. ej. latido con poca vida en GameFlow).
@@ -549,6 +576,7 @@ func take_damage(amount: float, damage_source_position: Vector3 = Vector3.INF) -
 	_health = maxf(_health - amount * damage_taken_multiplier, 0.0)
 	_invuln_timer = stats.invulnerability_seconds
 	health_changed.emit(_health, stats.max_health)
+	damaged.emit(amount, damage_source_position)
 	if _health <= 0.0:
 		_escaped = true
 		player_escaped.emit()
@@ -559,7 +587,7 @@ func _update_shield_block() -> void:
 	var has_sword_equipped: bool = false
 	if _weapon_manager != null:
 		var current_w: Weapon = _weapon_manager.get_current_weapon()
-		has_sword_equipped = current_w != null and current_w.is_melee()
+		has_sword_equipped = current_w != null and current_w.data.has_shield
 
 	# Pasiva GDD §6.1: llevar espada + escudo reduce el daño un 60%
 	if has_sword_equipped:
@@ -649,6 +677,10 @@ func reset_for_new_run() -> void:
 	_invuln_timer = 0.0
 	_knockback_velocity = Vector3.ZERO
 	_stun_time_left = 0.0
+	invert_controls_left = 0.0
+	external_push = Vector3.ZERO
+	slow_multiplier = 1.0
+	slow_time_left = 0.0
 	_crouching = false
 	_running = false
 	_air_jumps_left = stats.max_air_jumps

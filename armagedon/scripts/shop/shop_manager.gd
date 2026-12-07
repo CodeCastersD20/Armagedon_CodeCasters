@@ -9,6 +9,8 @@ const UPGRADES_DIR: String = "res://data/upgrades/"
 const FAITH_POWERS_DIR: String = "res://data/faith_powers/"
 const WEAPONS_DIR: String = "res://data/weapons/"
 const MIN_REST_FOR_WEAPONS: int = 2
+## Armas que el Mercader expone por descanso (GDD §8: "hasta 3 armas" sobre las peanas).
+const MAX_WEAPON_OFFERS: int = 3
 
 var always_pool: Array[UpgradeData] = []
 var random_pool: Array[Resource] = []
@@ -113,17 +115,22 @@ func roll_offers(random_count: int = 4) -> Dictionary:
 	}
 
 
-## Armas del menú del descanso: todas las válidas que el jugador no lleve equipadas.
+## Sorteo de armas del descanso: hasta MAX_WEAPON_OFFERS (por peso) entre las válidas que el
+## jugador no lleve equipadas, ordenadas por precio.
 func _roll_weapon_offers() -> void:
 	current_weapon_offers.clear()
 	if not can_offer_weapons():
 		return
+	var eligible: Array[Resource] = []
 	for item: ShopWeaponData in weapon_pool:
 		if item == null or item.weapon_data == null:
 			continue
 		if _is_weapon_owned(item.weapon_data):
 			continue
-		current_weapon_offers.append(item)
+		eligible.append(item)
+	current_weapon_offers = _pick_weighted_offers(
+		eligible, mini(MAX_WEAPON_OFFERS, eligible.size())
+	)
 	current_weapon_offers.sort_custom(
 		func(a: Resource, b: Resource) -> bool:
 			var weapon_a := a as ShopWeaponData

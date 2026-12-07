@@ -22,8 +22,8 @@ debug/always_play_intro=true
 [autoload]
 
 AudioManager="*res://scripts/audio_manager.gd"
-DisplayConfig="*res://scripts/Settings/display_config.gd"
 LocalizationManager="*res://scripts/Settings/localization_manager.gd"
+DisplayConfig="*res://scripts/Settings/display_config.gd"
 SaveManager="*res://scripts/Settings/save_manager.gd"
 DebugControls="*res://scripts/Debug/debug_controls.gd"
 CurrencyManager="*uid://c1s2yfq71ck87"

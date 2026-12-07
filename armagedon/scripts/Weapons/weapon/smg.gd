@@ -1,7 +1,8 @@
 class_name Smg
 extends Weapon
-## Subfusil: reproduce las animaciones del modelo (fire, reload) y aplica recoil e
-## inclinación procedurales con los valores de su WeaponData (data/weapons/smg.tres).
+## Subfusil, escopeta y rifle: reproduce las animaciones del modelo (fire, reload) y aplica recoil
+## e inclinación procedurales con los valores de su WeaponData (data/weapons/*.tres). Su habilidad
+## (GDD §6.4) es un nodo hijo `WeaponAbility` en cada escena.
 
 const KICK_IN: float = 0.15
 const TILT_IN: float = 0.18
@@ -42,6 +43,12 @@ func _on_reload_started(seconds: float) -> void:
 		var length: float = _anim.get_animation(_reload_clip).length
 		_anim.play(_reload_clip, -1.0, length / maxf(seconds, 0.01))
 	_play_reload_tilt(seconds)
+
+
+## Gesto de su habilidad (GDD §6.4): fogonazo, clip de disparo y retroceso.
+func play_ability_motion() -> void:
+	_show_muzzle_flash()
+	_on_attacked()
 
 
 ## El subfusil usa _play_recoil() con su propio _pose_tween.

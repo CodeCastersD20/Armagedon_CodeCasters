@@ -6,20 +6,32 @@ msgstr ""
 msgid "menu.title"
 msgstr "ARMAGEDDON"
 
+msgid "menu.press_start"
+msgstr "Press any key to descend"
+
 msgid "menu.play"
 msgstr "PLAY"
 
 msgid "menu.select_save"
 msgstr "SELECT SAVE"
 
-msgid "menu.slot_empty"
-msgstr "Slot %d - Empty"
+msgid "menu.slot_new"
+msgstr "NEW CRUSADE"
 
-msgid "menu.slot_filled"
-msgstr "Slot %d - Score: %d | Round: %d"
+msgid "menu.slot_score"
+msgstr "Score %d"
 
-msgid "menu.slot_corrupted"
-msgstr "Slot %d - Corrupted file (delete to reset)"
+msgid "menu.slot_round"
+msgstr "Round %d"
+
+msgid "menu.slot_corrupted_short"
+msgstr "CORRUPTED FILE"
+
+msgid "menu.delete_confirm"
+msgstr "Delete save %s? This cannot be undone."
+
+msgid "menu.cancel"
+msgstr "Cancel"
 
 msgid "menu.delete"
 msgstr "Delete"
@@ -209,21 +221,6 @@ msgstr "Health: %d / %d"
 
 msgid "faith.label"
 msgstr "Faith: %d / %d"
-
-msgid "shards.label"
-msgstr "Shards: %d"
-
-msgid "dash.label"
-msgstr "Dash: %d / %d"
-
-msgid "ammo.melee"
-msgstr "Weapon: %s (melee)"
-
-msgid "ammo.reloading"
-msgstr "  (reloading %.1f s)"
-
-msgid "round.label"
-msgstr "Round: %d | %s | %02d:%02d"
 
 msgid "round.state.round"
 msgstr "ROUND"

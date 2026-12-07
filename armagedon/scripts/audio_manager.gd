@@ -40,6 +40,10 @@ const MUSIC_BOSS_AVARICIA: AudioStream = preload(
 	"res://assets/audio/music/The_Gilded_Suffocation.ogg"
 )
 const MUSIC_BOSS_IRA: AudioStream = preload("res://assets/audio/music/Mire_of_the_Fifth.ogg")
+## Voz de Lucifer «¡Esquiva esto!» antes de los ataques fuertes de jefe (GDD §7.3).
+const VOICE_LUCIFER_DODGE: AudioStream = preload(
+	"res://assets/audio/voice/lucifer/lucifer_attack_01.ogg"
+)
 const CIRCLE_1_TRACKS: Array[AudioStream] = [
 	MUSIC_MENU,
 	preload("res://assets/audio/music/The_Gatekeeper_s_Toll.ogg"),
@@ -287,6 +291,14 @@ func _acquire_sfx_player() -> AudioStreamPlayer:
 	return oldest
 
 
+## Lucifer avisa de un ataque fuerte de jefe: «¡Esquiva esto!» (GDD §7.3). Si ya está hablando,
+## no lo corta.
+func play_lucifer_warning() -> void:
+	if _voice != null and _voice.playing:
+		return
+	play_voice(VOICE_LUCIFER_DODGE)
+
+
 ## Reproduce una línea en el bus Voice y atenúa la música mientras suena
 ## (GDD §14: "Baja la música 30% durante 3 s al hablar").
 func play_voice(stream: AudioStream) -> void:
@@ -300,6 +312,18 @@ func play_voice(stream: AudioStream) -> void:
 	voice_started.emit(stream)
 	if _subtitle_overlay != null:
 		_subtitle_overlay.show_for_stream(stream)
+
+
+## Corta la línea de voz en curso, su subtítulo y la atenuación de la música.
+## Los menús no reproducen diálogo: PlayMenu y PauseMenu la llaman al salir de la partida.
+func stop_voice() -> void:
+	if _voice != null:
+		_voice.stop()
+		_voice.stream = null
+	_kill_duck()
+	_set_duck_factor(1.0)
+	if _subtitle_overlay != null:
+		_subtitle_overlay.hide_subtitle()
 
 
 func _on_voice_finished() -> void:

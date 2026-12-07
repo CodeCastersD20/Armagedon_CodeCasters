@@ -7,6 +7,7 @@
 script = ExtResource("1_edata")
 display_name = "Lucifer"
 enemy_type = &"lucifer"
+is_boss = true
 max_health = 30000.0
 contact_damage = 150.0
 move_speed = 3.15

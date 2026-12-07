@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://kb5sk3n5vm5p"
-path="res://.godot/imported/FallenScythe_FallenScythe_emit.png-14fa1b4b0c74a2849c462c06b5fb3ca2.ctex"
+path.s3tc="res://.godot/imported/FallenScythe_FallenScythe_emit.png-14fa1b4b0c74a2849c462c06b5fb3ca2.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "936996d41483190ae5400bfbd50d0be6"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/weapons/fallen_scythe/FallenScythe_FallenScythe_emit.png"
-dest_files=["res://.godot/imported/FallenScythe_FallenScythe_emit.png-14fa1b4b0c74a2849c462c06b5fb3ca2.ctex"]
+dest_files=["res://.godot/imported/FallenScythe_FallenScythe_emit.png-14fa1b4b0c74a2849c462c06b5fb3ca2.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

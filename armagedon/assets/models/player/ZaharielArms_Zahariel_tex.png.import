@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dqpfdxniavddj"
-path="res://.godot/imported/ZaharielArms_Zahariel_tex.png-6b97cf4883eabd36b90248fba310e997.ctex"
+path.s3tc="res://.godot/imported/ZaharielArms_Zahariel_tex.png-6b97cf4883eabd36b90248fba310e997.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "6861fedb669b7f0a6c669087a141d528"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/player/ZaharielArms_Zahariel_tex.png"
-dest_files=["res://.godot/imported/ZaharielArms_Zahariel_tex.png-6b97cf4883eabd36b90248fba310e997.ctex"]
+dest_files=["res://.godot/imported/ZaharielArms_Zahariel_tex.png-6b97cf4883eabd36b90248fba310e997.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

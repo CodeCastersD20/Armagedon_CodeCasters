@@ -12,6 +12,7 @@ damage = 35.0
 attack_interval = 0.8
 max_range = 2.5
 hit_delay_seconds = 0.1
+has_shield = true
 weapon_scene = ExtResource("1_scene")
 sfx_attack = ExtResource("2_slash")
 use_pack_animation = true

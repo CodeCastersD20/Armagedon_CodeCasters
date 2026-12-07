@@ -76,9 +76,11 @@ var _text_label: Label
 var _fade_tween: Tween
 var _remaining: float = 0.0
 var _active: bool = false
+var _font_theme: Theme
 
 
 func _ready() -> void:
+	add_to_group("subtitle_overlay")
 	layer = SUBTITLE_LAYER
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	_build_ui()
@@ -93,6 +95,14 @@ func _process(delta: float) -> void:
 	_remaining -= delta
 	if _remaining <= 0.0:
 		hide_subtitle()
+
+
+## Aplica la fuente de la tienda a los diálogos (DebugControls).
+func set_font(font: Font, size_scale: float = 1.0) -> void:
+	if _font_theme == null:
+		_font_theme = Theme.new()
+	_font_theme.default_font = font
+	ShopTheme.apply_font_to_layer(self, _font_theme, size_scale)
 
 
 func show_for_stream(stream: AudioStream) -> void:

@@ -12,6 +12,7 @@
 script = ExtResource("1_edata")
 display_name = "Jefe Demonio"
 enemy_type = &"jefe"
+is_boss = true
 max_health = 3534.0
 contact_damage = 40.0
 move_speed = 3.15

@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://scripts/Weapons/weapon/smg.gd" id="1_weapon"]
 [ext_resource type="PackedScene" path="res://assets/models/weapons/heavy_mg/HeavyMG.glb" id="2_model"]
+[ext_resource type="Script" path="res://scripts/Weapons/abilities/mark_ability.gd" id="ab_script"]
+[ext_resource type="Resource" path="res://data/weapons/abilities/mark.tres" id="ab_data"]
 
 [node name="RifleFX05" type="Node3D"]
 script = ExtResource("1_weapon")
@@ -9,3 +11,7 @@ muzzle_offset = Vector3(0.15, 0.02, -0.85)
 
 [node name="Model" parent="." instance=ExtResource("2_model")]
 transform = Transform3D(-0.34, 0, -2.972e-08, 0, 0.34, 0, 2.972e-08, 0, -0.34, 0.15, -0.07, 0.03)
+
+[node name="MarkAbility" type="Node" parent="."]
+script = ExtResource("ab_script")
+data = ExtResource("ab_data")

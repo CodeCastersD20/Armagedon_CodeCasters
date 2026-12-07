@@ -1,0 +1,281 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/UI/settings_panel.gd" id="1_settings"]
+
+[node name="SettingsPanel" type="VBoxContainer"]
+script = ExtResource("1_settings")
+
+[node name="Main" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="Main"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "pause.settings_title"
+horizontal_alignment = 1
+
+[node name="Tabs" type="TabContainer" parent="Main"]
+layout_mode = 2
+current_tab = 0
+
+[node name="GeneralTab" type="VBoxContainer" parent="Main/Tabs"]
+layout_mode = 2
+theme_override_constants/separation = 10
+metadata/_tab_index = 0
+
+[node name="MasterRow" type="HBoxContainer" parent="Main/Tabs/GeneralTab"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="Main/Tabs/GeneralTab/MasterRow"]
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+text = "pause.master_volume"
+
+[node name="Slider" type="HSlider" parent="Main/Tabs/GeneralTab/MasterRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.01
+value = 1.0
+
+[node name="Value" type="Label" parent="Main/Tabs/GeneralTab/MasterRow"]
+custom_minimum_size = Vector2(44, 0)
+layout_mode = 2
+text = "100%"
+horizontal_alignment = 2
+
+[node name="MusicRow" type="HBoxContainer" parent="Main/Tabs/GeneralTab"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="Main/Tabs/GeneralTab/MusicRow"]
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+text = "pause.music_volume"
+
+[node name="Slider" type="HSlider" parent="Main/Tabs/GeneralTab/MusicRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.01
+value = 1.0
+
+[node name="Value" type="Label" parent="Main/Tabs/GeneralTab/MusicRow"]
+custom_minimum_size = Vector2(44, 0)
+layout_mode = 2
+text = "100%"
+horizontal_alignment = 2
+
+[node name="SfxRow" type="HBoxContainer" parent="Main/Tabs/GeneralTab"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="Main/Tabs/GeneralTab/SfxRow"]
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+text = "pause.sfx_volume"
+
+[node name="Slider" type="HSlider" parent="Main/Tabs/GeneralTab/SfxRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.01
+value = 1.0
+
+[node name="Value" type="Label" parent="Main/Tabs/GeneralTab/SfxRow"]
+custom_minimum_size = Vector2(44, 0)
+layout_mode = 2
+text = "100%"
+horizontal_alignment = 2
+
+[node name="VoiceRow" type="HBoxContainer" parent="Main/Tabs/GeneralTab"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="Main/Tabs/GeneralTab/VoiceRow"]
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+text = "pause.voice_volume"
+
+[node name="Slider" type="HSlider" parent="Main/Tabs/GeneralTab/VoiceRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.01
+value = 1.0
+
+[node name="Value" type="Label" parent="Main/Tabs/GeneralTab/VoiceRow"]
+custom_minimum_size = Vector2(44, 0)
+layout_mode = 2
+text = "100%"
+horizontal_alignment = 2
+
+[node name="LanguageRow" type="HBoxContainer" parent="Main/Tabs/GeneralTab"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="Main/Tabs/GeneralTab/LanguageRow"]
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+text = "pause.language"
+
+[node name="OptionButton" type="OptionButton" parent="Main/Tabs/GeneralTab/LanguageRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="GraphicsTab" type="VBoxContainer" parent="Main/Tabs"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 10
+metadata/_tab_index = 1
+
+[node name="WindowModeRow" type="HBoxContainer" parent="Main/Tabs/GraphicsTab"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="Main/Tabs/GraphicsTab/WindowModeRow"]
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+text = "pause.window_mode"
+
+[node name="OptionButton" type="OptionButton" parent="Main/Tabs/GraphicsTab/WindowModeRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ResolutionRow" type="HBoxContainer" parent="Main/Tabs/GraphicsTab"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="Main/Tabs/GraphicsTab/ResolutionRow"]
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+text = "pause.resolution"
+
+[node name="OptionButton" type="OptionButton" parent="Main/Tabs/GraphicsTab/ResolutionRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="FpsRow" type="HBoxContainer" parent="Main/Tabs/GraphicsTab"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="Main/Tabs/GraphicsTab/FpsRow"]
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+text = "pause.fps_limit"
+
+[node name="OptionButton" type="OptionButton" parent="Main/Tabs/GraphicsTab/FpsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="VsyncRow" type="HBoxContainer" parent="Main/Tabs/GraphicsTab"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="Main/Tabs/GraphicsTab/VsyncRow"]
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+text = "pause.vsync"
+
+[node name="CheckButton" type="CheckButton" parent="Main/Tabs/GraphicsTab/VsyncRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ControlsTab" type="VBoxContainer" parent="Main/Tabs"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 8
+metadata/_tab_index = 2
+
+[node name="SensitivityRow" type="HBoxContainer" parent="Main/Tabs/ControlsTab"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="Main/Tabs/ControlsTab/SensitivityRow"]
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+text = "pause.mouse_sensitivity"
+
+[node name="Slider" type="HSlider" parent="Main/Tabs/ControlsTab/SensitivityRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = 0.0005
+max_value = 0.01
+step = 0.0005
+value = 0.002
+
+[node name="Value" type="Label" parent="Main/Tabs/ControlsTab/SensitivityRow"]
+custom_minimum_size = Vector2(48, 0)
+layout_mode = 2
+text = "1.00x"
+horizontal_alignment = 2
+
+[node name="BindingsScroll" type="ScrollContainer" parent="Main/Tabs/ControlsTab"]
+custom_minimum_size = Vector2(0, 120)
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="BindingsList" type="VBoxContainer" parent="Main/Tabs/ControlsTab/BindingsScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="ResetControlsButton" type="Button" parent="Main/Tabs/ControlsTab"]
+layout_mode = 2
+text = "controls.reset_defaults"
+
+[node name="ActionsRow" type="HBoxContainer" parent="Main"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="SaveExitButton" type="Button" parent="Main/ActionsRow"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "pause.save_and_exit"
+
+[node name="BackButton" type="Button" parent="Main/ActionsRow"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "pause.back"
+
+[node name="Unsaved" type="VBoxContainer" parent="."]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Unsaved"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "pause.unsaved_title"
+horizontal_alignment = 1
+
+[node name="Prompt" type="Label" parent="Unsaved"]
+layout_mode = 2
+text = "pause.unsaved_prompt"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="SaveExitButton" type="Button" parent="Unsaved"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "pause.save_and_exit"
+
+[node name="DiscardButton" type="Button" parent="Unsaved"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "pause.discard_and_exit"
+
+[node name="CancelButton" type="Button" parent="Unsaved"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "pause.cancel"

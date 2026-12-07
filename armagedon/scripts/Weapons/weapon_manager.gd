@@ -47,6 +47,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		_current.try_ability()
 	elif event.is_action_released("ability") and _current != null:
 		_current.release_ability()
+	elif event.is_action_pressed("block") and _can_attack():
+		_current.try_secondary()
+	elif event.is_action_released("block") and _current != null:
+		_current.release_secondary()
 
 
 func _process(delta: float) -> void:

@@ -4,13 +4,13 @@
 [ext_resource type="Script" uid="uid://m6k4wygx0ehg" path="res://scripts/Enemies/Abilities/ability_data.gd" id="2_abdata"]
 [ext_resource type="Script" uid="uid://bgwmmeov7i6s6" path="res://scripts/Enemies/Abilities/projectile_shooter.gd" id="3_ability"]
 [ext_resource type="Resource" path="res://data/enemies/drops/esqueletor.tres" id="4_drops"]
-[ext_resource type="Script" path="res://scripts/Enemies/Behaviors/behavior_data.gd" id="b_script"]
 [ext_resource type="Resource" path="res://data/enemies/behaviors/kite_tirador.tres" id="b_kite_tirador"]
-[ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/enemies/SFX_Skeleton_Rattle.wav" id="sfx_prox"]
-[ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/enemies/SFX_Skeleton_Rattle_1.wav" id="sfx_var_1"]
-[ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/enemies/SFX_Skeleton_Rattle_2.wav" id="sfx_var_2"]
-[ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/enemies/SFX_Skeleton_Rattle_3.wav" id="sfx_var_3"]
-[ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/enemies/SFX_Skeleton_Rattle_4.wav" id="sfx_var_4"]
+[ext_resource type="Script" uid="uid://o8ocge3qjpfv" path="res://scripts/Enemies/Behaviors/behavior_data.gd" id="b_script"]
+[ext_resource type="AudioStream" uid="uid://ywl0p1i8p6hy" path="res://assets/audio/sfx/enemies/SFX_Skeleton_Rattle.wav" id="sfx_prox"]
+[ext_resource type="AudioStream" uid="uid://v1crk4ved7cr" path="res://assets/audio/sfx/enemies/SFX_Skeleton_Rattle_1.wav" id="sfx_var_1"]
+[ext_resource type="AudioStream" uid="uid://yqr7kpvs81wu" path="res://assets/audio/sfx/enemies/SFX_Skeleton_Rattle_2.wav" id="sfx_var_2"]
+[ext_resource type="AudioStream" uid="uid://lsbe656fr8ll" path="res://assets/audio/sfx/enemies/SFX_Skeleton_Rattle_3.wav" id="sfx_var_3"]
+[ext_resource type="AudioStream" uid="uid://dhcy4kcf1658e" path="res://assets/audio/sfx/enemies/SFX_Skeleton_Rattle_4.wav" id="sfx_var_4"]
 
 [sub_resource type="Resource" id="Resource_ability"]
 script = ExtResource("2_abdata")
@@ -26,8 +26,8 @@ tint_color = Color(0.45, 0.65, 1.4, 1)
 scale_multiplier = 1.1
 ability_script = ExtResource("3_ability")
 ability = SubResource("Resource_ability")
+behaviors = Array[ExtResource("b_script")]([ExtResource("b_kite_tirador")])
 death_explosion_type = 1
 drops = ExtResource("4_drops")
-behaviors = Array[ExtResource("b_script")]([ExtResource("b_kite_tirador")])
 sfx_proximity = ExtResource("sfx_prox")
 sfx_proximity_variations = Array[AudioStream]([ExtResource("sfx_var_1"), ExtResource("sfx_var_2"), ExtResource("sfx_var_3"), ExtResource("sfx_var_4")])

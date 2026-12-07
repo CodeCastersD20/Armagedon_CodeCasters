@@ -7,6 +7,8 @@ enum DeathExplosionType { BLOOD, BONES }
 
 @export var display_name: String = ""
 @export var enemy_type: StringName = &""
+## Jefe (los de cada 10 rondas y Lucifer): algunas habilidades le hacen daño reducido.
+@export var is_boss: bool = false
 
 ## Vida base en la ronda 1 (GDD §7).
 @export var max_health: float = 30.0

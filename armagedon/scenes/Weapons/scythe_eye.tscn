@@ -1,0 +1,17 @@
+[gd_scene format=3 uid="uid://cgka0ywwv3dtr"]
+
+[ext_resource type="Script" uid="uid://7ytrxrbo147d" path="res://scripts/Weapons/weapon/scythe.gd" id="1_scythe"]
+[ext_resource type="PackedScene" uid="uid://bgnu03s68yei" path="res://assets/models/weapons/scythe/Scythe.glb" id="2_model"]
+[ext_resource type="Resource" path="res://data/weapons/scythe_eye_witch_hunter.tres" id="3_ability"]
+
+[node name="EyeScythe" type="Node3D" unique_id=181597926]
+script = ExtResource("1_scythe")
+idle_animation = &"eye_look"
+attack_animation = &"attack_angry"
+ability = ExtResource("3_ability")
+ability_charge_animation = &"hunt_transform"
+ability_hold_animation = &"hunt_hold"
+ability_revert_animation = &"hunt_revert"
+
+[node name="Model" parent="." unique_id=1377657208 instance=ExtResource("2_model")]
+transform = Transform3D(0.35029623, 0.7005865, 0.16269946, -0.61202276, 0.38541135, -0.3418863, -0.37778392, 0.025232136, 0.7047288, -0.57824147, -0.3, 0)

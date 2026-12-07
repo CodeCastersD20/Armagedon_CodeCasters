@@ -55,6 +55,8 @@ var magnet_bonus: float = 0.0
 var faith_efficiency_reduction: float = 0.0
 var flame_slash_unlocked: bool = false
 var temporary_damage_bonus: float = 0.0
+## Habilidades de arma compradas (GDD §6.4): { UpgradeData.id: true }.
+var unlocked_abilities: Dictionary = {}
 
 var _applied_levels: Dictionary = {}
 var _player: Player
@@ -109,6 +111,7 @@ func reset_upgrades() -> void:
 	faith_efficiency_reduction = 0.0
 	flame_slash_unlocked = false
 	temporary_damage_bonus = 0.0
+	unlocked_abilities.clear()
 	_applied_levels.clear()
 	_resolve_refs()
 	DropManager.set_magnet_bonus(get_tree(), 0.0)
@@ -231,6 +234,9 @@ func _apply_upgrade(upgrade: UpgradeData, new_level: int) -> void:
 	if delta_levels <= 0:
 		return
 	_applied_levels[upgrade.id] = target_level
+	if upgrade.categoria == UpgradeData.Category.HABILIDAD_ARMA:
+		unlocked_abilities[upgrade.id] = true
+		_sync_weapons(0)
 
 	var amount: float = upgrade.valor_por_nivel * float(delta_levels)
 	_apply_stat_delta(upgrade.id, amount)
@@ -341,6 +347,7 @@ func _sync_weapons(added_mag_bullets: int) -> void:
 			continue
 		if weapon is Sword:
 			(weapon as Sword).set_flame_slash_unlocked(flame_slash_unlocked)
+		weapon.set_unlocked_abilities(unlocked_abilities)
 		if weapon.is_melee():
 			weapon.apply_upgrade_modifiers(
 				melee_flat_damage + temporary_damage_bonus,

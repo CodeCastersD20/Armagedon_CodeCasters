@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="AvariciaBoulderData" format=3]
+
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Avaricia/avaricia_boulder_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Avaricia/avaricia_boulder_attack.gd" id="2_attack"]
+
+[resource]
+script = ExtResource("1_data")
+display_name = "Peñasco rodante"
+attack_script = ExtResource("2_attack")
+weight = 1.0
+telegraph_seconds = 1.0
+stop_while_telegraphing = true
+lucifer_warning = true
+marker_color = Color(1, 0.8, 0.15, 0.55)
+damage = 40.0
+radius = 1.25
+boulder_speed = 12.0
+boulder_radius = 1.25
+boulder_duration = 7.0
+max_bounces = 5
+boulder_color = Color(0.95, 0.78, 0.2, 1)

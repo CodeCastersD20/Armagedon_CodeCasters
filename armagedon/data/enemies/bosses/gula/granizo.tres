@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="GulaHailData" format=3]
+
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Gula/gula_hail_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Gula/gula_hail_attack.gd" id="2_attack"]
+
+[resource]
+script = ExtResource("1_data")
+display_name = "Granizo"
+attack_script = ExtResource("2_attack")
+weight = 1.0
+telegraph_seconds = 1.15
+stop_while_telegraphing = true
+lucifer_warning = true
+marker_color = Color(0.6, 0.9, 1, 0.55)
+damage = 35.0
+radius = 2.4
+hail_count = 5
+scatter_radius = 9.0
+hail_radius = 2.4

@@ -52,6 +52,10 @@ static func unregister(enemy: Node) -> bool:
 	return true
 
 
+static func get_enemies() -> Array[Node]:
+	return _instance._enemies if _instance != null else []
+
+
 ## Indica si la escena actual tiene HuecoCentral, cacheado una vez por escena.
 static func arena_has_center_hole(tree: SceneTree) -> bool:
 	if tree == null or tree.current_scene == null:
@@ -104,6 +108,11 @@ func _physics_process(delta: float) -> void:
 
 	var i: int = count - 1
 	while i >= 0:
+		# step_physics() puede sacar enemigos de la lista (la explosión del kamikaze mata a
+		# otros y se desregistran con swap-remove): el índice puede quedar fuera de rango.
+		if i >= _enemies.size():
+			i = _enemies.size() - 1
+			continue
 		var raw: Node = _enemies[i]
 		if raw == null or not is_instance_valid(raw) or not raw.is_inside_tree():
 			# El swap-remove mueve el último enemigo a este índice: no lo saltamos.

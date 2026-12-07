@@ -6,20 +6,32 @@ msgstr ""
 msgid "menu.title"
 msgstr "ARMAGEDDON"
 
+msgid "menu.press_start"
+msgstr "Presiona cualquier tecla para descender"
+
 msgid "menu.play"
 msgstr "JUGAR"
 
 msgid "menu.select_save"
 msgstr "SELECCIONAR PARTIDA"
 
-msgid "menu.slot_empty"
-msgstr "Partida %d - Vacía"
+msgid "menu.slot_new"
+msgstr "NUEVA CRUZADA"
 
-msgid "menu.slot_filled"
-msgstr "Partida %d - Score: %d | Ronda: %d"
+msgid "menu.slot_score"
+msgstr "Score %d"
 
-msgid "menu.slot_corrupted"
-msgstr "Partida %d - Archivo dañado (borrar para reiniciar)"
+msgid "menu.slot_round"
+msgstr "Ronda %d"
+
+msgid "menu.slot_corrupted_short"
+msgstr "ARCHIVO DAÑADO"
+
+msgid "menu.delete_confirm"
+msgstr "¿Borrar la partida %s? No se puede deshacer."
+
+msgid "menu.cancel"
+msgstr "Cancelar"
 
 msgid "menu.delete"
 msgstr "Borrar"
@@ -209,21 +221,6 @@ msgstr "Vida: %d / %d"
 
 msgid "faith.label"
 msgstr "Fe: %d / %d"
-
-msgid "shards.label"
-msgstr "Esquirlas: %d"
-
-msgid "dash.label"
-msgstr "Dash: %d / %d"
-
-msgid "ammo.melee"
-msgstr "Arma: %s (melee)"
-
-msgid "ammo.reloading"
-msgstr "  (recargando %.1f s)"
-
-msgid "round.label"
-msgstr "Ronda: %d | %s | %02d:%02d"
 
 msgid "round.state.round"
 msgstr "RONDA"

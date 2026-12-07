@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="AvariciaStealShardsData" format=3]
+
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Avaricia/avaricia_steal_shards_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Avaricia/avaricia_steal_shards_attack.gd" id="2_attack"]
+
+[resource]
+script = ExtResource("1_data")
+display_name = "Robar Esquirlas"
+attack_script = ExtResource("2_attack")
+weight = 1.0
+telegraph_seconds = 0.85
+stop_while_telegraphing = true
+lucifer_warning = false
+marker_color = Color(1, 0.75, 0.1, 0.55)
+damage = 35.0
+radius = 4.5
+steal_amount = 25
+heavy_hit_threshold = 80.0

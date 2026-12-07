@@ -474,13 +474,7 @@ func _run_escape_cinematic() -> void:
 func _show_score_screen() -> void:
 	if _score_manager == null or _score_screen == null:
 		return
-	_score_screen.show_result(
-		_score_manager.get_score(),
-		_score_manager.get_rank(),
-		_score_manager.get_final_round(),
-		_score_manager.get_previous_best(),
-		_score_manager.was_new_best()
-	)
+	_score_screen.show_result(_score_manager)
 	await _score_screen.closed
 
 

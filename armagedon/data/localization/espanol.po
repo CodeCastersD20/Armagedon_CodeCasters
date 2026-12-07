@@ -369,20 +369,86 @@ msgstr "Mantén ENTER para saltar"
 msgid "score.title"
 msgstr "HAS ESCAPADO"
 
-msgid "score.final"
-msgstr "Score"
+msgid "score.subtitle"
+msgstr "Ascendiste al Cielo  ·  Ronda %d  ·  %s"
 
 msgid "score.rank"
-msgstr "Rango"
+msgstr "RANGO"
 
-msgid "score.round"
-msgstr "Ronda alcanzada: %d"
+msgid "score.kills"
+msgstr "Bajas (%d)"
+
+msgid "score.best_combo"
+msgstr "Mejor combo"
+
+msgid "score.rounds"
+msgstr "Rondas superadas"
+
+msgid "score.time_bonus"
+msgstr "Bono de tiempo"
+
+msgid "score.faith"
+msgstr "Fe"
+
+msgid "score.total"
+msgstr "TOTAL"
 
 msgid "score.best"
-msgstr "Mejor Score: %d"
+msgstr "Mejor Score: %s"
 
 msgid "score.new_best"
-msgstr "¡Nuevo récord!"
+msgstr "¡NUEVO RÉCORD!"
 
 msgid "score.continue"
-msgstr "Continuar"
+msgstr "[ENTER] Continuar"
+
+msgid "score.reason.squeletor"
+msgstr "ESQUELETO"
+
+msgid "score.reason.demonio"
+msgstr "DEMONIO"
+
+msgid "score.reason.the_wrapped"
+msgstr "THE WRAPPED"
+
+msgid "score.reason.jefe"
+msgstr "JEFE"
+
+msgid "score.reason.lucifer"
+msgstr "LUCIFER"
+
+msgid "score.reason.round_clear"
+msgstr "RONDA"
+
+msgid "score.reason.time_bonus"
+msgstr "BONO TIEMPO"
+
+msgid "score.reason.faith_orb"
+msgstr "FE"
+
+msgid "score.reason.faith_power"
+msgstr "PODER DE FE"
+
+msgid "rank.e"
+msgstr "Penitente"
+
+msgid "rank.d"
+msgstr "Alma Errante"
+
+msgid "rank.c"
+msgstr "Centinela Caído"
+
+msgid "rank.b"
+msgstr "Verdugo Celestial"
+
+msgid "rank.a"
+msgstr "Serafín de Guerra"
+
+msgid "rank.s"
+msgstr "Arcángel Supremo"
+
+msgid "rank.ss"
+msgstr "Trono Ardiente"
+
+msgid "rank.sss"
+msgstr "Mano de Dios"

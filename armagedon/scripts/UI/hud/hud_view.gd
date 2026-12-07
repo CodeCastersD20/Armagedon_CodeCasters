@@ -87,9 +87,6 @@ func _connect_sources() -> void:
 		_round_manager.round_time_changed.connect(_on_time_changed)
 		_round_manager.rest_time_changed.connect(_on_time_changed)
 	_score_manager = get_tree().get_first_node_in_group("score_manager") as ScoreManager
-	if _score_manager != null:
-		_score_manager.score_changed.connect(_on_score_changed)
-		_score_manager.combo_changed.connect(_on_combo_changed)
 	_apply_style()
 
 
@@ -155,19 +152,12 @@ func _build_gothic() -> void:
 	_score_block()
 
 
-## Placa arriba a la derecha: Score grande y, debajo, el combo (solo visible si hay combo).
+## Placa arriba a la derecha: medidor de estilo (Score, letra de combo, barra y feed).
 func _score_block() -> void:
 	var top_right: Container = _anchored(Control.PRESET_TOP_RIGHT, _plate())
-	var col := _vbox(top_right, 0)
-	var score_row := _hbox(col, 6)
-	score_row.alignment = BoxContainer.ALIGNMENT_END
-	if _style.show_captions:
-		_label(score_row, "", _style.label_score, _style.font_small, _style.color_dim)
-	var score_label := _label(score_row, "score", "0", _style.font_big - 10, _style.color_accent)
-	score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	var combo_label := _label(col, "combo", "", _style.font_small, _style.color_main)
-	combo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	combo_label.visible = false
+	var meter := HudStyleMeter.new()
+	top_right.add_child(meter)
+	meter.setup(_score_manager, _style)
 
 
 # ------------------------------------------------------------------- helpers UI
@@ -329,9 +319,6 @@ func _refresh_all() -> void:
 	_refresh_ammo()
 	_refresh_round()
 	_on_balance_changed(CurrencyManager.balance, 0)
-	if _score_manager != null:
-		_on_score_changed(_score_manager.get_score())
-		_on_combo_changed(_score_manager.get_combo_kills(), _score_manager.get_multiplier())
 	for node: Variant in _slots.values():
 		if node is HudBar:
 			(node as HudBar).snap()
@@ -463,17 +450,6 @@ func _on_balance_changed(new_balance: int, _delta: int) -> void:
 	if _style == null:
 		return
 	_set_text("shards", str(new_balance))
-
-
-func _on_score_changed(total: int) -> void:
-	_set_text("score", str(total))
-
-
-func _on_combo_changed(kills: int, multiplier: float) -> void:
-	var active: bool = kills > 0
-	_set_visible("combo", active)
-	if active:
-		_set_text("combo", "COMBO x%.1f  %d" % [multiplier, kills])
 
 
 # ------------------------------------------------------------ mira y poderes

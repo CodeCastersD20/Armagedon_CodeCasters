@@ -369,20 +369,86 @@ msgstr "Hold ENTER to skip"
 msgid "score.title"
 msgstr "YOU ESCAPED"
 
-msgid "score.final"
-msgstr "Score"
+msgid "score.subtitle"
+msgstr "You rose to Heaven  ·  Round %d  ·  %s"
 
 msgid "score.rank"
-msgstr "Rank"
+msgstr "RANK"
 
-msgid "score.round"
-msgstr "Round reached: %d"
+msgid "score.kills"
+msgstr "Kills (%d)"
+
+msgid "score.best_combo"
+msgstr "Best combo"
+
+msgid "score.rounds"
+msgstr "Rounds cleared"
+
+msgid "score.time_bonus"
+msgstr "Time bonus"
+
+msgid "score.faith"
+msgstr "Faith"
+
+msgid "score.total"
+msgstr "TOTAL"
 
 msgid "score.best"
-msgstr "Best Score: %d"
+msgstr "Best Score: %s"
 
 msgid "score.new_best"
-msgstr "New record!"
+msgstr "NEW RECORD!"
 
 msgid "score.continue"
-msgstr "Continue"
+msgstr "[ENTER] Continue"
+
+msgid "score.reason.squeletor"
+msgstr "SKELETON"
+
+msgid "score.reason.demonio"
+msgstr "DEMON"
+
+msgid "score.reason.the_wrapped"
+msgstr "THE WRAPPED"
+
+msgid "score.reason.jefe"
+msgstr "BOSS"
+
+msgid "score.reason.lucifer"
+msgstr "LUCIFER"
+
+msgid "score.reason.round_clear"
+msgstr "ROUND"
+
+msgid "score.reason.time_bonus"
+msgstr "TIME BONUS"
+
+msgid "score.reason.faith_orb"
+msgstr "FAITH"
+
+msgid "score.reason.faith_power"
+msgstr "FAITH POWER"
+
+msgid "rank.e"
+msgstr "Penitent"
+
+msgid "rank.d"
+msgstr "Wandering Soul"
+
+msgid "rank.c"
+msgstr "Fallen Sentinel"
+
+msgid "rank.b"
+msgstr "Celestial Executioner"
+
+msgid "rank.a"
+msgstr "War Seraph"
+
+msgid "rank.s"
+msgstr "Supreme Archangel"
+
+msgid "rank.ss"
+msgstr "Burning Throne"
+
+msgid "rank.sss"
+msgstr "Hand of God"

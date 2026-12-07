@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/UI/pause_menu.gd" id="1_pause"]
+[ext_resource type="Resource" path="res://data/default_settings.tres" id="2_settings"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
 bg_color = Color(0.08, 0.03, 0.03, 0.94)
@@ -17,9 +18,11 @@ corner_radius_bottom_left = 4
 [node name="PauseMenu" type="CanvasLayer"]
 layer = 20
 script = ExtResource("1_pause")
+default_settings = ExtResource("2_settings")
 
 [node name="Root" type="Control" parent="."]
 visible = false
+texture_filter = 1
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0

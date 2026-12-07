@@ -20,6 +20,7 @@ const SFX_POOL_SIZE: int = 16
 const DEFAULT_DUCK_AMOUNT: float = 0.3
 const DEFAULT_DUCK_SECONDS: float = 3.0
 const DUCK_FADE_SECONDS: float = 0.25
+const PAUSE_MUSIC_FACTOR: float = 0.45
 ## Por debajo de este nivel se trata como silencio (linear_to_db(0.0) es -inf).
 const SILENCE_DB: float = -80.0
 const CIRCLE_1_MAX_ROUND: int = 10
@@ -79,6 +80,7 @@ var _duck_factor: float = 1.0
 var _duck_tween: Tween
 ## Multiplicador de fade-out sobre Music (p. ej. entrada dramática del jefe).
 var _music_fade_factor: float = 1.0
+var _pause_factor: float = 1.0
 var _fade_tween: Tween
 var _music_mode: MusicMode = MusicMode.NONE
 var _last_circle_track: AudioStream
@@ -337,13 +339,19 @@ func get_bus_volume(bus_name: String) -> float:
 	return float(_bus_linear.get(bus_name, 1.0))
 
 
+## Atenúa sutilmente la música mientras el juego está en pausa sin alterar el volumen guardado.
+func set_pause_attenuation(is_paused: bool) -> void:
+	_pause_factor = PAUSE_MUSIC_FACTOR if is_paused else 1.0
+	_apply_bus_volume(BUS_MUSIC)
+
+
 func _apply_bus_volume(bus_name: String) -> void:
 	var index: int = AudioServer.get_bus_index(bus_name)
 	if index == -1:
 		return
 	var linear: float = float(_bus_linear.get(bus_name, 1.0))
 	if bus_name == BUS_MUSIC:
-		linear *= _duck_factor * _music_fade_factor
+		linear *= _duck_factor * _music_fade_factor * _pause_factor
 	AudioServer.set_bus_volume_db(index, SILENCE_DB if linear <= 0.0 else linear_to_db(linear))
 
 

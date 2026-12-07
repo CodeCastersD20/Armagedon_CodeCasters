@@ -11,12 +11,23 @@ const COLOR_PANEL_PRESSED := Color(0.210, 0.118, 0.130, 1.0)
 const COLOR_PANEL_DISABLED := Color(0.059, 0.043, 0.059, 0.84)
 const COLOR_IRON_BORDER := Color(0.227, 0.165, 0.196, 1.0)
 const COLOR_IRON_DIM := Color(0.175, 0.128, 0.152, 0.72)
+const COLOR_IRON_DARK := Color(0.118, 0.094, 0.106, 1.0)
+const COLOR_IRON_RIVET := Color(0.325, 0.259, 0.278, 1.0)
 const COLOR_GOLD := Color(0.831, 0.635, 0.298, 1.0)
 const COLOR_GOLD_BRIGHT := Color(0.953, 0.784, 0.365, 1.0)
 const COLOR_CRIMSON := Color(0.769, 0.169, 0.192, 1.0)
 const COLOR_CRIMSON_BG := Color(0.275, 0.068, 0.086, 0.96)
 const COLOR_CRIMSON_HOVER := Color(0.390, 0.095, 0.115, 0.98)
 const COLOR_AMBER := Color(0.902, 0.545, 0.188, 1.0)
+const COLOR_FIRE_GLOW := Color(1.0, 0.486, 0.141, 1.0)
+const COLOR_FIRE_EMBER := Color(0.957, 0.620, 0.196, 1.0)
+const COLOR_EMBER_CORE := Color(1.0, 0.855, 0.392, 1.0)
+const COLOR_EMBER_SHADOW := Color(1.0, 0.349, 0.055, 0.85)
+const COLOR_EMBER_DIM := Color(0.561, 0.369, 0.184, 0.88)
+const COLOR_CHARCOAL := Color(0.094, 0.078, 0.094, 0.96)
+const COLOR_PARCHMENT := Color(0.945, 0.875, 0.745, 1.0)
+const COLOR_ICON_UNAFFORDABLE := Color(0.66, 0.58, 0.56, 0.92)
+const COLOR_ICON_CONSUMED := Color(0.54, 0.49, 0.49, 0.86)
 const COLOR_SPECTRAL_CYAN := Color(0.306, 0.804, 0.769, 1.0)
 const COLOR_CYAN_BG := Color(0.065, 0.165, 0.180, 0.92)
 const COLOR_BONE_TEXT := Color(0.937, 0.902, 0.847, 1.0)
@@ -71,6 +82,55 @@ static func make_asym_box(
 	box.border_width_top = top_w
 	box.border_width_right = right_w
 	box.border_width_bottom = bottom_w
+	return box
+
+
+## Crea un StyleBoxTexture 9-slice PSX con márgenes independientes de textura y contenido.
+static func make_nine_slice_box(
+	tex: Texture2D,
+	modulate: Color,
+	tex_l: float,
+	tex_t: float,
+	tex_r: float,
+	tex_b: float,
+	pad_l: float,
+	pad_t: float,
+	pad_r: float,
+	pad_b: float
+) -> StyleBoxTexture:
+	var box := StyleBoxTexture.new()
+	box.texture = tex
+	box.modulate_color = modulate
+	box.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	box.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	box.texture_margin_left = tex_l
+	box.texture_margin_top = tex_t
+	box.texture_margin_right = tex_r
+	box.texture_margin_bottom = tex_b
+	box.content_margin_left = pad_l
+	box.content_margin_top = pad_t
+	box.content_margin_right = pad_r
+	box.content_margin_bottom = pad_b
+	return box
+
+
+## Crea un StyleBoxTexture PSX en modo TILE con modulación y márgenes de 9-slice opcionales.
+static func make_textured_box(
+	tex: Texture2D, modulate: Color, tex_margin: float = 0.0, pad_x: float = 6.0, pad_y: float = 4.0
+) -> StyleBoxTexture:
+	var box := StyleBoxTexture.new()
+	box.texture = tex
+	box.modulate_color = modulate
+	box.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	box.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	box.texture_margin_left = tex_margin
+	box.texture_margin_right = tex_margin
+	box.texture_margin_top = tex_margin
+	box.texture_margin_bottom = tex_margin
+	box.content_margin_left = pad_x
+	box.content_margin_right = pad_x
+	box.content_margin_top = pad_y
+	box.content_margin_bottom = pad_y
 	return box
 
 

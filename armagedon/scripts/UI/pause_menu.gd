@@ -3,14 +3,21 @@ extends CanvasLayer
 ## Menú de pausa con Configuración en borrador (General, Gráficos, Controles) y diálogo de guardado.
 
 const PLAY_MENU_SCENE_PATH: String = "res://scenes/UI/PlayMenu.tscn"
+const DEFAULT_SETTINGS_PATH: String = "res://data/default_settings.tres"
 const BUS_MASTER: String = "Master"
+
+@export var default_settings: SettingsData
 
 var _dirty: bool = false
 var _draft: Dictionary = {}
 var _listening_action: StringName = &""
 var _binding_buttons: Dictionary = {}
+var _settings_data: SettingsData
+var _theme_builder: PauseThemeBuilder
 
 @onready var _root: Control = $Root
+@onready var _backdrop: ColorRect = $Root/Backdrop
+@onready var _panel: PanelContainer = $Root/Center/Panel
 @onready var _main_panel: VBoxContainer = $Root/Center/Panel/Margin/MainPanel
 @onready var _settings_panel: VBoxContainer = $Root/Center/Panel/Margin/SettingsPanel
 @onready var _unsaved_panel: VBoxContainer = $Root/Center/Panel/Margin/UnsavedPanel
@@ -78,11 +85,18 @@ func _ready() -> void:
 
 	_setup_graphics_tab()
 	_setup_controls_tab()
+	_init_settings_data()
+	_theme_builder = PauseThemeBuilder.new()
+	_theme_builder.apply_to_pause_menu(
+		_root, _backdrop, _panel, _main_panel, _settings_panel, _unsaved_panel, _tabs
+	)
+	_apply_binding_row_styles()
 	_load_draft_from_saved()
 	_sync_ui_from_draft()
 
 
 func _exit_tree() -> void:
+	AudioManager.set_pause_attenuation(false)
 	if LocalizationManager.language_changed.is_connected(_on_language_changed):
 		LocalizationManager.language_changed.disconnect(_on_language_changed)
 
@@ -128,7 +142,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not event.is_action_pressed("ui_cancel"):
+	if not (event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause")):
 		return
 	var shop_ui := get_tree().get_first_node_in_group("shop_ui") as ShopUI
 	if shop_ui != null and shop_ui.is_open():
@@ -153,6 +167,7 @@ func pause() -> void:
 	_unsaved_panel.visible = false
 	_root.visible = true
 	get_tree().paused = true
+	AudioManager.set_pause_attenuation(true)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_resume_button.grab_focus()
 
@@ -164,6 +179,7 @@ func resume() -> void:
 	_unsaved_panel.visible = false
 	_settings_panel.visible = false
 	get_tree().paused = false
+	AudioManager.set_pause_attenuation(false)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -214,10 +230,35 @@ func _close_settings_to_main() -> void:
 
 
 func _return_to_menu() -> void:
+	AudioManager.set_pause_attenuation(false)
 	get_tree().paused = false
 	Engine.time_scale = 1.0
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().change_scene_to_file(PLAY_MENU_SCENE_PATH)
+
+
+func _init_settings_data() -> void:
+	var base: SettingsData = default_settings
+	if base == null and ResourceLoader.exists(DEFAULT_SETTINGS_PATH):
+		base = load(DEFAULT_SETTINGS_PATH) as SettingsData
+	_settings_data = base.duplicate() as SettingsData if base != null else SettingsData.new()
+	if _settings_data.load_from_disk() and _settings_data.has_saved_audio:
+		AudioManager.set_bus_volume(BUS_MASTER, _settings_data.master_volume)
+		AudioManager.set_bus_volume(AudioManager.BUS_MUSIC, _settings_data.music_volume)
+		AudioManager.set_bus_volume(AudioManager.BUS_SFX, _settings_data.sfx_volume)
+		AudioManager.set_bus_volume(AudioManager.BUS_VOICE, _settings_data.voice_volume)
+
+
+func _apply_binding_row_styles() -> void:
+	if _theme_builder == null:
+		return
+	for row: Node in _bindings_list.get_children():
+		if row.get_child_count() < 2:
+			continue
+		var lbl := row.get_child(0) as Label
+		var btn := row.get_child(1) as Button
+		if lbl != null and btn != null:
+			_theme_builder.style_binding_row(lbl, btn)
 
 
 func _load_draft_from_saved() -> void:
@@ -253,6 +294,18 @@ func _apply_draft() -> void:
 			_draft.get("bindings", {}) as Dictionary,
 		)
 	)
+	if _settings_data != null:
+		_settings_data.master_volume = float(_draft["master"])
+		_settings_data.music_volume = float(_draft["music"])
+		_settings_data.sfx_volume = float(_draft["sfx"])
+		_settings_data.voice_volume = float(_draft["voice"])
+		_settings_data.mouse_sensitivity = float(_draft["mouse_sensitivity"])
+		_settings_data.window_mode = str(_draft["window_mode"])
+		_settings_data.resolution = _draft["resolution"] as Vector2i
+		_settings_data.fps_limit = int(_draft["fps_limit"])
+		_settings_data.vsync_enabled = bool(_draft["vsync"])
+		_settings_data.language = str(_draft["language"])
+		_settings_data.save_to_disk()
 
 
 func _bind_volume_slider(slider: HSlider, value_label: Label, draft_key: String) -> void:

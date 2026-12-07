@@ -126,9 +126,8 @@ func _build() -> void:
 	_prompt.flat = true
 	_prompt.focus_mode = Control.FOCUS_NONE
 	_prompt.text = tr("score.continue")
-	if STYLE.font_text != null:
-		_prompt.add_theme_font_override("font", STYLE.font_text)
-	_prompt.add_theme_font_size_override("font_size", roundi(11.0 * STYLE.font_text_scale))
+	# Fuente del proyecto (la de la tienda y los menús); las del HUD son solo del jugador.
+	_prompt.add_theme_font_size_override("font_size", 11)
 	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		_prompt.add_theme_color_override(state, STYLE.color_accent)
 	_prompt.add_theme_color_override("font_outline_color", STYLE.color_outline)
@@ -254,16 +253,13 @@ func _span_width(label: Label, top: float) -> void:
 	label.offset_bottom = top
 
 
-func _label(parent: Node, text: String, size: int, color: Color, numbers: bool) -> Label:
+func _label(parent: Node, text: String, size: int, color: Color, _numbers: bool) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var font: Font = STYLE.font_numbers if numbers else STYLE.font_text
-	if font != null:
-		label.add_theme_font_override("font", font)
-	var scale_factor: float = 1.0 if numbers else maxf(STYLE.font_text_scale, 0.5)
-	label.add_theme_font_size_override("font_size", roundi(float(size) * scale_factor))
+	# Fuente del proyecto (la de la tienda y los menús); las del HUD son solo del jugador.
+	label.add_theme_font_size_override("font_size", size)
 	label.add_theme_color_override("font_color", color)
 	label.add_theme_color_override("font_outline_color", STYLE.color_outline)
 	label.add_theme_constant_override("outline_size", STYLE.outline_size + 1)

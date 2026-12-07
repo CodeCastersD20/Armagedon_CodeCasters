@@ -44,7 +44,7 @@ import/blender/enabled=false
 
 [gui]
 
-theme/custom_font="res://assets/fonts/PixelifySans.ttf"
+theme/custom_font="res://assets/fonts/RetroByte.ttf"
 
 [input]
 

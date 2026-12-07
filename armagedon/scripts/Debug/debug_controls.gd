@@ -748,6 +748,9 @@ func _on_shop_font_pressed(font_path: String, size_scale: float = 1.0) -> void:
 	if font == null:
 		push_warning("DebugControls: no se pudo cargar fuente %s" % font_path)
 		return
+	# Fuente de toda la UI (menús, pausa, opciones, puntuación...). El HUD del jugador no cambia:
+	# fija sus propias fuentes (data/ui/hud/).
+	ThemeDB.get_default_theme().default_font = font
 	var shop_ui := get_tree().get_first_node_in_group("shop_ui") as ShopUI
 	if shop_ui != null:
 		shop_ui.set_font(font, size_scale)

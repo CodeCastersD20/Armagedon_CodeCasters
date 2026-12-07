@@ -587,6 +587,8 @@ Cada columna se evalúa de forma independiente al morir el enemigo (un mismo ene
 - Low-poly PSX: modelos de 300–1,200 triángulos, texturas de 256–500 px.
 - Resolución interna 640×480 o 320×240, Nearest-Neighbor, vertex snapping, dithering. Detalles de compatibilidad y rendimiento en §17.8 y §17.9.
 - Paleta: rojos y negros del Infierno, dorado para Zahariel y lo divino, azul para el Mercante.
+- **Fuentes:** la interfaz (menús, pausa, opciones, tienda, Score) usa la fuente del proyecto, **RetroByte**; el HUD del jugador usa las suyas (`data/ui/hud/gothic.tres`). Quitar el suavizado al importar las fuentes pixel se probó y se descartó: se veían peor.
+- **Interfaz en alta resolución:** la ventana escala en modo `canvas_items` con 640×360 como tamaño base. La interfaz (HUD, menús, tienda) se dibuja a la resolución real de la pantalla, con letras finas. El 3D se renderiza cerca de la resolución interna (escalado 3D, ahorro en iGPU) y `PsxPostProcess`, en una capa por debajo de toda la interfaz, lo pixela a 640×360 con dithering.
 - **Terror analógico (zona secreta, §7.4):** un shader de pantalla imita una cinta VHS vieja (líneas de escaneo, *tracking* que tiembla en bandas, ruido, aberración cromática, sangrado de color, tonos desaturados verdosos/sepia, viñeta y tirones de imagen ocasionales). Solo se activa en la zona secreta y se suma al dither PSX.
 
 | Uso | Autor / Pack | Licencia |
@@ -616,7 +618,8 @@ Cada columna se evalúa de forma independiente al morir el enemigo (un mismo ene
 | `SFX_Grace_Shatter` | matthewHoldenSound — Crystal class shatter (freesound 542565) | CC0 |
 | Bon, búnker K-9 y marca *Bunny Smiles* (jefe secreto, §7.4) | Martin Walls — *The Walten Files*; modelo base `K9 Bon` (autor **[PENDIENTE]**), reducido a PSX | **Permiso del creador** para usarlos en el juego (la prueba la conserva Sadrach) |
 | Logo «Armageddon» (pantalla de inicio) | Recortado del concept art del equipo (`assets/textures/ui/title_logo.png`) | Propio |
-| Fuente de texto (UI) | Pixelify Sans — The Pixelify Sans Project Authors (`assets/fonts/`) | OFL 1.1 |
+| Fuente de las interfaces (menús, pausa, opciones, tienda, Score) | RetroByte — Igor Ovsyannykov (`assets/fonts/RetroByte.ttf`) | **[PENDIENTE]** confirmar licencia (no hay archivo de licencia en el repo) |
+| Fuente de texto anterior (UI) | Pixelify Sans — The Pixelify Sans Project Authors (`assets/fonts/`) | OFL 1.1 |
 | Fuente de números (HUD) | Jersey 10 — The Soft Type Project Authors (`assets/fonts/`) | OFL 1.1 |
 
 ---

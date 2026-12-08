@@ -42,6 +42,9 @@ msgstr "Back"
 msgid "menu.loading"
 msgstr "Falling into Hell..."
 
+msgid "menu.credits"
+msgstr "Credits"
+
 msgid "menu.quit"
 msgstr "Quit"
 
@@ -458,3 +461,54 @@ msgstr "Burning Throne"
 
 msgid "rank.sss"
 msgstr "Hand of God"
+
+msgid "credits.game_title"
+msgstr "ARMAGEDDON"
+
+msgid "credits.title"
+msgstr "CREDITS"
+
+msgid "credits.section_team"
+msgstr "CORE TEAM · CODECASTERS"
+
+msgid "credits.section_production"
+msgstr "PRODUCTION, TECH & RESOURCES"
+
+msgid "credits.role_sadrach"
+msgstr "Architecture, Bosses, Audio & Core Systems"
+
+msgid "credits.role_erick"
+msgstr "Coliseum Arena, Shop, HUD & PSX UI"
+
+msgid "credits.role_adrian"
+msgstr "Combat, Weapons, Enemies & Rounds"
+
+msgid "credits.role_adriana"
+msgstr "Audio SFX, Design, Documentation & QA"
+
+msgid "credits.studio_label"
+msgstr "STUDIO"
+
+msgid "credits.studio_subtitle"
+msgstr "Independent Development Team"
+
+msgid "credits.engine_label"
+msgstr "ENGINE & TOOLS"
+
+msgid "credits.engine_body"
+msgstr "Godot Engine 4.7, Blender, Aseprite & audio tools."
+
+msgid "credits.audio_label"
+msgstr "AUDIO & SOUNDTRACK"
+
+msgid "credits.audio_body"
+msgstr "Original music and project SFX."
+
+msgid "credits.thanks_label"
+msgstr "SPECIAL THANKS"
+
+msgid "credits.thanks_body"
+msgstr "Playtesters, mentors & Universidad Tecnológica de Hermosillo."
+
+msgid "credits.back"
+msgstr "[ ESC ] BACK"

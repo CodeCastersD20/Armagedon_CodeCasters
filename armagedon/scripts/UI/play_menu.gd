@@ -4,7 +4,7 @@ extends Control
 ## para descender". Al aceptar, el logo sube y aparece el menú (Jugar, Configuración, Salir);
 ## Jugar abre los slots y carga la partida con la caída por el abismo + brasas.
 
-enum State { SPLASH, MENU, SLOTS, CONFIRM_DELETE, SETTINGS, LOADING }
+enum State { SPLASH, MENU, SLOTS, CONFIRM_DELETE, SETTINGS, CREDITS, LOADING }
 
 const MAIN_SCENE_PATH: String = "res://scenes/main.tscn"
 ## Cinemática "Descenso al abismo": solo la primera vez que se juega en el slot (GDD §15).
@@ -38,6 +38,7 @@ var _ember_speeds: Array[float] = []
 @onready var _menu_box: CenterContainer = $Center
 @onready var _play_button: Button = $Center/VBox/PlayButton
 @onready var _settings_button: Button = $Center/VBox/SettingsButton
+@onready var _credits_button: Button = $Center/VBox/CreditsButton
 @onready var _quit_button: Button = $Center/VBox/QuitButton
 @onready var _slot_box: CenterContainer = $SlotCenter
 @onready var _back_button: Button = $SlotCenter/VBox/BackButton
@@ -53,6 +54,7 @@ var _ember_speeds: Array[float] = []
 @onready var _title_stage: TitleStage = $Stage/Viewport/TitleStage
 @onready var _settings_box: CenterContainer = $SettingsCenter
 @onready var _settings: SettingsPanel = $SettingsCenter/Panel/Margin/SettingsPanel
+@onready var _credits: CreditsScreen = $CreditsScreen
 @onready var _logo: TextureRect = $Logo
 @onready var _press_start: Label = $PressStart
 @onready var _stage: SubViewportContainer = $Stage
@@ -70,10 +72,13 @@ func _ready() -> void:
 	_build_embers_once()
 	_slot_box.visible = false
 	_settings_box.visible = false
+	_credits.visible = false
 	_menu_box.visible = false
 	_play_button.pressed.connect(_open_slot_selector)
 	_settings_button.pressed.connect(_open_settings)
 	_settings.closed.connect(_close_settings)
+	_credits_button.pressed.connect(_open_credits)
+	_credits.closed.connect(_close_credits)
 	_quit_button.pressed.connect(_on_quit_pressed)
 	_back_button.pressed.connect(_close_slot_selector)
 	_confirm_box.visible = false
@@ -120,6 +125,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			if event.is_action_pressed("ui_cancel"):
 				get_viewport().set_input_as_handled()
 				_settings.handle_cancel()
+		State.CREDITS:
+			if event.is_action_pressed("ui_cancel"):
+				get_viewport().set_input_as_handled()
+				_credits.close()
 
 
 ## Cualquier tecla, botón del mouse o del mando (sin repeticiones ni movimiento) abre el menú.
@@ -187,6 +196,20 @@ func _close_settings() -> void:
 	_logo.visible = true
 	_menu_box.visible = true
 	_settings_button.grab_focus()
+
+
+func _open_credits() -> void:
+	_state = State.CREDITS
+	_menu_box.visible = false
+	_logo.visible = false
+	_credits.open()
+
+
+func _close_credits() -> void:
+	_state = State.MENU
+	_logo.visible = true
+	_menu_box.visible = true
+	_credits_button.grab_focus()
 
 
 func _open_slot_selector() -> void:

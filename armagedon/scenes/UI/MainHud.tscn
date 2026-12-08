@@ -9,6 +9,7 @@
 [node name="MainHud" type="Node2D" unique_id=77760244]
 
 [node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=486325349]
+layer = -119
 offset = Vector2(-5, 0)
 transform = Transform2D(1, 0, 0, 1, -5, 0)
 

@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/analog_horror.gdshader" id="1_shader"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_horror"]
+shader = ExtResource("1_shader")
+shader_parameter/amount = 0.6
+shader_parameter/scanline_strength = 0.07
+shader_parameter/scanline_count = 240.0
+shader_parameter/noise_strength = 0.035
+shader_parameter/aberration = 0.0015
+shader_parameter/tracking_strength = 0.003
+shader_parameter/desaturation = 0.3
+shader_parameter/tint = Color(0.92, 1, 0.86, 1)
+shader_parameter/vignette = 0.3
+shader_parameter/tear_chance = 0.02
+
+[node name="AnalogHorror" type="CanvasLayer"]
+layer = 99
+
+[node name="Screen" type="ColorRect" parent="."]
+material = SubResource("ShaderMaterial_horror")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2

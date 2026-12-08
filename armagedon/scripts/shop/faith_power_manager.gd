@@ -455,7 +455,7 @@ func _emit_slot_timer_if_changed(slot_index: int) -> void:
 func _init_screen_vfx() -> void:
 	_vfx_layer = CanvasLayer.new()
 	_vfx_layer.name = "FaithVfxLayer"
-	_vfx_layer.layer = 4
+	_vfx_layer.layer = -116
 	add_child(_vfx_layer)
 
 	_vfx_mat = ShaderMaterial.new()

@@ -293,12 +293,12 @@ static func _compute_aabb(root: Node3D) -> AABB:
 		if node is MeshInstance3D:
 			var mi := node as MeshInstance3D
 			if mi.mesh != null:
-				var tr: AABB = xform * mi.get_aabb()
+				var transformed: AABB = xform * mi.get_aabb()
 				if not has_bounds:
-					result = tr
+					result = transformed
 					has_bounds = true
 				else:
-					result = result.merge(tr)
+					result = result.merge(transformed)
 		for child: Node in node.get_children():
 			if child is Node3D:
 				var c3 := child as Node3D

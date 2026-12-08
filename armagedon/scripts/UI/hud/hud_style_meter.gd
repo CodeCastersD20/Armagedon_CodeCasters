@@ -96,7 +96,7 @@ func _build() -> void:
 		_feed_labels.append(line)
 
 
-func _make_label(parent: Node, text: String, size: int, color: Color, numbers: bool) -> Label:
+func _make_label(parent: Node, text: String, font_size: int, color: Color, numbers: bool) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -104,7 +104,7 @@ func _make_label(parent: Node, text: String, size: int, color: Color, numbers: b
 	if font != null:
 		label.add_theme_font_override("font", font)
 	var scale_factor: float = 1.0 if numbers else maxf(_style.font_text_scale, 0.5)
-	label.add_theme_font_size_override("font_size", roundi(float(size) * scale_factor))
+	label.add_theme_font_size_override("font_size", roundi(float(font_size) * scale_factor))
 	label.add_theme_color_override("font_color", color)
 	label.add_theme_color_override("font_outline_color", _style.color_outline)
 	label.add_theme_constant_override("outline_size", _style.outline_size + 1)

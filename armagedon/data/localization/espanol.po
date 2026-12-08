@@ -243,6 +243,12 @@ msgstr "JEFE"
 msgid "seal.prompt"
 msgstr "[F] Romper el sello"
 
+msgid "seal.secret_prompt"
+msgstr "[F] ¿Seguir la interferencia?"
+
+msgid "secret.door_prompt"
+msgstr "[F] Abrir la puerta"
+
 msgid "circle.0"
 msgstr "1. LIMBO"
 

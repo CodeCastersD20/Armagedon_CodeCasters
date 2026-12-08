@@ -74,7 +74,7 @@ script = ExtResource("25_debugview")
 script = ExtResource("26_feathers")
 
 [node name="SlideOverlay" type="CanvasLayer" parent="."]
-layer = 1
+layer = -119
 
 [node name="SpeedLines" type="ColorRect" parent="SlideOverlay"]
 anchors_preset = 15
@@ -86,7 +86,7 @@ mouse_filter = 2
 material = SubResource("ShaderMaterial_slide")
 
 [node name="StunOverlay" type="CanvasLayer" parent="."]
-layer = 2
+layer = -118
 
 [node name="StunRect" type="ColorRect" parent="StunOverlay"]
 anchors_preset = 15

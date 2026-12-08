@@ -5,6 +5,16 @@
 [ext_resource type="FontFile" path="res://assets/fonts/Pixelta.ttf" id="3_text"]
 [ext_resource type="Texture2D" path="res://assets/ui/pause/blood_pentagram.png" id="4_pentagram"]
 [ext_resource type="Texture2D" path="res://assets/ui/shop/panel_wood_iron.png" id="5_panel_iron"]
+[ext_resource type="Texture2D" path="res://assets/ui/hud/hp_orb_under.png" id="6_orb_under"]
+[ext_resource type="Texture2D" path="res://assets/ui/hud/hp_orb_progress.png" id="7_orb_prog"]
+[ext_resource type="Texture2D" path="res://assets/ui/hud/hp_orb_over.png" id="8_orb_over"]
+[ext_resource type="Texture2D" path="res://assets/ui/hud/icon_faith_cross.png" id="9_faith_cross"]
+[ext_resource type="Texture2D" path="res://assets/ui/hud/faith_bar_under.png" id="10_faith_under"]
+[ext_resource type="Texture2D" path="res://assets/ui/hud/faith_bar_progress.png" id="11_faith_prog"]
+[ext_resource type="Texture2D" path="res://assets/ui/hud/faith_bar_over.png" id="12_faith_over"]
+[ext_resource type="Texture2D" path="res://assets/ui/hud/stamina_pip_under.png" id="13_stam_under"]
+[ext_resource type="Texture2D" path="res://assets/ui/hud/stamina_pip_progress.png" id="14_stam_prog"]
+[ext_resource type="Texture2D" path="res://assets/ui/hud/stamina_pip_over.png" id="15_stam_over"]
 
 [resource]
 script = ExtResource("1_style")
@@ -22,10 +32,20 @@ color_faith = Color(0.32, 0.72, 1, 1)
 color_accent = Color(0.9, 0.72, 0.34, 1)
 color_bg = Color(0.06, 0.03, 0.04, 0.84)
 color_dim = Color(1, 1, 1, 0.28)
-bar_slant = 0.0
+bar_slant = 4.0
+orb_under_texture = ExtResource("6_orb_under")
+orb_progress_texture = ExtResource("7_orb_prog")
+orb_over_texture = ExtResource("8_orb_over")
+faith_under_texture = ExtResource("10_faith_under")
+faith_progress_texture = ExtResource("11_faith_prog")
+faith_over_texture = ExtResource("12_faith_over")
+stamina_under_texture = ExtResource("13_stam_under")
+stamina_progress_texture = ExtResource("14_stam_prog")
+stamina_over_texture = ExtResource("15_stam_over")
 iron_plate_texture = ExtResource("5_panel_iron")
 score_watermark_texture = ExtResource("4_pentagram")
 score_watermark_alpha = 0.18
+icon_faith_cross = ExtResource("9_faith_cross")
 show_icons = true
 show_captions = false
 powers_scale = 1.0

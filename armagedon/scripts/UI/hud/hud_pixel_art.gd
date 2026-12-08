@@ -233,32 +233,33 @@ static func _build_orb_progress() -> ImageTexture:
 static func _build_orb_over() -> ImageTexture:
 	var img: Image = _new_img(ORB_SIZE, ORB_SIZE)
 	var c: float = float(ORB_SIZE - 1) * 0.5
-	var iron_dark := Color(0.08, 0.06, 0.07, 1.0)
-	var iron_mid := Color(0.26, 0.22, 0.24, 1.0)
-	var iron_hi := Color(0.50, 0.44, 0.44, 1.0)
-	var iron_rust := Color(0.38, 0.23, 0.18, 1.0)
+	var iron_dark := Color(0.06, 0.04, 0.05, 1.0)
+	var iron_mid := Color(0.28, 0.25, 0.26, 1.0)
+	var iron_hi := Color(0.54, 0.49, 0.47, 1.0)
+	var iron_rust := Color(0.40, 0.24, 0.16, 1.0)
+	var rivet_col := Color(0.68, 0.58, 0.46, 1.0)
 
-	# Anillo de hierro envejecido con bisel y remaches.
+	# Aro circular limpio de hierro envejecido (sin púas ni calaveras externas).
 	for y: int in ORB_SIZE:
 		for x: int in ORB_SIZE:
 			var dx: float = float(x) - c
 			var dy: float = float(y) - c
 			var dist: float = sqrt(dx * dx + dy * dy)
-			if dist < 17.5 or dist > 23.4:
+			if dist < 17.8 or dist > 23.2:
 				continue
 			var b: float = _bayer(x, y)
 			var top_lit: float = clampf((-dy * 0.65 - dx * 0.35) / 22.0 + 0.5, 0.0, 1.0)
-			if dist < 18.5 or dist > 22.4:
+			if dist < 18.8 or dist > 22.2:
 				img.set_pixel(x, y, iron_dark)
-			elif dist >= 19.4 and dist <= 21.2 and top_lit + (b - 0.5) * 0.25 > 0.56:
+			elif dist >= 19.6 and dist <= 21.1 and top_lit + (b - 0.5) * 0.24 > 0.54:
 				img.set_pixel(x, y, iron_hi)
-			elif (x + y * 3) % 7 == 0 and b > 0.55:
+			elif (x + y * 3) % 7 == 0 and b > 0.58:
 				img.set_pixel(x, y, iron_rust)
 			else:
 				img.set_pixel(x, y, iron_mid)
 
 	# Reflejo sutil de cristal arriba-izquierda dentro del orbe.
-	var glass := Color(1.0, 0.94, 0.88, 0.38)
+	var glass := Color(1.0, 0.94, 0.88, 0.40)
 	for pt: Vector2i in [
 		Vector2i(14, 14),
 		Vector2i(15, 13),
@@ -269,51 +270,15 @@ static func _build_orb_over() -> ImageTexture:
 	]:
 		_set_px(img, pt.x, pt.y, glass)
 
-	# Puntas metálicas y remaches en los 8 ejes del anillo de hierro.
-	for i: int in 8:
-		var ang: float = float(i) * (TAU / 8.0) - PI * 0.5
-		var cos_a: float = cos(ang)
-		var sin_a: float = sin(ang)
-		var long_spike: bool = i % 2 == 0
-		var r_end: float = 24.4 if long_spike else 23.6
-		var rx: int = roundi(c + cos_a * 20.4)
-		var ry: int = roundi(c + sin_a * 20.4)
-		_set_px(img, rx, ry, Color(0.76, 0.64, 0.48, 1.0))
+	# 4 remaches sutiles embutidos en los ejes cardinales (dentro del aro, silueta limpia).
+	for i: int in 4:
+		var ang: float = float(i) * (TAU / 4.0) - PI * 0.5
+		var rx: int = roundi(c + cos(ang) * 20.5)
+		var ry: int = roundi(c + sin(ang) * 20.5)
+		_set_px(img, rx, ry, rivet_col)
 		_set_px(img, rx + 1, ry + 1, iron_dark)
-		var sx: int = roundi(c + cos_a * r_end)
-		var sy: int = roundi(c + sin_a * r_end)
-		var mx: int = roundi(c + cos_a * (r_end - 1.2))
-		var my: int = roundi(c + sin_a * (r_end - 1.2))
-		_set_px(img, mx, my, iron_hi)
-		_set_px(img, sx, sy, iron_hi if long_spike else iron_mid)
 
-	# Mini calaveras góticas en el remate superior e izquierdo del marco.
-	_stamp_mini_skull(img, roundi(c) - 3, 0)
-	_stamp_mini_skull(img, 0, roundi(c) - 3)
 	return ImageTexture.create_from_image(img)
-
-
-static func _stamp_mini_skull(img: Image, ox: int, oy: int) -> void:
-	# Calavera pixel-art 7x6: borde oscuro, cráneo hueso luminoso y cuencas negras.
-	var rows: PackedStringArray = [
-		"..OOO..",
-		".OBBBO.",
-		"OBOOBOO",
-		"OBOOBOO",
-		".OBBBO.",
-		"..O.O..",
-	]
-	var bone := Color(0.90, 0.84, 0.72, 1.0)
-	var shade := Color(0.60, 0.52, 0.45, 1.0)
-	var dark := Color(0.05, 0.03, 0.04, 1.0)
-	for r: int in rows.size():
-		var line: String = rows[r]
-		for c_idx: int in line.length():
-			var ch: String = line[c_idx]
-			if ch == "O":
-				_set_px(img, ox + c_idx, oy + r, dark)
-			elif ch == "B":
-				_set_px(img, ox + c_idx, oy + r, shade if r >= 4 else bone)
 
 
 static func _build_bar_under(w: int, h: int, fill_col: Color) -> ImageTexture:
@@ -562,31 +527,32 @@ static func _build_scythe_icon() -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 
-## Cruz gótica/celeste afilada (16x16 Nearest) en azul cielo con contorno negro para Fe.
+## Cruz gótica/celeste pixel-art (16x16 Nearest) en azul cielo con contorno negro de 1 px.
 static func _build_faith_cross_icon() -> ImageTexture:
 	var s: int = 16
 	var img: Image = _new_img(s, s)
 	var rows: PackedStringArray = [
-		".......O........",
-		"......OWO.......",
-		".....OWBWO......",
-		"......OBO.......",
-		"..O...OBO...O...",
-		".OWO..OBO..OWO..",
-		"OWBBOOWBWOOBBWO.",
-		".OBBBBBWBBBBBO..",
-		"..OOOBBWBBOOO...",
-		"......OBO.......",
-		"......OBO.......",
-		".....OWBWO......",
-		"......OBO.......",
-		"......OBO.......",
-		".......O........",
+		"......OOOO......",
+		".....OWBBWO.....",
+		"......OBBO......",
+		"......OBBO......",
+		".OOOOOOBBOOOOOO.",
+		"OWBBBBWWWWBBBBWO",
+		"OBBBBBWWWWBBBBBO",
+		"ODDDDDDBBDDDDDDO",
+		".OOOOOOBBOOOOOO.",
+		"......OBBO......",
+		"......OBBO......",
+		"......OBBO......",
+		"......ODDO......",
+		".....OWDDWO.....",
+		"......OOOO......",
 		"................",
 	]
-	var dark := Color(0.04, 0.03, 0.05, 1.0)
-	var sky := Color(0.36, 0.78, 1.0, 1.0)
-	var hi := Color(0.78, 0.96, 1.0, 1.0)
+	var dark := Color(0.03, 0.02, 0.04, 1.0)
+	var sky := Color(0.32, 0.78, 1.0, 1.0)
+	var deep := Color(0.16, 0.52, 0.90, 1.0)
+	var hi := Color(0.84, 0.97, 1.0, 1.0)
 	for r: int in s:
 		var line: String = rows[r]
 		for c: int in s:
@@ -595,6 +561,8 @@ static func _build_faith_cross_icon() -> ImageTexture:
 				img.set_pixel(c, r, dark)
 			elif ch == "B":
 				img.set_pixel(c, r, sky)
+			elif ch == "D":
+				img.set_pixel(c, r, deep)
 			elif ch == "W":
 				img.set_pixel(c, r, hi)
 	return ImageTexture.create_from_image(img)

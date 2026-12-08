@@ -1,28 +1,30 @@
 class_name HudVitalsCluster
 extends Control
-## Multirrecurso gótico unificado (esquina inferior izquierda, #88):
-## - Orbe de Vida rojo sangre (z_index = 1) con marco de hierro, puntas y número en rojo brillante.
-## - Barra de Fe (arriba): cruz gótica celeste + barra azul cielo en riel de hierro de 2 px.
-## - Estamina (abajo): mini doble chevrón ámbar alineado con la cruz + 3 cargas en riel compartido
-##   del mismo ancho exacto que la barra de Fe (4 px de separación entre celdas).
+## Multirrecurso compacto con sprites pixel-art PSX (esquina inferior izquierda, #88):
+## - Orbe de Vida (TextureProgressBar FILL_BOTTOM_TO_TOP) con número de HP en rojo con contorno.
+## - Fe (arriba): cruz gótica + TextureProgressBar (FILL_LEFT_TO_RIGHT) + número azul claro.
+## - Estamina (abajo): 3 cargas TextureProgressBar (FILL_LEFT_TO_RIGHT) alineadas bajo la barra.
 
-const ORB_SIDE: float = 50.0
-const BARS_OFFSET_X: float = 51.0
-const ICON_SIDE: float = 14.0
+const ORB_SIDE: float = 58.0
+const BARS_OFFSET_X: float = 61.0
+const CROSS_SIZE := Vector2(18.0, 20.0)
 const ICON_GAP: int = 3
-const BAR_WIDTH: float = 84.0
-const FAITH_HEIGHT: float = 14.0
-const STAMINA_RAIL_HEIGHT: float = 12.0
-const BARS_SEPARATION: int = 5
+const FAITH_BAR_SIZE := Vector2(104.0, 18.0)
+const FAITH_NUM_WIDTH: float = 24.0
+const STAMINA_INDENT_X: int = 21
 const STAMINA_GAP: int = 4
-const BARS_TOTAL_WIDTH: float = ICON_SIDE + float(ICON_GAP) + BAR_WIDTH
+const BARS_SEPARATION: int = 4
+const BARS_TOTAL_WIDTH: float = (
+	CROSS_SIZE.x + float(ICON_GAP) + FAITH_BAR_SIZE.x + float(ICON_GAP) + FAITH_NUM_WIDTH
+)
 const TOTAL_SIZE := Vector2(BARS_OFFSET_X + BARS_TOTAL_WIDTH, ORB_SIDE)
 
-const COLOR_HP_NUMBER := Color(1.0, 0.28, 0.22, 1.0)
-const COLOR_HP_LOW := Color(1.0, 0.54, 0.18, 1.0)
+const COLOR_HP_NUMBER := Color(1.0, 0.24, 0.20, 1.0)
+const COLOR_HP_LOW := Color(1.0, 0.58, 0.18, 1.0)
 const LOW_HP_TINT := Color(1.0, 0.45, 0.18, 1.0)
+const COLOR_FAITH_TEXT := Color(0.46, 0.88, 1.0, 1.0)
 const STAMINA_FULL_TINT := Color(1.0, 1.0, 1.0, 1.0)
-const STAMINA_RECHARGE_TINT := Color(0.82, 0.56, 0.32, 0.94)
+const STAMINA_RECHARGE_TINT := Color(0.84, 0.62, 0.38, 0.94)
 
 var _style: HudStyleData
 var _hp_orb: TextureProgressBar
@@ -55,7 +57,7 @@ func setup(style: HudStyleData, override_font: Font = null, override_scale: floa
 	_kill_hp_pulse()
 	_is_low_hp = false
 
-	_build_fused_bars(override_font, override_scale)
+	_build_bars(override_font, override_scale)
 	_build_hp_orb(override_font, override_scale)
 
 
@@ -96,7 +98,7 @@ func set_stamina(current: float, maximum: float) -> void:
 		pip.tint_progress = STAMINA_FULL_TINT if fill >= 0.999 else STAMINA_RECHARGE_TINT
 
 
-func _build_fused_bars(override_font: Font, override_scale: float) -> void:
+func _build_bars(override_font: Font, override_scale: float) -> void:
 	_bars_column = VBoxContainer.new()
 	_bars_column.name = "BarsColumn"
 	_bars_column.z_index = 0
@@ -109,7 +111,7 @@ func _build_fused_bars(override_font: Font, override_scale: float) -> void:
 	_bars_column.add_theme_constant_override("separation", BARS_SEPARATION)
 	add_child(_bars_column)
 
-	# Fila de Fe: cruz celeste afilada a la izquierda + barra azul cielo en riel de hierro (2 px).
+	# Fila superior: cruz celeste + barra de Fe con sprites + número azul claro a la derecha.
 	var faith_row := HBoxContainer.new()
 	faith_row.name = "FaithRow"
 	faith_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -117,29 +119,23 @@ func _build_fused_bars(override_font: Font, override_scale: float) -> void:
 	faith_row.add_theme_constant_override("separation", ICON_GAP)
 	_bars_column.add_child(faith_row)
 
-	var faith_cross := _make_row_icon("FaithCrossIcon", _tex(&"faith_cross"))
+	var faith_cross := TextureRect.new()
+	faith_cross.name = "FaithCrossIcon"
+	faith_cross.texture = _tex(&"faith_cross")
+	faith_cross.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	faith_cross.custom_minimum_size = CROSS_SIZE
+	faith_cross.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	faith_cross.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	faith_cross.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	faith_cross.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	faith_row.add_child(faith_cross)
-
-	var faith_rail := PanelContainer.new()
-	faith_rail.name = "FaithRail"
-	faith_rail.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	faith_rail.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	faith_rail.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	faith_rail.custom_minimum_size = Vector2(BAR_WIDTH, FAITH_HEIGHT)
-	faith_rail.add_theme_stylebox_override("panel", _make_rail_style())
-	faith_row.add_child(faith_rail)
 
 	_faith_bar = TextureProgressBar.new()
 	_faith_bar.name = "FaithBar"
 	_faith_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_faith_bar.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_faith_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_faith_bar.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_faith_bar.nine_patch_stretch = true
-	_faith_bar.stretch_margin_left = 2
-	_faith_bar.stretch_margin_right = 2
-	_faith_bar.stretch_margin_top = 2
-	_faith_bar.stretch_margin_bottom = 2
+	_faith_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_faith_bar.nine_patch_stretch = false
 	_faith_bar.fill_mode = TextureProgressBar.FILL_LEFT_TO_RIGHT
 	_faith_bar.step = 0.01
 	_faith_bar.min_value = 0.0
@@ -147,44 +143,33 @@ func _build_fused_bars(override_font: Font, override_scale: float) -> void:
 	_faith_bar.value = 0.0
 	_faith_bar.texture_under = _tex(&"faith_under")
 	_faith_bar.texture_progress = _tex(&"faith_progress")
-	faith_rail.add_child(_faith_bar)
+	_faith_bar.texture_over = _tex(&"faith_over")
+	faith_row.add_child(_faith_bar)
 
-	_faith_value = _make_compact_label(
-		_faith_bar, "0", 9, Color(0.95, 0.99, 1.0, 1.0), override_font, override_scale
+	_faith_value = _make_label(
+		faith_row, "0", 14, COLOR_FAITH_TEXT, true, override_font, override_scale, 2
 	)
-	_faith_value.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_faith_value.offset_right = -3.0
-	_faith_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_faith_value.name = "FaithValue"
+	_faith_value.custom_minimum_size = Vector2(FAITH_NUM_WIDTH, 0.0)
+	_faith_value.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_faith_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_faith_value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 
-	# Fila de Estamina: doble chevrón ámbar alineado con la cruz + 3 celdas en riel compartido.
-	var stamina_line := HBoxContainer.new()
-	stamina_line.name = "StaminaLine"
-	stamina_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stamina_line.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	stamina_line.add_theme_constant_override("separation", ICON_GAP)
-	_bars_column.add_child(stamina_line)
-
-	var stamina_icon := _make_row_icon("StaminaChevronIcon", _tex(&"stamina_chevron"))
-	stamina_line.add_child(stamina_icon)
-
-	var stamina_rail := PanelContainer.new()
-	stamina_rail.name = "StaminaRail"
-	stamina_rail.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stamina_rail.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	stamina_rail.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	stamina_rail.custom_minimum_size = Vector2(BAR_WIDTH, STAMINA_RAIL_HEIGHT)
-	stamina_rail.add_theme_stylebox_override("panel", _make_rail_style())
-	stamina_line.add_child(stamina_rail)
+	# Fila inferior: 3 cargas de Estamina con sprites, alineadas al ancho de la barra de Fe.
+	var stamina_holder := MarginContainer.new()
+	stamina_holder.name = "StaminaRow"
+	stamina_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stamina_holder.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	stamina_holder.add_theme_constant_override("margin_left", STAMINA_INDENT_X)
+	_bars_column.add_child(stamina_holder)
 
 	_stamina_row = HBoxContainer.new()
 	_stamina_row.name = "StaminaPips"
 	_stamina_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stamina_row.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_stamina_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_stamina_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_stamina_row.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_stamina_row.add_theme_constant_override("separation", STAMINA_GAP)
-	stamina_rail.add_child(_stamina_row)
+	stamina_holder.add_child(_stamina_row)
 	_rebuild_stamina_pips(3)
 
 
@@ -195,9 +180,7 @@ func _build_hp_orb(override_font: Font, override_scale: float) -> void:
 	_hp_orb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hp_orb.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_hp_orb.position = Vector2.ZERO
-	_hp_orb.custom_minimum_size = Vector2(ORB_SIDE, ORB_SIDE)
-	_hp_orb.size = Vector2(ORB_SIDE, ORB_SIDE)
-	_hp_orb.nine_patch_stretch = true
+	_hp_orb.nine_patch_stretch = false
 	_hp_orb.fill_mode = TextureProgressBar.FILL_BOTTOM_TO_TOP
 	_hp_orb.step = 0.01
 	_hp_orb.min_value = 0.0
@@ -209,32 +192,12 @@ func _build_hp_orb(override_font: Font, override_scale: float) -> void:
 	add_child(_hp_orb)
 
 	_hp_label = _make_label(
-		_hp_orb, "100", 22, COLOR_HP_NUMBER, true, override_font, override_scale
+		_hp_orb, "100", 22, COLOR_HP_NUMBER, true, override_font, override_scale, 2
 	)
 	_hp_label.name = "HpValue"
 	_hp_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hp_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-
-
-func _make_row_icon(node_name: String, tex: Texture2D) -> TextureRect:
-	var rect := TextureRect.new()
-	rect.name = node_name
-	rect.texture = tex
-	rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	rect.custom_minimum_size = Vector2(ICON_SIDE, ICON_SIDE)
-	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	rect.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return rect
-
-
-func _make_rail_style() -> StyleBoxFlat:
-	var box := ShopTheme.make_box(
-		Color(0.05, 0.03, 0.04, 0.92), Color(0.28, 0.23, 0.25, 1.0), 2, 1.0, 1.0, false
-	)
-	return box
 
 
 func _rebuild_stamina_pips(count: int) -> void:
@@ -247,13 +210,7 @@ func _rebuild_stamina_pips(count: int) -> void:
 		pip.name = "StaminaPip%d" % (i + 1)
 		pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		pip.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		pip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		pip.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		pip.nine_patch_stretch = true
-		pip.stretch_margin_left = 1
-		pip.stretch_margin_right = 1
-		pip.stretch_margin_top = 1
-		pip.stretch_margin_bottom = 1
+		pip.nine_patch_stretch = false
 		pip.fill_mode = TextureProgressBar.FILL_LEFT_TO_RIGHT
 		pip.min_value = 0.0
 		pip.max_value = 1.0
@@ -261,6 +218,7 @@ func _rebuild_stamina_pips(count: int) -> void:
 		pip.value = 1.0
 		pip.texture_under = _tex(&"stamina_under")
 		pip.texture_progress = _tex(&"stamina_progress")
+		pip.texture_over = _tex(&"stamina_over")
 		_stamina_row.add_child(pip)
 		_stamina_pips.append(pip)
 
@@ -296,53 +254,30 @@ func _kill_hp_pulse() -> void:
 func _make_label(
 	parent: Node,
 	text: String,
-	size: int,
+	font_size: int,
 	color: Color,
 	use_numbers: bool,
 	override_font: Font,
 	override_scale: float,
+	outline_px: int = 2,
 ) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var final_size: int = size
+	var final_size: int = font_size
 	if override_font != null:
 		label.add_theme_font_override("font", override_font)
-		final_size = roundi(float(size) * maxf(override_scale, 0.5))
+		final_size = roundi(float(font_size) * maxf(override_scale, 0.5))
 	elif _style != null:
 		var font: Font = _style.font_numbers if use_numbers else _style.font_text
 		if font != null:
 			label.add_theme_font_override("font", font)
 		if not use_numbers:
-			final_size = roundi(float(size) * maxf(_style.font_text_scale, 0.5))
+			final_size = roundi(float(font_size) * maxf(_style.font_text_scale, 0.5))
 	label.add_theme_font_size_override("font_size", final_size)
 	label.add_theme_color_override("font_color", color)
-	label.add_theme_color_override("font_outline_color", Color(0.03, 0.01, 0.01, 0.96))
-	label.add_theme_constant_override("outline_size", 3)
-	parent.add_child(label)
-	return label
-
-
-func _make_compact_label(
-	parent: Node,
-	text: String,
-	size: int,
-	color: Color,
-	override_font: Font,
-	override_scale: float,
-) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var final_size: int = size
-	if override_font != null:
-		label.add_theme_font_override("font", override_font)
-		final_size = roundi(float(size) * maxf(override_scale, 0.5))
-	label.add_theme_font_size_override("font_size", final_size)
-	label.add_theme_color_override("font_color", color)
-	label.add_theme_color_override("font_outline_color", Color(0.02, 0.01, 0.02, 0.95))
-	label.add_theme_constant_override("outline_size", 1)
+	label.add_theme_color_override("font_outline_color", Color(0.02, 0.01, 0.01, 0.98))
+	label.add_theme_constant_override("outline_size", outline_px)
 	parent.add_child(label)
 	return label

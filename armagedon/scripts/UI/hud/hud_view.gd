@@ -8,9 +8,10 @@ extends Control
 ## - Superior derecha: ronda y cronómetro en texto directo (deja libre el centro para el jefe).
 
 const STYLE: HudStyleData = preload("res://data/ui/hud/gothic.tres")
-const COMBAT_PLATE_MIN_SIZE := Vector2(120.0, 50.0)
-const WEAPON_ICON_SIDE: float = 26.0
-const STAT_ICON_SIDE: float = 12.0
+const COMBAT_PLATE_MIN_SIZE := Vector2(128.0, 50.0)
+const WEAPON_ICON_SIDE: float = 20.0
+const WEAPON_BADGE_SIDE: float = 26.0
+const STAT_ICON_SIDE: float = 10.0
 const COLOR_BLOOD_RED := Color(0.92, 0.16, 0.16, 1.0)
 const COLOR_SHARD_RED := Color(0.96, 0.22, 0.22, 1.0)
 const COLOR_WEAPON_ICON := Color(1.0, 0.92, 0.68, 1.0)
@@ -158,32 +159,41 @@ func _build_combat_plate() -> void:
 	plate.add_theme_stylebox_override("panel", _style.make_combat_plate_style())
 	_anchor_control(plate, Control.PRESET_BOTTOM_RIGHT, _style.margin)
 
-	var row := _hbox(plate, 7)
+	var row := _hbox(plate, 6)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 
-	var stats_col := _vbox(row, 1)
+	var stats_col := _vbox(row, 0)
 	stats_col.alignment = BoxContainer.ALIGNMENT_CENTER
 
 	var shards_row := _hbox(stats_col, 3)
 	shards_row.alignment = BoxContainer.ALIGNMENT_BEGIN
 	_icon(shards_row, &"shard", COLOR_SHARD_RED, STAT_ICON_SIDE)
-	var shard_label := _label(shards_row, "shards", "0", 17, Color(0.98, 0.93, 0.84, 1.0), true)
+	var shard_label := _label(shards_row, "shards", "0", 14, Color(0.98, 0.93, 0.84, 1.0), true)
 	shard_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 
 	var ammo_row := _hbox(stats_col, 3)
 	ammo_row.alignment = BoxContainer.ALIGNMENT_BEGIN
 	_icon(ammo_row, &"ammo", Color(0.92, 0.80, 0.56, 1.0), STAT_ICON_SIDE, "ammo_icon")
-	var ammo_label := _label(ammo_row, "ammo", "∞", 19, Color(0.98, 0.94, 0.86, 1.0), true)
+	var ammo_label := _label(ammo_row, "ammo", "∞", 16, Color(0.98, 0.94, 0.86, 1.0), true)
 	ammo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	var max_label := _label(ammo_row, "ammo_max", "", 13, Color(0.78, 0.70, 0.58, 0.94), true)
+	var max_label := _label(ammo_row, "ammo_max", "", 11, Color(0.78, 0.70, 0.58, 0.94), true)
 	max_label.size_flags_vertical = Control.SIZE_SHRINK_END
 
 	var sep := ColorRect.new()
-	sep.custom_minimum_size = Vector2(1.0, 28.0)
+	sep.custom_minimum_size = Vector2(1.0, 24.0)
 	sep.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	sep.color = Color(0.42, 0.34, 0.30, 0.65)
 	sep.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(sep)
+
+	var weapon_badge := PanelContainer.new()
+	weapon_badge.name = "WeaponBadge"
+	weapon_badge.custom_minimum_size = Vector2(WEAPON_BADGE_SIDE, WEAPON_BADGE_SIDE)
+	weapon_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	weapon_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	weapon_badge.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	weapon_badge.add_theme_stylebox_override("panel", _style.make_weapon_badge_style())
+	row.add_child(weapon_badge)
 
 	var weapon_icon := TextureRect.new()
 	weapon_icon.name = "WeaponIcon"
@@ -193,9 +203,10 @@ func _build_combat_plate() -> void:
 	weapon_icon.custom_minimum_size = Vector2(WEAPON_ICON_SIDE, WEAPON_ICON_SIDE)
 	weapon_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	weapon_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	weapon_icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	weapon_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	weapon_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(weapon_icon)
+	weapon_badge.add_child(weapon_icon)
 	_slots["weapon_icon"] = weapon_icon
 
 

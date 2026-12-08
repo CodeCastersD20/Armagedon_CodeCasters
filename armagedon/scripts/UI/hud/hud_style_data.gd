@@ -13,6 +13,11 @@ const DEFAULT_ICON_MELEE: Texture2D = preload("res://assets/icons/hud/icon_melee
 const DEFAULT_PANEL_IRON: Texture2D = preload("res://assets/ui/shop/panel_wood_iron.png")
 const DEFAULT_BTN_IRON: Texture2D = preload("res://assets/ui/shop/btn_iron.png")
 const DEFAULT_PENTAGRAM: Texture2D = preload("res://assets/ui/pause/blood_pentagram.png")
+const COMPACT_PANEL_SCALE: float = 0.62
+const COMPACT_BTN_SCALE: float = 0.55
+
+static var _compact_panel_cache: Dictionary = {}
+static var _compact_btn_cache: Dictionary = {}
 
 @export var display_name: String = ""
 
@@ -196,39 +201,41 @@ func resolve_texture(key: StringName) -> Texture2D:
 	return result
 
 
-## StyleBox 9-slice para la placa inferior derecha de arma, munición y Esquirlas.
+## StyleBox 9-slice de hierro y madera para la placa inferior derecha (arma, munición y Esquirlas).
 func make_combat_plate_style() -> StyleBox:
 	if combat_plate_style != null:
 		return combat_plate_style
+	var tex: Texture2D = _get_compact_panel_texture(resolve_texture(&"iron_plate"))
 	return _make_nine_slice_asym(
-		resolve_texture(&"iron_plate"),
-		Color(0.84, 0.78, 0.78, 0.94),
-		52.0,
+		tex,
+		Color(0.88, 0.82, 0.80, 0.96),
+		32.0,
+		10.0,
+		32.0,
+		10.0,
 		14.0,
-		52.0,
 		14.0,
-		12.0,
-		12.0,
-		7.0,
-		7.0,
+		10.0,
+		10.0,
 	)
 
 
-## StyleBox 9-slice para el contenedor centro-inferior de habilidades.
+## StyleBox 9-slice de hierro y madera para el marco centro-inferior de habilidades.
 func make_ability_dock_style() -> StyleBox:
 	if ability_dock_style != null:
 		return ability_dock_style
+	var tex: Texture2D = _get_compact_panel_texture(resolve_texture(&"iron_plate"))
 	return _make_nine_slice_asym(
-		resolve_texture(&"iron_plate"),
-		Color(0.84, 0.78, 0.80, 0.94),
-		52.0,
-		14.0,
-		52.0,
-		14.0,
-		14.0,
-		14.0,
-		8.0,
-		8.0,
+		tex,
+		Color(0.88, 0.82, 0.82, 0.96),
+		32.0,
+		10.0,
+		32.0,
+		10.0,
+		12.0,
+		12.0,
+		9.0,
+		9.0,
 	)
 
 
@@ -242,9 +249,49 @@ func make_ability_slot_style(tint: Color) -> StyleBox:
 	return _make_nine_slice(resolve_texture(&"ability_slot"), tint, 4.0, 0.0, 0.0)
 
 
-## StyleBoxFlat compacto para las etiquetas de tecla de las habilidades.
-func make_key_badge_style(bg: Color, border: Color) -> StyleBoxFlat:
-	return ShopTheme.make_box(bg, border, 1, 2.0, 0.0, false)
+## StyleBox 9-slice con btn_iron.png para las etiquetas de tecla de las habilidades.
+func make_key_badge_style(tint: Color) -> StyleBoxTexture:
+	var tex: Texture2D = _get_compact_btn_texture(DEFAULT_BTN_IRON)
+	return _make_nine_slice_asym(tex, tint, 7.0, 2.0, 7.0, 2.0, 2.0, 2.0, 0.0, 0.0)
+
+
+## StyleBox 9-slice con btn_iron.png para el recuadro del ícono de arma equipada.
+func make_weapon_badge_style() -> StyleBoxTexture:
+	var tex: Texture2D = _get_compact_btn_texture(DEFAULT_BTN_IRON)
+	return _make_nine_slice_asym(
+		tex, Color(0.56, 0.50, 0.50, 0.96), 7.0, 2.0, 7.0, 2.0, 3.0, 3.0, 2.0, 2.0
+	)
+
+
+static func _get_compact_panel_texture(src: Texture2D) -> Texture2D:
+	if src == null:
+		return DEFAULT_PANEL_IRON
+	var key: int = src.get_instance_id()
+	if not _compact_panel_cache.has(key):
+		_compact_panel_cache[key] = _scale_texture_nearest(src, COMPACT_PANEL_SCALE)
+	return _compact_panel_cache[key] as Texture2D
+
+
+static func _get_compact_btn_texture(src: Texture2D) -> Texture2D:
+	if src == null:
+		return DEFAULT_BTN_IRON
+	var key: int = src.get_instance_id()
+	if not _compact_btn_cache.has(key):
+		_compact_btn_cache[key] = _scale_texture_nearest(src, COMPACT_BTN_SCALE)
+	return _compact_btn_cache[key] as Texture2D
+
+
+static func _scale_texture_nearest(src: Texture2D, scale_factor: float) -> Texture2D:
+	var img: Image = src.get_image()
+	if img == null:
+		return src
+	var copy: Image = img.duplicate() as Image
+	if copy.is_compressed() and copy.decompress() != OK:
+		return src
+	var w: int = maxi(roundi(float(copy.get_width()) * scale_factor), 16)
+	var h: int = maxi(roundi(float(copy.get_height()) * scale_factor), 12)
+	copy.resize(w, h, Image.INTERPOLATE_NEAREST)
+	return ImageTexture.create_from_image(copy)
 
 
 static func _make_nine_slice(

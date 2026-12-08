@@ -4,10 +4,10 @@ extends Control
 ## Centrada horizontalmente, nivelada con los bloques laterales y con estilos desde HudStyleData.
 
 const SLOT_COUNT: int = 3
-const SLOT_SIZE: float = 36.0
-const ICON_SIZE: float = 20.0
-const DOCK_WIDTH: float = 194.0
-const DOCK_HEIGHT: float = 52.0
+const SLOT_SIZE: float = 32.0
+const ICON_SIZE: float = 16.0
+const DOCK_WIDTH: float = 178.0
+const DOCK_HEIGHT: float = 50.0
 const MAX_LEVEL_PIPS: int = 5
 const DEFAULT_STYLE: HudStyleData = preload("res://data/ui/hud/gothic.tres")
 const ICON_FLAME_SWORD: Texture2D = preload("res://assets/icons/shop/icon_flame_sword.png")
@@ -18,8 +18,8 @@ const COLOR_READY_ICON_MODULATE := Color(1.16, 1.14, 1.10, 1.0)
 const COLOR_DIMMED_MODULATE := Color(1.0, 1.0, 1.0, 0.55)
 const COLOR_LOCKED_ICON_MODULATE := Color(0.85, 0.82, 0.84, 0.34)
 const COLOR_COOLDOWN_SHROUD := Color(0.03, 0.02, 0.04, 0.72)
-const COLOR_KEY_READY := Color(0.97, 0.90, 0.72, 1.0)
-const COLOR_KEY_EMPTY := Color(0.76, 0.72, 0.68, 0.90)
+const COLOR_KEY_READY := Color(0.99, 0.94, 0.78, 1.0)
+const COLOR_KEY_EMPTY := Color(0.92, 0.88, 0.82, 0.96)
 
 var _style: HudStyleData = DEFAULT_STYLE
 var _manager: FaithPowerManager
@@ -46,9 +46,9 @@ var _style_low_faith: StyleBox
 var _style_cooldown: StyleBox
 var _style_active: StyleBox
 var _style_weapon_ready: StyleBox
-var _style_key_active: StyleBoxFlat
-var _style_key_empty: StyleBoxFlat
-var _style_key_weapon: StyleBoxFlat
+var _style_key_active: StyleBox
+var _style_key_empty: StyleBox
+var _style_key_weapon: StyleBox
 
 @onready var _dock_frame: PanelContainer = $DockFrame
 @onready var _slots_container: HBoxContainer = $DockFrame/SlotsContainer
@@ -135,10 +135,9 @@ func _init_styles() -> void:
 	_style_active = s.make_ability_slot_style(Color(1.16, 0.96, 0.66, 1.0))
 	_style_weapon_ready = s.make_ability_slot_style(Color(1.12, 0.76, 0.66, 0.98))
 
-	var key_bg := Color(0.05, 0.03, 0.04, 0.88)
-	_style_key_active = s.make_key_badge_style(key_bg, ShopTheme.COLOR_GOLD)
-	_style_key_empty = s.make_key_badge_style(key_bg, ShopTheme.COLOR_IRON_DIM)
-	_style_key_weapon = s.make_key_badge_style(Color(0.20, 0.05, 0.06, 0.92), ShopTheme.COLOR_GOLD)
+	_style_key_active = s.make_key_badge_style(Color(0.92, 0.78, 0.54, 0.98))
+	_style_key_empty = s.make_key_badge_style(Color(0.42, 0.38, 0.40, 0.96))
+	_style_key_weapon = s.make_key_badge_style(Color(1.02, 0.52, 0.44, 0.98))
 
 
 func _build_slot_cards() -> void:
@@ -184,7 +183,7 @@ func _build_weapon_divider_and_slot() -> void:
 	_chain_divider.name = "ChainDivider"
 	_chain_divider.texture = _style.resolve_texture(&"ability_chain")
 	_chain_divider.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_chain_divider.custom_minimum_size = Vector2(8.0, 26.0)
+	_chain_divider.custom_minimum_size = Vector2(6.0, 22.0)
 	_chain_divider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_chain_divider.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	_chain_divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -240,12 +239,12 @@ func _create_square_slot(node_name: String, default_key: String) -> Dictionary:
 	timer_label.name = "TimerLabel"
 	timer_label.text = ""
 	timer_label.set_anchors_preset(Control.PRESET_FULL_RECT)
-	timer_label.offset_bottom = -11.0
+	timer_label.offset_bottom = -10.0
 	timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	timer_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	timer_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	timer_label.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	ShopTheme.style_hud_label(timer_label, 11, ShopTheme.COLOR_BONE_TEXT, 2)
+	ShopTheme.style_hud_label(timer_label, 10, ShopTheme.COLOR_BONE_TEXT, 2)
 	timer_label.visible = false
 	canvas.add_child(timer_label)
 
@@ -254,7 +253,7 @@ func _create_square_slot(node_name: String, default_key: String) -> Dictionary:
 	key_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	key_badge.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	key_badge.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	key_badge.offset_top = -13.0
+	key_badge.offset_top = -11.0
 	key_badge.offset_bottom = 0.0
 	key_badge.add_theme_stylebox_override("panel", _style_key_empty)
 	canvas.add_child(key_badge)
@@ -265,7 +264,7 @@ func _create_square_slot(node_name: String, default_key: String) -> Dictionary:
 	key_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	key_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	key_label.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	ShopTheme.style_hud_label(key_label, 11, COLOR_KEY_EMPTY, 1)
+	ShopTheme.style_hud_label(key_label, 9, COLOR_KEY_EMPTY, 1)
 	key_badge.add_child(key_label)
 
 	return {

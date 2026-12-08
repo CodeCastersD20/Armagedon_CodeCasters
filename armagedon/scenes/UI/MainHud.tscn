@@ -10,6 +10,7 @@
 texture_filter = 1
 
 [node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=486325349]
+layer = -119
 
 [node name="HudView" type="Control" parent="CanvasLayer"]
 texture_filter = 1

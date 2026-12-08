@@ -24,6 +24,7 @@ func _connect_systems() -> void:
 		_spawner.boss_spawned.connect(_on_boss_spawned)
 		_spawner.boss_health_changed.connect(_on_boss_health_changed)
 		_spawner.boss_died.connect(_on_boss_died)
+		_spawner.secret_boss_died.connect(_on_boss_died)
 	_round_manager = get_tree().get_first_node_in_group("round_manager") as RoundManager
 	if _round_manager != null:
 		_round_manager.state_changed.connect(_on_state_changed)

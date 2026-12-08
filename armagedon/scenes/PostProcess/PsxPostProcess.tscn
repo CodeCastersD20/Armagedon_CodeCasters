@@ -7,7 +7,7 @@
 shader = ExtResource("2_shader")
 
 [node name="PsxPostProcess" type="CanvasLayer"]
-layer = 100
+layer = -100
 script = ExtResource("1_post")
 
 [node name="Dither" type="ColorRect" parent="."]

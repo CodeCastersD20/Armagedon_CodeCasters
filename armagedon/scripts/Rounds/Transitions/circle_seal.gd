@@ -2,7 +2,8 @@ class_name CircleSeal
 extends Node3D
 ## Sello del Jefe: aparece tras vencerlo y el jugador lo rompe (tecla interact) para empezar la
 ## transición al siguiente círculo (GDD §2.2). Sprite 2D pixel art que mira a la cámara, haz de
-## luz que marca el sitio, luz que late y aviso al acercarse.
+## luz que marca el sitio, luz que late y aviso al acercarse. Con `secret = true` es el rayo rojo
+## con estática de la ruta secreta (GDD §7.4).
 
 const SPRITES: Texture2D = preload("res://assets/textures/transitions/transition_sprites.png")
 const SEAL_CELL: int = 3
@@ -10,6 +11,12 @@ const SPARK_CELL: int = 5
 const FLOAT_HEIGHT: float = 1.3
 const BEAM_HEIGHT: float = 30.0
 const PROMPT_TEXT: String = "[F] Romper el sello"
+const SECRET_PROMPT_TEXT: String = "[F] ¿Seguir la interferencia?"
+const STATIC_RAY_SHADER: Shader = preload("res://assets/shaders/static_ray.gdshader")
+const SECRET_COLOR: Color = Color(1.0, 0.12, 0.08)
+
+## Rayo rojo de la ruta secreta. Se fija antes de añadirlo al árbol.
+var secret: bool = false
 
 var _sprite: Sprite3D
 var _light: OmniLight3D
@@ -31,9 +38,11 @@ func _ready() -> void:
 	_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	_sprite.shaded = false
 	_sprite.position = Vector3.UP * FLOAT_HEIGHT
+	if secret:
+		_sprite.modulate = SECRET_COLOR
 	add_child(_sprite)
 	_light = OmniLight3D.new()
-	_light.light_color = Color(1.0, 0.55, 0.25)
+	_light.light_color = SECRET_COLOR if secret else Color(1.0, 0.55, 0.25)
 	_light.omni_range = 7.0
 	_light.light_energy = 2.0
 	_light.position = Vector3.UP * FLOAT_HEIGHT
@@ -48,12 +57,21 @@ func _ready() -> void:
 	beam_mesh.cap_bottom = false
 	_beam = MeshInstance3D.new()
 	_beam.mesh = beam_mesh
-	_beam.material_override = CircleTransition.make_unshaded(Color(1.0, 0.6, 0.3, 0.22), true)
+	if secret:
+		var static_mat := ShaderMaterial.new()
+		static_mat.shader = STATIC_RAY_SHADER
+		_beam.material_override = static_mat
+	else:
+		_beam.material_override = CircleTransition.make_unshaded(Color(1.0, 0.6, 0.3, 0.22), true)
 	_beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_beam.position = Vector3.UP * BEAM_HEIGHT * 0.5
 	add_child(_beam)
 	_prompt = Label3D.new()
-	_prompt.text = LocalizationManager.t("seal.prompt", PROMPT_TEXT)
+	_prompt.text = (
+		LocalizationManager.t("seal.secret_prompt", SECRET_PROMPT_TEXT)
+		if secret
+		else LocalizationManager.t("seal.prompt", PROMPT_TEXT)
+	)
 	_prompt.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_prompt.no_depth_test = true
 	_prompt.font_size = 40
@@ -74,6 +92,9 @@ func _process(delta: float) -> void:
 	_time += delta
 	_sprite.position.y = FLOAT_HEIGHT + sin(_time * 2.2) * 0.12
 	_light.light_energy = 1.6 + sin(_time * 4.0) * 0.6
+	if secret and randf() < 0.08:
+		# Parpadeo de interferencia.
+		_light.light_energy *= randf_range(0.0, 0.4)
 
 
 func set_prompt_visible(show_prompt: bool) -> void:

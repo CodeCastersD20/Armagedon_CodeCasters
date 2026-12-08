@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" path="res://scenes/UI/SettingsPanel.tscn" id="6_settings"]
 [ext_resource type="PackedScene" path="res://scenes/PostProcess/PsxPostProcess.tscn" id="7_psx"]
 [ext_resource type="PackedScene" path="res://scenes/UI/SaveSlotCard.tscn" id="8_card"]
+[ext_resource type="PackedScene" path="res://scenes/UI/CreditsScreen.tscn" id="9_credits"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_hellbg"]
 shader = ExtResource("2_hellbg")
@@ -147,7 +148,7 @@ grow_vertical = 2
 [node name="VBox" type="VBoxContainer" parent="Center"]
 custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 
 [node name="PlayButton" type="Button" parent="Center/VBox"]
 custom_minimum_size = Vector2(200, 40)
@@ -158,6 +159,11 @@ text = "menu.play"
 custom_minimum_size = Vector2(200, 34)
 layout_mode = 2
 text = "pause.settings"
+
+[node name="CreditsButton" type="Button" parent="Center/VBox"]
+custom_minimum_size = Vector2(200, 34)
+layout_mode = 2
+text = "menu.credits"
 
 [node name="QuitButton" type="Button" parent="Center/VBox"]
 custom_minimum_size = Vector2(200, 34)
@@ -283,6 +289,10 @@ text = "menu.delete"
 custom_minimum_size = Vector2(110, 30)
 layout_mode = 2
 text = "menu.cancel"
+
+[node name="CreditsScreen" parent="." instance=ExtResource("9_credits")]
+visible = false
+layout_mode = 1
 
 [node name="LoadingOverlay" type="Control" parent="."]
 visible = false

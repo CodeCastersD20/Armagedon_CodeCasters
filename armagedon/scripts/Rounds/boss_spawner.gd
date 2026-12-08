@@ -7,6 +7,8 @@ extends Node
 signal boss_spawned(enemy: Enemy)
 signal boss_health_changed(current: float, maximum: float)
 signal boss_died(enemy: Node)
+## El jefe secreto (GDD §7.4) murió. No emite boss_died: no dispara otra transición de círculo.
+signal secret_boss_died(enemy: Node)
 
 const BOSS_SCENES: Array[PackedScene] = [
 	preload("res://scenes/Enemies/JefeSqueletor.tscn"),
@@ -42,6 +44,7 @@ var _boss: Enemy
 var _last_boss_index: int = -1
 var _last_void_profile: int = -1
 var _spawn_request_id: int = 0
+var _secret_boss: Enemy
 
 
 func _ready() -> void:
@@ -180,6 +183,59 @@ func spawn_debug_boss(profile: BossProfileData) -> void:
 		return
 	_last_boss_index = boss_index
 	_spawn_boss(BOSS_SCENES[boss_index], maxi(round_number, 1), 0, profile)
+
+
+## Jefe secreto (GDD §7.4) en `pos`, con el kit dado. Muestra su barra de vida (boss_spawned) y
+## al morir emite secret_boss_died.
+func spawn_secret_boss(
+	scene: PackedScene, profile: BossProfileData, pos: Vector3, round_number: int
+) -> Enemy:
+	clear_secret_boss()
+	var boss: Enemy = scene.instantiate() as Enemy if scene != null else null
+	if boss == null:
+		push_error("BossSpawner: escena de jefe secreto inválida")
+		return null
+	boss.start_round = maxi(round_number, 1)
+	if profile != null:
+		boss.visual_scale = maxf(profile.size_multiplier, 0.1)
+	boss.health_changed.connect(_on_boss_health_changed)
+	boss.died.connect(_on_secret_boss_died)
+	add_child(boss)
+	if profile != null:
+		var brain := BossBrain.new()
+		brain.name = "BossBrain"
+		brain.profile = profile
+		boss.attach_ability(brain)
+	boss.set_spawn_position(pos)
+	DebugLogger.log_spawn("BossSpawner", boss, boss.global_position, round_number)
+	_secret_boss = boss
+	_on_boss_health_changed(boss.get_health(), boss.get_max_health())
+	boss_spawned.emit(boss)
+	return boss
+
+
+## Quita el jefe secreto sin matarlo (cancelación de la zona o depuración).
+func clear_secret_boss() -> void:
+	if not is_instance_valid(_secret_boss):
+		_secret_boss = null
+		return
+	if _secret_boss.health_changed.is_connected(_on_boss_health_changed):
+		_secret_boss.health_changed.disconnect(_on_boss_health_changed)
+	if _secret_boss.died.is_connected(_on_secret_boss_died):
+		_secret_boss.died.disconnect(_on_secret_boss_died)
+	if not _secret_boss.is_dead():
+		_secret_boss.queue_free()
+	_secret_boss = null
+	secret_boss_died.emit(null)
+
+
+func _on_secret_boss_died(enemy: Node) -> void:
+	if enemy != _secret_boss:
+		return
+	if _secret_boss.health_changed.is_connected(_on_boss_health_changed):
+		_secret_boss.health_changed.disconnect(_on_boss_health_changed)
+	_secret_boss = null
+	secret_boss_died.emit(enemy)
 
 
 func _circle_index_for_round(round_number: int) -> int:

@@ -42,6 +42,9 @@ msgstr "Volver"
 msgid "menu.loading"
 msgstr "Cayendo al Infierno..."
 
+msgid "menu.credits"
+msgstr "Créditos"
+
 msgid "menu.quit"
 msgstr "Salir"
 
@@ -242,6 +245,12 @@ msgstr "JEFE"
 
 msgid "seal.prompt"
 msgstr "[F] Romper el sello"
+
+msgid "seal.secret_prompt"
+msgstr "[F] ¿Seguir la interferencia?"
+
+msgid "secret.door_prompt"
+msgstr "[F] Abrir la puerta"
 
 msgid "circle.0"
 msgstr "1. LIMBO"
@@ -452,3 +461,54 @@ msgstr "Trono Ardiente"
 
 msgid "rank.sss"
 msgstr "Mano de Dios"
+
+msgid "credits.game_title"
+msgstr "ARMAGEDON"
+
+msgid "credits.title"
+msgstr "CRÉDITOS"
+
+msgid "credits.section_team"
+msgstr "EQUIPO PRINCIPAL · CODECASTERS"
+
+msgid "credits.section_production"
+msgstr "PRODUCCIÓN, TECNOLOGÍA Y RECURSOS"
+
+msgid "credits.role_sadrach"
+msgstr "Arquitectura, Jefes, Audio y Sistemas"
+
+msgid "credits.role_erick"
+msgstr "Arena del Coliseo, Tienda, HUD y UI PSX"
+
+msgid "credits.role_adrian"
+msgstr "Combate, Armas, Enemigos y Rondas"
+
+msgid "credits.role_adriana"
+msgstr "Audio SFX, Diseño, Documentación y QA"
+
+msgid "credits.studio_label"
+msgstr "ESTUDIO"
+
+msgid "credits.studio_subtitle"
+msgstr "Equipo de Desarrollo Independiente"
+
+msgid "credits.engine_label"
+msgstr "MOTOR Y HERRAMIENTAS"
+
+msgid "credits.engine_body"
+msgstr "Godot Engine 4.7, Blender, Aseprite y herramientas de audio."
+
+msgid "credits.audio_label"
+msgstr "AUDIO Y BANDA SONORA"
+
+msgid "credits.audio_body"
+msgstr "Música original y SFX del proyecto."
+
+msgid "credits.thanks_label"
+msgstr "AGRADECIMIENTOS ESPECIALES"
+
+msgid "credits.thanks_body"
+msgstr "Playtesters, mentores y Universidad Tecnológica de Hermosillo."
+
+msgid "credits.back"
+msgstr "[ ESC ] VOLVER"

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3 uid="uid://bs4krmyty8de"]
+
+[ext_resource type="Script" uid="uid://cninmvowsojvt" path="res://scripts/shop/upgrade_data.gd" id="1_bdy3l"]
+[ext_resource type="Texture2D" path="res://assets/icons/shop/icon_faith_refill.png" id="2_icon"]
+[ext_resource type="Texture2D" path="res://assets/icons/shop/icon_faith_refill_gray.png" id="3_icon_disabled"]
+
+[resource]
+script = ExtResource("1_bdy3l")
+id = &"fe_recarga"
+nombre = "Fe (recarga)"
+categoria = 0
+efecto = "Restaura una parte de la barra de Fe"
+precio = 50
+valor_por_nivel = 30.0
+nivel_maximo = 0
+icon = ExtResource("2_icon")
+icon_disabled = ExtResource("3_icon_disabled")

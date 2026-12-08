@@ -1,0 +1,32 @@
+[gd_scene format=3 uid="uid://b0p43fgmh6ths"]
+
+[ext_resource type="PackedScene" path="res://scenes/UI/Crosshair.tscn" id="5_cross"]
+[ext_resource type="PackedScene" path="res://scenes/UI/BossHealthBar.tscn" id="6_bossbar"]
+[ext_resource type="PackedScene" path="res://scenes/UI/FaithPowerBar.tscn" id="9_fpbar"]
+[ext_resource type="Script" path="res://scripts/UI/hud/hud_view.gd" id="10_hudview"]
+[ext_resource type="PackedScene" path="res://scenes/UI/DamageIndicator.tscn" id="11_dmgind"]
+
+[node name="MainHud" type="Node2D" unique_id=77760244]
+
+[node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=486325349]
+layer = -119
+offset = Vector2(-5, 0)
+transform = Transform2D(1, 0, 0, 1, -5, 0)
+
+[node name="FaithPowerBar" parent="CanvasLayer" instance=ExtResource("9_fpbar")]
+
+[node name="BossHealthBar" parent="CanvasLayer" instance=ExtResource("6_bossbar")]
+
+[node name="HudView" type="Control" parent="CanvasLayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("10_hudview")
+crosshair_path = NodePath("../../Crosshair/Cross")
+powers_path = NodePath("../FaithPowerBar")
+
+[node name="Crosshair" parent="." instance=ExtResource("5_cross")]
+
+[node name="DamageIndicator" parent="." instance=ExtResource("11_dmgind")]

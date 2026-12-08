@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BossProfileData" format=3]
+
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/boss_profile_data.gd" id="1_profile"]
+[ext_resource type="Resource" path="res://data/enemies/bosses/lucifer/trono_fijo.tres" id="2_trono"]
+[ext_resource type="Resource" path="res://data/enemies/bosses/lucifer/alas_de_cocito.tres" id="3_alas"]
+[ext_resource type="Resource" path="res://data/enemies/bosses/lucifer/caida_del_angel.tres" id="4_caida"]
+[ext_resource type="Resource" path="res://data/enemies/bosses/lucifer/resumen_del_infierno.tres" id="5_resumen"]
+
+[resource]
+script = ExtResource("1_profile")
+circle_index = 100
+display_name = "Lucifer"
+size_multiplier = 1.0
+attack_interval_min = 6.5
+attack_interval_max = 9.0
+attacks = Array[Resource("res://scripts/Enemies/Bosses/boss_attack_data.gd")]([ExtResource("2_trono"), ExtResource("3_alas"), ExtResource("4_caida"), ExtResource("5_resumen")])

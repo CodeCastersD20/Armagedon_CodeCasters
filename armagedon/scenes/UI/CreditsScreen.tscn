@@ -1,0 +1,142 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/UI/credits_screen.gd" id="1_credits"]
+[ext_resource type="Texture2D" path="res://assets/textures/coliseo/tex_wall_03.png" id="2_stone"]
+[ext_resource type="Texture2D" path="res://assets/ui/pause/blood_pentagram.png" id="3_pentagram"]
+[ext_resource type="Texture2D" path="res://assets/ui/shop/divider_grate_skulls.png" id="4_divider"]
+
+[node name="CreditsScreen" type="Control"]
+texture_filter = 1
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_credits")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.035, 0.014, 0.018, 0.92)
+
+[node name="StoneBackdrop" type="TextureRect" parent="."]
+self_modulate = Color(0.16, 0.1, 0.11, 0.42)
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("2_stone")
+expand_mode = 1
+stretch_mode = 1
+
+[node name="BloodPentagramWatermark" type="TextureRect" parent="."]
+self_modulate = Color(0.88, 0.14, 0.14, 0.2)
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 12.0
+offset_bottom = -12.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("3_pentagram")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Margin" type="MarginContainer" parent="."]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 8
+
+[node name="Layout" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="Header" type="VBoxContainer" parent="Margin/Layout"]
+layout_mode = 2
+theme_override_constants/separation = 1
+
+[node name="Title" type="Label" parent="Margin/Layout/Header"]
+layout_mode = 2
+text = "credits.game_title"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="Margin/Layout/Header"]
+layout_mode = 2
+text = "credits.title"
+horizontal_alignment = 1
+
+[node name="SkullsDivider" type="TextureRect" parent="Margin/Layout/Header"]
+custom_minimum_size = Vector2(0, 12)
+texture_filter = 1
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+texture = ExtResource("4_divider")
+expand_mode = 1
+stretch_mode = 1
+
+[node name="MainPanel" type="PanelContainer" parent="Margin/Layout"]
+texture_filter = 1
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Scroll" type="ScrollContainer" parent="Margin/Layout/MainPanel"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Columns" type="HBoxContainer" parent="Margin/Layout/MainPanel/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 10
+
+[node name="TeamColumn" type="VBoxContainer" parent="Margin/Layout/MainPanel/Scroll/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+size_flags_stretch_ratio = 1.24
+theme_override_constants/separation = 3
+
+[node name="ColumnDivider" type="ColorRect" parent="Margin/Layout/MainPanel/Scroll/Columns"]
+custom_minimum_size = Vector2(2, 0)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.52, 0.16, 0.16, 0.78)
+
+[node name="InfoColumn" type="VBoxContainer" parent="Margin/Layout/MainPanel/Scroll/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 4
+
+[node name="Footer" type="HBoxContainer" parent="Margin/Layout"]
+layout_mode = 2
+alignment = 1
+
+[node name="BackButton" type="Button" parent="Margin/Layout/Footer"]
+custom_minimum_size = Vector2(168, 26)
+layout_mode = 2
+text = "credits.back"

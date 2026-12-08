@@ -1,0 +1,31 @@
+[gd_scene format=3 uid="uid://dx6klwqxgn31o"]
+
+[ext_resource type="Script" uid="uid://cadr5un8xx7ag" path="res://scripts/Enemies/skeleton_enemy.gd" id="1_enemy"]
+[ext_resource type="Resource" uid="uid://drd4tr5j7ofy6" path="res://data/enemies/squeletor.tres" id="2_data"]
+[ext_resource type="PackedScene" path="res://assets/models/enemies/skeleton/skeleton_ual2.glb" id="3_model"]
+[ext_resource type="AnimationLibrary" path="res://data/enemies/zombie_animations.tres" id="4_anims"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
+radius = 0.4
+height = 1.8
+
+[node name="Squeletor" type="CharacterBody3D" unique_id=851032702]
+collision_layer = 4
+collision_mask = 3
+script = ExtResource("1_enemy")
+data = ExtResource("2_data")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=107691050]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("CapsuleShape3D_body")
+
+[node name="Model" parent="." unique_id=816944049 instance=ExtResource("3_model")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1129483683]
+root_node = NodePath("../Model/Armature")
+libraries/ = ExtResource("4_anims")
+
+[node name="NavigationAgent3D" type="NavigationAgent3D" parent="." unique_id=2089522497]
+path_desired_distance = 0.5
+target_desired_distance = 0.5

@@ -1,7 +1,9 @@
 name: Godot Release
 
-# Exporta el juego y publica un GitHub Release cuando se integra algo en main.
-# Requiere armagedon/export_presets.cfg con presets llamados "Windows Desktop" y "Linux".
+# Al entrar a main exporta Windows y Linux y publica el release vX.Y.Z,
+# donde la versión sale de config/version en armagedon/project.godot.
+# Si el tag ya existe no hace nada (para sacar otra versión, sube config/version).
+# Requiere armagedon/export_presets.cfg con presets "Windows Desktop" y "Linux".
 on:
   push:
     branches: [main]
@@ -9,17 +11,43 @@ on:
       - "armagedon/**"
   workflow_dispatch:
 
-permissions:
-  contents: write
+permissions: {}
 
 env:
-  GODOT_VERSION: "4.7.0"
+  GODOT_VERSION: "4.7.2"
   PROJECT_PATH: armagedon
 
 jobs:
+  version:
+    name: Leer versión
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.v.outputs.tag }}
+      exists: ${{ steps.v.outputs.exists }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - id: v
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION=$(sed -n 's/^config\/version="\(.*\)"/\1/p' "$PROJECT_PATH/project.godot")
+          [ -n "$VERSION" ] || { echo "::error::Falta config/version en project.godot"; exit 1; }
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+          if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
   export:
     name: Exportar (${{ matrix.preset }})
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    needs: version
+    if: needs.version.outputs.exists == 'false'
     strategy:
       fail-fast: false
       matrix:
@@ -31,8 +59,8 @@ jobs:
             file: armageddon-linux.x86_64
             name: linux
     steps:
-      - uses: actions/checkout@v4
-      - uses: chickensoft-games/setup-godot@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: chickensoft-games/setup-godot@ac93246ea68518a384c1c280a496e5989341f2f6 # v2
         with:
           version: ${{ env.GODOT_VERSION }}
           use-dotnet: false
@@ -44,7 +72,7 @@ jobs:
           godot --headless --path "$PROJECT_PATH" --export-release "${{ matrix.preset }}" "$GITHUB_WORKSPACE/build/${{ matrix.name }}/${{ matrix.file }}"
       - name: Empaquetar
         run: cd build/${{ matrix.name }} && zip -r ../armageddon-${{ matrix.name }}.zip .
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: armageddon-${{ matrix.name }}
           path: build/armageddon-${{ matrix.name }}.zip
@@ -52,15 +80,19 @@ jobs:
   release:
     name: Publicar release
     runs-on: ubuntu-latest
-    needs: export
+    permissions:
+      contents: write
+    needs: [version, export]
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           path: dist
           merge-multiple: true
+      - name: Generar checksums SHA-256
+        run: cd dist && sha256sum *.zip > SHA256SUMS.txt
       - name: Crear release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="v$(date +'%Y.%m.%d-%H%M%S')"
-          gh release create "$TAG" dist/*.zip --repo "$GITHUB_REPOSITORY" --title "Armageddon $TAG" --generate-notes --target "$GITHUB_SHA"
+          TAG="${{ needs.version.outputs.tag }}"
+          gh release create "$TAG" dist/*.zip dist/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --title "Armageddon $TAG" --generate-notes --target "$GITHUB_SHA"

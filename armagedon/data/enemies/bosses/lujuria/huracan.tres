@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="LujuriaHurricaneData" format=3]
+
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Lujuria/lujuria_hurricane_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Lujuria/lujuria_hurricane_attack.gd" id="2_attack"]
+
+[resource]
+script = ExtResource("1_data")
+display_name = "Huracán"
+attack_script = ExtResource("2_attack")
+weight = 1.0
+telegraph_seconds = 1.0
+stop_while_telegraphing = true
+lucifer_warning = false
+marker_color = Color(1, 0.35, 0.8, 0.5)
+damage = 0.0
+radius = 1.0
+wind_duration = 3.2
+wind_speed = 7.0
+cover_check_height = 1.1
+cover_ray_distance = 2.5

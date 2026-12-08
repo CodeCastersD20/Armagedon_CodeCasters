@@ -1,0 +1,21 @@
+[gd_scene format=3 uid="uid://cerj4pjjt0e6v"]
+
+[ext_resource type="Script" uid="uid://buiaf4dxkxw6p" path="res://scripts/Weapons/weapon/pistol.gd" id="0_weapon"]
+[ext_resource type="PackedScene" uid="uid://nba6wmoixsg8" path="res://assets/models/weapons/handcannon/Handcannon.glb" id="1_model"]
+
+[node name="Pistol" type="Node3D" unique_id=134949613]
+script = ExtResource("0_weapon")
+muzzle_offset = Vector3(0.151, 0.067, -0.305)
+
+[node name="Model" parent="." unique_id=1639342463 instance=ExtResource("1_model")]
+transform = Transform3D(-0.36, 0, -3.1472e-08, 0, 0.36, 0, 3.1472e-08, 0, -0.36, 0.15, -0.08, 0)
+
+[node name="Bullet" parent="Model" index="1" unique_id=671317952]
+visible = false
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=781028454]
+
+[node name="Muzzle" type="Marker3D" parent="." unique_id=1674709341]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.151, 0.067, -0.305)
+
+[editable path="Model"]

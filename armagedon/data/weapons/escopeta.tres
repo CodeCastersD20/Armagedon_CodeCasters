@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ShopWeaponData" format=3 uid="uid://ur6y2cmknuag"]
+
+[ext_resource type="Script" uid="uid://c2rts67pangi" path="res://scripts/shop/shop_weapon_data.gd" id="1_btmfw"]
+[ext_resource type="Resource" uid="uid://dp5tavgw6qj7c" path="res://data/weapons/shotgun.tres" id="2_wdata"]
+[ext_resource type="PackedScene" path="res://assets/models/weapons/shotgun/Shotgun.glb" id="3_dmodel"]
+
+[resource]
+script = ExtResource("1_btmfw")
+id = &"escopeta"
+nombre = "Escopeta"
+efecto = "Reemplaza el arma equipada por la escopeta"
+precio_tienda = 250
+weapon_data = ExtResource("2_wdata")
+display_model = ExtResource("3_dmodel")

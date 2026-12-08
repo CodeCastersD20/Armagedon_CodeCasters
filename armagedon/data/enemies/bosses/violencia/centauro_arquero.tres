@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ViolenciaCentaurArcherData" format=3]
+
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Violencia/violencia_centaur_archer_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/Violencia/violencia_centaur_archer_attack.gd" id="2_attack"]
+
+[resource]
+script = ExtResource("1_data")
+display_name = "Centauro arquero"
+attack_script = ExtResource("2_attack")
+weight = 1.0
+telegraph_seconds = 0.85
+stop_while_telegraphing = true
+lucifer_warning = false
+marker_color = Color(0.95, 0.2, 0.1, 0.55)
+damage = 22.0
+radius = 2.0
+preferred_distance = 12.0
+retreat_speed = 8.5
+burst_count = 3
+arrows_per_burst = 3
+burst_interval = 0.55
+spread_angle_deg = 12.0
+arrow_speed = 22.0
+arrow_color = Color(0.95, 0.25, 0.15, 1)

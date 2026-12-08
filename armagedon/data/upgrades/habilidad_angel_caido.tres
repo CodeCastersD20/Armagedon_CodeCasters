@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" uid="uid://cninmvowsojvt" path="res://scripts/shop/upgrade_data.gd" id="1_data"]
+[ext_resource type="Texture2D" path="res://assets/icons/shop/icon_double_jump.png" id="2_icon"]
+[ext_resource type="Texture2D" path="res://assets/icons/shop/icon_double_jump_gray.png" id="3_icon_disabled"]
+
+[resource]
+script = ExtResource("1_data")
+id = &"habilidad_angel_caido"
+nombre = "Ángel Caído"
+categoria = 5
+efecto = "Guadaña Caída: salto y golpe contra el suelo con onda de choque"
+precio = 200
+valor_por_nivel = 1.0
+nivel_maximo = 1
+icon = ExtResource("2_icon")
+icon_disabled = ExtResource("3_icon_disabled")

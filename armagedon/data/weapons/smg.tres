@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" uid="uid://g3xkb2ao6fsg" path="res://scripts/Weapons/weapon_data.gd" id="1_wdata"]
+[ext_resource type="PackedScene" path="res://scenes/Weapons/smg.tscn" id="2_scene"]
+[ext_resource type="AudioStream" uid="uid://0fg6goy4723b" path="res://assets/audio/sfx/weapons/SFX_Mag_Reload.wav" id="3_reload"]
+[ext_resource type="AudioStream" uid="uid://c5547jq6astr5" path="res://assets/audio/sfx/weapons/SFX_SMG_Fire.wav" id="4_fire"]
+
+[resource]
+script = ExtResource("1_wdata")
+display_name = "SMG"
+damage = 14.0
+magazine_size = 30
+reload_seconds = 3.0
+attack_interval = 0.08
+automatic = true
+weapon_scene = ExtResource("2_scene")
+sfx_attack = ExtResource("4_fire")
+sfx_reload = ExtResource("3_reload")
+sfx_volume_db = -29.0
+recoil_kick_degrees = 4.5
+recoil_lift = 0.008
+recoil_recovery_seconds = 0.075
+reload_tilt_pitch_degrees = 12.0
+reload_tilt_roll_degrees = 20.0
+reload_tilt_drop = 0.03
+camera_punch_on_fire = 0.1
+camera_shake_on_fire = 0.05
+camera_shake_duration = 0.05

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="DropData" format=3]
+
+[ext_resource type="Script" path="res://scripts/Enemies/drop_data.gd" id="1_drop"]
+
+[resource]
+script = ExtResource("1_drop")
+shard_probability = 0.8
+shard_min = 6
+shard_max = 8
+shard_pickups_min = 1
+shard_pickups_max = 1
+faith_probability = 0.15
+faith_min = 1
+faith_max = 1
+health_probability = 0.1
+health_min = 1
+health_max = 1

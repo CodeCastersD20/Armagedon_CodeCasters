@@ -1,0 +1,154 @@
+[gd_scene load_steps=11 format=3 uid="uid://0yqvgwuhcafw"]
+
+[ext_resource type="Script" path="res://scripts/arena/coliseo_arena.gd" id="1_arena"]
+[ext_resource type="Script" uid="uid://ca5jeg5fg72gi" path="res://scripts/arena/lucifer_throne.gd" id="5_lucifer_throne"]
+[ext_resource type="Texture2D" path="res://assets/textures/coliseo/tex_ground_04.png" id="2_ground"]
+[ext_resource type="Texture2D" path="res://assets/textures/coliseo/tex_wall_03.png" id="3_wall"]
+[ext_resource type="Texture2D" path="res://assets/textures/coliseo/tex_metal_01.png" id="4_metal"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_floor"]
+albedo_color = Color(0.62, 0.58, 0.56, 1)
+albedo_texture = ExtResource("2_ground")
+metallic = 0.0
+roughness = 0.94
+uv1_scale = Vector3(0.22, 0.22, 0.22)
+uv1_triplanar = true
+texture_filter = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wall"]
+albedo_color = Color(0.64, 0.58, 0.56, 1)
+albedo_texture = ExtResource("3_wall")
+metallic = 0.0
+roughness = 0.93
+uv1_scale = Vector3(0.18, 0.18, 0.18)
+uv1_triplanar = true
+texture_filter = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_throne"]
+albedo_color = Color(0.48, 0.42, 0.44, 1)
+albedo_texture = ExtResource("3_wall")
+metallic = 0.0
+roughness = 0.94
+uv1_scale = Vector3(0.16, 0.16, 0.16)
+uv1_triplanar = true
+texture_filter = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_shaft"]
+albedo_color = Color(0.38, 0.38, 0.42, 1)
+albedo_texture = ExtResource("4_metal")
+metallic = 0.0
+roughness = 0.88
+uv1_scale = Vector3(0.35, 0.35, 0.35)
+uv1_triplanar = true
+texture_filter = 0
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_floor_slab"]
+size = Vector3(24, 2, 22)
+
+[node name="Coliseo" type="Node3D" unique_id=678328141]
+script = ExtResource("1_arena")
+
+[node name="EstructuraFija" type="Node3D" parent="." unique_id=920317836]
+
+[node name="SueloColiseo" type="CSGCombiner3D" parent="EstructuraFija"]
+
+[node name="SueloArena" type="CSGCylinder3D" parent="EstructuraFija/SueloColiseo" unique_id=1599773673]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 0)
+radius = 27.0
+height = 2.0
+sides = 24
+smooth_faces = false
+material = SubResource("StandardMaterial3D_floor")
+
+[node name="HuecoCentral" type="CSGCylinder3D" parent="EstructuraFija/SueloColiseo" unique_id=2033236504]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 0)
+operation = 2
+radius = 5.0
+height = 4.0
+sides = 16
+smooth_faces = false
+material = SubResource("StandardMaterial3D_shaft")
+
+[node name="MurosColiseo" type="CSGCombiner3D" parent="EstructuraFija"]
+use_collision = true
+collision_layer = 2
+collision_mask = 2
+
+[node name="MuroExterior" type="CSGCylinder3D" parent="EstructuraFija/MurosColiseo" unique_id=1264275447]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6, 0)
+radius = 27.0
+height = 12.0
+sides = 24
+smooth_faces = false
+material = SubResource("StandardMaterial3D_wall")
+
+[node name="CorteMuro" type="CSGCylinder3D" parent="EstructuraFija/MurosColiseo" unique_id=132913576]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6, 0)
+operation = 2
+radius = 25.0
+height = 14.0
+sides = 24
+smooth_faces = false
+material = SubResource("StandardMaterial3D_wall")
+
+[node name="AgujaTrono" type="CSGCylinder3D" parent="EstructuraFija/MurosColiseo" unique_id=338563862]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 12, -26)
+radius = 5.0
+height = 24.0
+sides = 12
+smooth_faces = false
+material = SubResource("StandardMaterial3D_throne")
+
+[node name="SueloColision" type="StaticBody3D" parent="."]
+collision_layer = 2
+collision_mask = 0
+
+[node name="SlabN" type="CollisionShape3D" parent="SueloColision"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, -15.85)
+shape = SubResource("BoxShape3D_floor_slab")
+
+[node name="SlabS" type="CollisionShape3D" parent="SueloColision"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 15.85)
+shape = SubResource("BoxShape3D_floor_slab")
+
+[node name="SlabE" type="CollisionShape3D" parent="SueloColision"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 15.85, -1, 0)
+shape = SubResource("BoxShape3D_floor_slab")
+
+[node name="SlabW" type="CollisionShape3D" parent="SueloColision"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -15.85, -1, 0)
+shape = SubResource("BoxShape3D_floor_slab")
+
+[node name="SlabNE" type="CollisionShape3D" parent="SueloColision"]
+transform = Transform3D(0.707107, 0, -0.707107, 0, 1, 0, 0.707107, 0, 0.707107, 11.2076, -1, -11.2076)
+shape = SubResource("BoxShape3D_floor_slab")
+
+[node name="SlabNW" type="CollisionShape3D" parent="SueloColision"]
+transform = Transform3D(0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, 0.707107, -11.2076, -1, -11.2076)
+shape = SubResource("BoxShape3D_floor_slab")
+
+[node name="SlabSE" type="CollisionShape3D" parent="SueloColision"]
+transform = Transform3D(0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, 0.707107, 11.2076, -1, 11.2076)
+shape = SubResource("BoxShape3D_floor_slab")
+
+[node name="SlabSW" type="CollisionShape3D" parent="SueloColision"]
+transform = Transform3D(0.707107, 0, -0.707107, 0, 1, 0, 0.707107, 0, 0.707107, -11.2076, -1, 11.2076)
+shape = SubResource("BoxShape3D_floor_slab")
+
+[node name="SpawnPoints" type="Node3D" parent="." unique_id=1085734487]
+
+[node name="SpawnNE" type="Marker3D" parent="SpawnPoints" unique_id=2068647697]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.2, 0.5, -15.2)
+
+[node name="SpawnNO" type="Marker3D" parent="SpawnPoints" unique_id=1947959077]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.2, 0.5, -15.2)
+
+[node name="SpawnSE" type="Marker3D" parent="SpawnPoints" unique_id=1190096164]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.2, 0.5, 15.2)
+
+[node name="SpawnSO" type="Marker3D" parent="SpawnPoints" unique_id=362376954]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.2, 0.5, 15.2)
+
+[node name="TronoLucifer" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 24, -25.4)
+script = ExtResource("5_lucifer_throne")

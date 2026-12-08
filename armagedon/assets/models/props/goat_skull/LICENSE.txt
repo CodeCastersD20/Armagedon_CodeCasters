@@ -1,0 +1,9 @@
+GoatSkull.glb — calavera de carnero (bighorn sheep) de la puerta del Infierno (cinemática de intro).
+
+Basado en "Lowpoly Animal Skulls - 1" (modelo 14_bighorn_sheep)
+Autor: Loïc Norgeot (https://sketchfab.com/norgeotloic)
+Fuente: https://sketchfab.com/3d-models/lowpoly-animal-skulls-1-2938b8237531482d9750ce2717fbe099
+Licencia: CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+Cambios: solo se usa una calavera de la colección; reducida a 900 triángulos, sombreado plano,
+textura de color reducida a 128 px (sin mapas normal/rugosidad), reorientada y reescalada (1 m de ancho).

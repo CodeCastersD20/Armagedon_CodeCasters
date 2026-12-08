@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="JudgmentAbilityData" format=3]
+
+[ext_resource type="Script" path="res://scripts/Weapons/abilities/judgment_ability_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+unlock_id = &"habilidad_juicio"
+cooldown_seconds = 25.0
+attack_lock_seconds = 0.4
+damage = 600.0

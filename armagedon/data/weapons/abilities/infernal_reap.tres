@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="InfernalReapAbilityData" format=3]
+
+[ext_resource type="Script" path="res://scripts/Weapons/abilities/infernal_reap_ability_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+unlock_id = &"habilidad_siega_ignea"
+cooldown_seconds = 12.0
+attack_lock_seconds = 0.45
+damage = 120.0

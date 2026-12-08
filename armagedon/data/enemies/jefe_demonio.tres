@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" uid="uid://c1fgbw3jtekfy" path="res://scripts/Enemies/enemy_data.gd" id="1_edata"]
+[ext_resource type="Resource" path="res://data/enemies/drops/jefe.tres" id="2_drops"]
+[ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/enemies/SFX_Demon_Roar.wav" id="sfx_prox"]
+[ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/enemies/SFX_Demon_Roar_1.wav" id="sfx_var_1"]
+[ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/enemies/SFX_Demon_Roar_2.wav" id="sfx_var_2"]
+[ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/enemies/SFX_Demon_Roar_3.wav" id="sfx_var_3"]
+[ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/enemies/SFX_Demon_Roar_4.wav" id="sfx_var_4"]
+
+[resource]
+script = ExtResource("1_edata")
+display_name = "Jefe Demonio"
+enemy_type = &"jefe"
+is_boss = true
+max_health = 3534.0
+contact_damage = 40.0
+move_speed = 3.75
+contact_range = 2.76
+contact_hit_delay_seconds = 0.52
+damage_number_height = 3.615
+drops = ExtResource("2_drops")
+sfx_proximity = ExtResource("sfx_prox")
+sfx_proximity_variations = Array[AudioStream]([ExtResource("sfx_var_1"), ExtResource("sfx_var_2"), ExtResource("sfx_var_3"), ExtResource("sfx_var_4")])

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3 uid="uid://dy24up1c1rqm6"]
+
+[ext_resource type="Script" uid="uid://cninmvowsojvt" path="res://scripts/shop/upgrade_data.gd" id="1_iosas"]
+[ext_resource type="Texture2D" path="res://assets/icons/shop/icon_max_health.png" id="2_icon"]
+[ext_resource type="Texture2D" path="res://assets/icons/shop/icon_max_health_gray.png" id="3_icon_disabled"]
+
+[resource]
+script = ExtResource("1_iosas")
+id = &"personaje_vida_max"
+nombre = "Vida máxima"
+efecto = "Aumenta los HP máximos"
+valor_por_nivel = 30.0
+nivel_maximo = 12
+icon = ExtResource("2_icon")
+icon_disabled = ExtResource("3_icon_disabled")

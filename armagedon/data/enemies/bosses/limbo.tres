@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="BossProfileData" format=3]
+
+[ext_resource type="Script" path="res://scripts/Enemies/Bosses/boss_profile_data.gd" id="1_profile"]
+[ext_resource type="Resource" path="res://data/enemies/bosses/limbo/entre_mundos.tres" id="2_entre"]
+[ext_resource type="Resource" path="res://data/enemies/bosses/limbo/almas_en_pena.tres" id="3_almas"]
+[ext_resource type="Resource" path="res://data/enemies/bosses/limbo/golpe_de_llanto.tres" id="4_llanto"]
+
+[resource]
+script = ExtResource("1_profile")
+circle_index = 1
+display_name = "Jefe de Limbo"
+attacks = Array[Resource("res://scripts/Enemies/Bosses/boss_attack_data.gd")]([ExtResource("2_entre"), ExtResource("3_almas"), ExtResource("4_llanto")])

@@ -1,0 +1,514 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: en\n"
+
+msgid "menu.title"
+msgstr "ARMAGEDDON"
+
+msgid "menu.press_start"
+msgstr "Press any key to descend"
+
+msgid "menu.play"
+msgstr "PLAY"
+
+msgid "menu.select_save"
+msgstr "SELECT SAVE"
+
+msgid "menu.slot_new"
+msgstr "NEW CRUSADE"
+
+msgid "menu.slot_score"
+msgstr "Score %d"
+
+msgid "menu.slot_round"
+msgstr "Round %d"
+
+msgid "menu.slot_corrupted_short"
+msgstr "CORRUPTED FILE"
+
+msgid "menu.delete_confirm"
+msgstr "Delete save %s? This cannot be undone."
+
+msgid "menu.cancel"
+msgstr "Cancel"
+
+msgid "menu.delete"
+msgstr "Delete"
+
+msgid "menu.back"
+msgstr "Back"
+
+msgid "menu.loading"
+msgstr "Falling into Hell..."
+
+msgid "menu.credits"
+msgstr "Credits"
+
+msgid "menu.quit"
+msgstr "Quit"
+
+msgid "pause.title"
+msgstr "PAUSED"
+
+msgid "pause.resume"
+msgstr "Resume"
+
+msgid "pause.settings"
+msgstr "Settings"
+
+msgid "pause.main_menu"
+msgstr "Main Menu"
+
+msgid "pause.settings_title"
+msgstr "SETTINGS"
+
+msgid "pause.master_volume"
+msgstr "Master volume"
+
+msgid "pause.music_volume"
+msgstr "Music volume"
+
+msgid "pause.sfx_volume"
+msgstr "SFX volume"
+
+msgid "pause.voice_volume"
+msgstr "Dialogue volume"
+
+msgid "pause.language"
+msgstr "Language"
+
+msgid "pause.tab_general"
+msgstr "General"
+
+msgid "pause.tab_graphics"
+msgstr "Graphics"
+
+msgid "pause.window_mode"
+msgstr "Display"
+
+msgid "pause.mode_windowed"
+msgstr "Windowed"
+
+msgid "pause.mode_borderless"
+msgstr "Borderless"
+
+msgid "pause.mode_fullscreen"
+msgstr "Fullscreen"
+
+msgid "pause.resolution"
+msgstr "Resolution"
+
+msgid "pause.fps_limit"
+msgstr "FPS limit"
+
+msgid "pause.fps_unlimited"
+msgstr "Unlimited"
+
+msgid "pause.vsync"
+msgstr "V-Sync"
+
+msgid "pause.tab_controls"
+msgstr "Controls"
+
+msgid "pause.mouse_sensitivity"
+msgstr "Sensitivity"
+
+msgid "controls.move"
+msgstr "Move"
+
+msgid "controls.move_forward"
+msgstr "Move forward"
+
+msgid "controls.move_back"
+msgstr "Move back"
+
+msgid "controls.move_left"
+msgstr "Move left"
+
+msgid "controls.move_right"
+msgstr "Move right"
+
+msgid "controls.jump"
+msgstr "Jump"
+
+msgid "controls.dash"
+msgstr "Dash"
+
+msgid "controls.run"
+msgstr "Sprint"
+
+msgid "controls.run_toggle"
+msgstr "Sprint"
+
+msgid "controls.crouch"
+msgstr "Crouch / Slide"
+
+msgid "controls.attack"
+msgstr "Attack / Fire"
+
+msgid "controls.block"
+msgstr "Block"
+
+msgid "controls.reload"
+msgstr "Reload"
+
+msgid "controls.switch_weapon"
+msgstr "Switch weapon"
+
+msgid "controls.interact"
+msgstr "Interact"
+
+msgid "controls.ability"
+msgstr "Ability / Powers"
+
+msgid "controls.faith_power_1"
+msgstr "Faith Power 1"
+
+msgid "controls.faith_power_2"
+msgstr "Faith Power 2"
+
+msgid "controls.faith_power_3"
+msgstr "Faith Power 3"
+
+msgid "controls.next_round"
+msgstr "Next round"
+
+msgid "controls.press_key"
+msgstr "Press key..."
+
+msgid "controls.reset_defaults"
+msgstr "Reset controls"
+
+msgid "controls.key_space"
+msgstr "Space"
+
+msgid "controls.key_lmb"
+msgstr "Left Click"
+
+msgid "controls.key_rmb"
+msgstr "Right Click"
+
+msgid "controls.key_mmb"
+msgstr "Middle Click"
+
+msgid "controls.key_switch"
+msgstr "Q / Wheel"
+
+msgid "pause.back"
+msgstr "Back"
+
+msgid "pause.save_and_exit"
+msgstr "Save & Exit"
+
+msgid "pause.unsaved_title"
+msgstr "UNSAVED CHANGES"
+
+msgid "pause.unsaved_prompt"
+msgstr "Exit without saving changes?"
+
+msgid "pause.discard_and_exit"
+msgstr "Don't save & Exit"
+
+msgid "pause.cancel"
+msgstr "Cancel"
+
+msgid "language.spanish"
+msgstr "Español"
+
+msgid "language.english"
+msgstr "English"
+
+msgid "health.label"
+msgstr "Health: %d / %d"
+
+msgid "faith.label"
+msgstr "Faith: %d / %d"
+
+msgid "round.state.round"
+msgstr "ROUND"
+
+msgid "round.state.rest"
+msgstr "REST"
+
+msgid "round.state.escape"
+msgstr "ESCAPE"
+
+msgid "round.state.transition"
+msgstr "TRANSITION"
+
+msgid "round.state.idle"
+msgstr "START"
+
+msgid "boss.default_name"
+msgstr "BOSS"
+
+msgid "seal.prompt"
+msgstr "[F] Break the seal"
+
+msgid "seal.secret_prompt"
+msgstr "[F] Follow the interference?"
+
+msgid "secret.door_prompt"
+msgstr "[F] Open the door"
+
+msgid "circle.0"
+msgstr "1. LIMBO"
+
+msgid "circle.1"
+msgstr "2. LUST"
+
+msgid "circle.2"
+msgstr "3. GLUTTONY"
+
+msgid "circle.3"
+msgstr "4. GREED & PRODIGALITY"
+
+msgid "circle.4"
+msgstr "5. WRATH & SLOTH"
+
+msgid "circle.5"
+msgstr "6. HERESY"
+
+msgid "circle.6"
+msgstr "7. VIOLENCE"
+
+msgid "circle.7"
+msgstr "8. FRAUD"
+
+msgid "circle.8"
+msgstr "9. TREACHERY"
+
+msgid "circle.9"
+msgstr "LUCIFER'S CASTLE"
+
+msgid "circle.10"
+msgstr "THE VOID"
+
+msgid "vision.quote.1"
+msgstr "A wind that never rests sweeps along those who let themselves be swept away."
+
+msgid "vision.quote.2"
+msgstr "A cold, filthy rain falls endlessly upon those who were never satisfied."
+
+msgid "vision.quote.3"
+msgstr "Forever pushing boulders are those who wanted to keep everything."
+
+msgid "vision.quote.4"
+msgstr "In the marsh the wrathful bite each other; beneath the mud sigh those who did nothing."
+
+msgid "vision.quote.5"
+msgstr "Open tombs burn for those who denied the soul."
+
+msgid "vision.quote.6"
+msgstr "A river of blood boils for those who shed it."
+
+msgid "vision.quote.7"
+msgstr "Ten ditches hold those who lied with a smile."
+
+msgid "vision.quote.8"
+msgstr "The ice does not forgive whoever betrayed trust."
+
+msgid "vision.quote.9"
+msgstr "Beyond the ice awaits the throne of the first to fall."
+
+msgid "vision.quote.10"
+msgstr "Nothing remains. Only you and the darkness that follows."
+
+msgid "weapon.Pistol"
+msgstr "Pistol"
+
+msgid "weapon.Shotgun"
+msgstr "Shotgun"
+
+msgid "weapon.Sword"
+msgstr "Sword"
+
+msgid "weapon.Rifle FX-05"
+msgstr "Rifle FX-05"
+
+msgid "enemy.Demonio del Averno"
+msgstr "Hell Demon"
+
+msgid "enemy.Demonio Lanzallamas"
+msgstr "Flamethrower Demon"
+
+msgid "enemy.Demonio Escupe-creep"
+msgstr "Creep-Spitter Demon"
+
+msgid "enemy.Demonio Teletransportador"
+msgstr "Teleporter Demon"
+
+msgid "enemy.Esqueleto Condenado"
+msgstr "Damned Skeleton"
+
+msgid "enemy.Esqueleto Tirador"
+msgstr "Shooter Skeleton"
+
+msgid "enemy.Esqueleto Kamikaze"
+msgstr "Kamikaze Skeleton"
+
+msgid "enemy.Esqueleto Invocador"
+msgstr "Summoner Skeleton"
+
+msgid "enemy.The Wrapped"
+msgstr "The Wrapped"
+
+msgid "enemy.The Wrapped Cargador"
+msgstr "The Wrapped Charger"
+
+msgid "enemy.The Wrapped Blindado"
+msgstr "The Wrapped Armored"
+
+msgid "enemy.The Wrapped Artillero"
+msgstr "The Wrapped Gunner"
+
+msgid "enemy.Jefe Demonio"
+msgstr "Demon Boss"
+
+msgid "enemy.Jefe Esqueleto"
+msgstr "Skeleton Boss"
+
+msgid "enemy.Jefe The Wrapped"
+msgstr "The Wrapped Boss"
+
+msgid "intro.skip_hint"
+msgstr "Hold ENTER to skip"
+
+msgid "score.title"
+msgstr "YOU ESCAPED"
+
+msgid "score.subtitle"
+msgstr "You rose to Heaven  ·  Round %d  ·  %s"
+
+msgid "score.rank"
+msgstr "RANK"
+
+msgid "score.kills"
+msgstr "Kills (%d)"
+
+msgid "score.best_combo"
+msgstr "Best combo"
+
+msgid "score.rounds"
+msgstr "Rounds cleared"
+
+msgid "score.time_bonus"
+msgstr "Time bonus"
+
+msgid "score.faith"
+msgstr "Faith"
+
+msgid "score.total"
+msgstr "TOTAL"
+
+msgid "score.best"
+msgstr "Best Score: %s"
+
+msgid "score.new_best"
+msgstr "NEW RECORD!"
+
+msgid "score.continue"
+msgstr "[ENTER] Continue"
+
+msgid "score.reason.squeletor"
+msgstr "SKELETON"
+
+msgid "score.reason.demonio"
+msgstr "DEMON"
+
+msgid "score.reason.the_wrapped"
+msgstr "THE WRAPPED"
+
+msgid "score.reason.jefe"
+msgstr "BOSS"
+
+msgid "score.reason.lucifer"
+msgstr "LUCIFER"
+
+msgid "score.reason.round_clear"
+msgstr "ROUND"
+
+msgid "score.reason.time_bonus"
+msgstr "TIME BONUS"
+
+msgid "score.reason.faith_orb"
+msgstr "FAITH"
+
+msgid "score.reason.faith_power"
+msgstr "FAITH POWER"
+
+msgid "rank.e"
+msgstr "Penitent"
+
+msgid "rank.d"
+msgstr "Wandering Soul"
+
+msgid "rank.c"
+msgstr "Fallen Sentinel"
+
+msgid "rank.b"
+msgstr "Celestial Executioner"
+
+msgid "rank.a"
+msgstr "War Seraph"
+
+msgid "rank.s"
+msgstr "Supreme Archangel"
+
+msgid "rank.ss"
+msgstr "Burning Throne"
+
+msgid "rank.sss"
+msgstr "Hand of God"
+
+msgid "credits.game_title"
+msgstr "ARMAGEDDON"
+
+msgid "credits.title"
+msgstr "CREDITS"
+
+msgid "credits.section_team"
+msgstr "CORE TEAM · CODECASTERS"
+
+msgid "credits.section_production"
+msgstr "PRODUCTION, TECH & RESOURCES"
+
+msgid "credits.role_sadrach"
+msgstr "Architecture, Bosses, Audio & Core Systems"
+
+msgid "credits.role_erick"
+msgstr "Coliseum Arena, Shop, HUD & PSX UI"
+
+msgid "credits.role_adrian"
+msgstr "Combat, Weapons, Enemies & Rounds"
+
+msgid "credits.role_adriana"
+msgstr "Audio SFX, Design, Documentation & QA"
+
+msgid "credits.studio_label"
+msgstr "STUDIO"
+
+msgid "credits.studio_subtitle"
+msgstr "Independent Development Team"
+
+msgid "credits.engine_label"
+msgstr "ENGINE & TOOLS"
+
+msgid "credits.engine_body"
+msgstr "Godot Engine 4.7, Blender, Aseprite & audio tools."
+
+msgid "credits.audio_label"
+msgstr "AUDIO & SOUNDTRACK"
+
+msgid "credits.audio_body"
+msgstr "Original music and project SFX."
+
+msgid "credits.thanks_label"
+msgstr "SPECIAL THANKS"
+
+msgid "credits.thanks_body"
+msgstr "Playtesters, mentors & Universidad Tecnológica de Hermosillo."
+
+msgid "credits.back"
+msgstr "[ ESC ] BACK"

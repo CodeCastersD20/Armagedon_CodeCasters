@@ -3,19 +3,23 @@ extends Control
 ## Multirrecurso compacto con sprites pixel-art PSX (esquina inferior izquierda, #88):
 ## - Orbe de Vida (TextureProgressBar FILL_BOTTOM_TO_TOP) con número de HP en rojo con contorno.
 ## - Fe (arriba): cruz gótica + TextureProgressBar (FILL_LEFT_TO_RIGHT) + número azul claro.
-## - Estamina (abajo): 3 cargas TextureProgressBar (FILL_LEFT_TO_RIGHT) alineadas bajo la barra.
+## - Estamina (abajo): ícono alado + barra única con cadena y divisiones + contador `actual/máx`.
 
 const ORB_SIDE: float = 58.0
 const BARS_OFFSET_X: float = 61.0
 const CROSS_SIZE := Vector2(18.0, 20.0)
+const STAMINA_ICON_SIZE := Vector2(20.0, 14.0)
 const ICON_GAP: int = 3
+const STAMINA_ROW_GAP: int = 4
 const FAITH_BAR_SIZE := Vector2(104.0, 18.0)
+const STAMINA_BAR_SIZE := Vector2(104.0, 16.0)
 const FAITH_NUM_WIDTH: float = 24.0
-const STAMINA_INDENT_X: int = 21
-const STAMINA_GAP: int = 4
+const STAMINA_NUM_WIDTH: float = 26.0
+const STAMINA_MARGIN_X: int = 8
+const STAMINA_MARGIN_Y: int = 3
 const BARS_SEPARATION: int = 4
 const BARS_TOTAL_WIDTH: float = (
-	CROSS_SIZE.x + float(ICON_GAP) + FAITH_BAR_SIZE.x + float(ICON_GAP) + FAITH_NUM_WIDTH
+	CROSS_SIZE.x + float(ICON_GAP) + FAITH_BAR_SIZE.x + float(STAMINA_ROW_GAP) + STAMINA_NUM_WIDTH
 )
 const TOTAL_SIZE := Vector2(BARS_OFFSET_X + BARS_TOTAL_WIDTH, ORB_SIDE)
 
@@ -23,8 +27,7 @@ const COLOR_HP_NUMBER := Color(1.0, 0.24, 0.20, 1.0)
 const COLOR_HP_LOW := Color(1.0, 0.58, 0.18, 1.0)
 const LOW_HP_TINT := Color(1.0, 0.45, 0.18, 1.0)
 const COLOR_FAITH_TEXT := Color(0.46, 0.88, 1.0, 1.0)
-const STAMINA_FULL_TINT := Color(1.0, 1.0, 1.0, 1.0)
-const STAMINA_RECHARGE_TINT := Color(0.84, 0.62, 0.38, 0.94)
+const COLOR_STAMINA_TEXT := Color(1.0, 0.78, 0.30, 1.0)
 
 var _style: HudStyleData
 var _hp_orb: TextureProgressBar
@@ -32,8 +35,9 @@ var _hp_label: Label
 var _bars_column: VBoxContainer
 var _faith_bar: TextureProgressBar
 var _faith_value: Label
-var _stamina_row: HBoxContainer
-var _stamina_pips: Array[TextureProgressBar] = []
+var _stamina_bar: TextureProgressBar
+var _stamina_dividers: HudStaminaDividers
+var _stamina_value: Label
 var _hp_pulse_tween: Tween
 var _is_low_hp: bool = false
 
@@ -53,7 +57,9 @@ func setup(style: HudStyleData, override_font: Font = null, override_scale: floa
 	for child: Node in get_children():
 		remove_child(child)
 		child.queue_free()
-	_stamina_pips.clear()
+	_stamina_bar = null
+	_stamina_dividers = null
+	_stamina_value = null
 	_kill_hp_pulse()
 	_is_low_hp = false
 
@@ -88,14 +94,19 @@ func set_faith(current: float, maximum: float) -> void:
 
 
 func set_stamina(current: float, maximum: float) -> void:
-	var count: int = maxi(int(round(maximum)), 1)
-	if count != _stamina_pips.size():
-		_rebuild_stamina_pips(count)
-	for i: int in _stamina_pips.size():
-		var pip: TextureProgressBar = _stamina_pips[i]
-		var fill: float = clampf(current - float(i), 0.0, 1.0)
-		pip.value = fill
-		pip.tint_progress = STAMINA_FULL_TINT if fill >= 0.999 else STAMINA_RECHARGE_TINT
+	var max_charges: int = maxi(int(round(maximum)), 1)
+	var max_val: float = float(max_charges)
+	var cur_val: float = clampf(current, 0.0, max_val)
+	if _stamina_bar != null:
+		if not is_equal_approx(_stamina_bar.max_value, max_val):
+			_stamina_bar.max_value = max_val
+		_stamina_bar.value = cur_val
+	if _stamina_dividers != null:
+		_stamina_dividers.set_max_charges(max_charges)
+	var ready_charges: int = mini(floori(cur_val + 0.0001), max_charges)
+	var text: String = "%d/%d" % [ready_charges, max_charges]
+	if _stamina_value != null and _stamina_value.text != text:
+		_stamina_value.text = text
 
 
 func _build_bars(override_font: Font, override_scale: float) -> void:
@@ -155,22 +166,76 @@ func _build_bars(override_font: Font, override_scale: float) -> void:
 	_faith_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_faith_value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 
-	# Fila inferior: 3 cargas de Estamina con sprites, alineadas al ancho de la barra de Fe.
-	var stamina_holder := MarginContainer.new()
-	stamina_holder.name = "StaminaRow"
-	stamina_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stamina_holder.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	stamina_holder.add_theme_constant_override("margin_left", STAMINA_INDENT_X)
-	_bars_column.add_child(stamina_holder)
+	# Fila inferior: ícono alado >> + barra continua de Estamina con cadena + contador `3/9`.
+	_build_stamina_row(override_font, override_scale)
 
-	_stamina_row = HBoxContainer.new()
-	_stamina_row.name = "StaminaPips"
-	_stamina_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_stamina_row.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_stamina_row.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_stamina_row.add_theme_constant_override("separation", STAMINA_GAP)
-	stamina_holder.add_child(_stamina_row)
-	_rebuild_stamina_pips(3)
+
+func _build_stamina_row(override_font: Font, override_scale: float) -> void:
+	var stamina_row := HBoxContainer.new()
+	stamina_row.name = "StaminaRow"
+	stamina_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stamina_row.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	stamina_row.add_theme_constant_override("separation", STAMINA_ROW_GAP)
+	_bars_column.add_child(stamina_row)
+
+	var icon_box := Control.new()
+	icon_box.name = "StaminaIconBox"
+	icon_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon_box.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	# Ancho = CROSS_SIZE.x - 1 para compensar separation 4 vs 3 y alinear exactamente la barra.
+	icon_box.custom_minimum_size = Vector2(CROSS_SIZE.x - 1.0, STAMINA_BAR_SIZE.y)
+	icon_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	stamina_row.add_child(icon_box)
+
+	var dash_icon := TextureRect.new()
+	dash_icon.name = "StaminaDashIcon"
+	dash_icon.texture = _tex(&"stamina_chevron")
+	dash_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	dash_icon.position = Vector2(
+		(CROSS_SIZE.x - STAMINA_ICON_SIZE.x) * 0.5,
+		(STAMINA_BAR_SIZE.y - STAMINA_ICON_SIZE.y) * 0.5,
+	)
+	dash_icon.size = STAMINA_ICON_SIZE
+	dash_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	dash_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	dash_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon_box.add_child(dash_icon)
+
+	_stamina_bar = TextureProgressBar.new()
+	_stamina_bar.name = "StaminaBar"
+	_stamina_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stamina_bar.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_stamina_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_stamina_bar.nine_patch_stretch = true
+	_stamina_bar.stretch_margin_left = STAMINA_MARGIN_X
+	_stamina_bar.stretch_margin_right = STAMINA_MARGIN_X
+	_stamina_bar.stretch_margin_top = STAMINA_MARGIN_Y
+	_stamina_bar.stretch_margin_bottom = STAMINA_MARGIN_Y
+	_stamina_bar.custom_minimum_size = STAMINA_BAR_SIZE
+	_stamina_bar.fill_mode = TextureProgressBar.FILL_LEFT_TO_RIGHT
+	_stamina_bar.min_value = 0.0
+	_stamina_bar.max_value = 3.0
+	_stamina_bar.step = 0.01
+	_stamina_bar.value = 3.0
+	_stamina_bar.texture_under = _tex(&"stamina_under")
+	_stamina_bar.texture_progress = _tex(&"stamina_progress")
+	_stamina_bar.texture_over = _tex(&"stamina_over")
+	stamina_row.add_child(_stamina_bar)
+
+	_stamina_dividers = HudStaminaDividers.new()
+	_stamina_dividers.name = "StaminaDividers"
+	_stamina_dividers.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_stamina_bar.add_child(_stamina_dividers)
+
+	_stamina_value = _make_label(
+		stamina_row, "3/3", 14, COLOR_STAMINA_TEXT, true, override_font, override_scale, 2
+	)
+	_stamina_value.name = "StaminaValue"
+	_stamina_value.add_theme_color_override("font_outline_color", Color.BLACK)
+	_stamina_value.custom_minimum_size = Vector2(STAMINA_NUM_WIDTH, 0.0)
+	_stamina_value.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_stamina_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_stamina_value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 
 
 func _build_hp_orb(override_font: Font, override_scale: float) -> void:
@@ -198,29 +263,6 @@ func _build_hp_orb(override_font: Font, override_scale: float) -> void:
 	_hp_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hp_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-
-
-func _rebuild_stamina_pips(count: int) -> void:
-	for child: Node in _stamina_row.get_children():
-		_stamina_row.remove_child(child)
-		child.queue_free()
-	_stamina_pips.clear()
-	for i: int in count:
-		var pip := TextureProgressBar.new()
-		pip.name = "StaminaPip%d" % (i + 1)
-		pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		pip.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		pip.nine_patch_stretch = false
-		pip.fill_mode = TextureProgressBar.FILL_LEFT_TO_RIGHT
-		pip.min_value = 0.0
-		pip.max_value = 1.0
-		pip.step = 0.01
-		pip.value = 1.0
-		pip.texture_under = _tex(&"stamina_under")
-		pip.texture_progress = _tex(&"stamina_progress")
-		pip.texture_over = _tex(&"stamina_over")
-		_stamina_row.add_child(pip)
-		_stamina_pips.append(pip)
 
 
 func _tex(key: StringName) -> Texture2D:

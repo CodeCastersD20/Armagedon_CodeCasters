@@ -12,9 +12,10 @@
 [ext_resource type="Texture2D" path="res://assets/ui/hud/faith_bar_under.png" id="10_faith_under"]
 [ext_resource type="Texture2D" path="res://assets/ui/hud/faith_bar_progress.png" id="11_faith_prog"]
 [ext_resource type="Texture2D" path="res://assets/ui/hud/faith_bar_over.png" id="12_faith_over"]
-[ext_resource type="Texture2D" path="res://assets/ui/hud/stamina_pip_under.png" id="13_stam_under"]
-[ext_resource type="Texture2D" path="res://assets/ui/hud/stamina_pip_progress.png" id="14_stam_prog"]
-[ext_resource type="Texture2D" path="res://assets/ui/hud/stamina_pip_over.png" id="15_stam_over"]
+[ext_resource type="Texture2D" path="res://assets/ui/hud/stamina_bar_under.png" id="13_stam_under"]
+[ext_resource type="Texture2D" path="res://assets/ui/hud/stamina_bar_progress.png" id="14_stam_prog"]
+[ext_resource type="Texture2D" path="res://assets/ui/hud/stamina_bar_over.png" id="15_stam_over"]
+[ext_resource type="Texture2D" path="res://assets/ui/hud/icon_stamina_dash.png" id="16_stam_icon"]
 
 [resource]
 script = ExtResource("1_style")
@@ -46,6 +47,7 @@ iron_plate_texture = ExtResource("5_panel_iron")
 score_watermark_texture = ExtResource("4_pentagram")
 score_watermark_alpha = 0.18
 icon_faith_cross = ExtResource("9_faith_cross")
+icon_stamina_chevron = ExtResource("16_stam_icon")
 show_icons = true
 show_captions = false
 powers_scale = 1.0

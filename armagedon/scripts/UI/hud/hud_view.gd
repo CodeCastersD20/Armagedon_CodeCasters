@@ -1,7 +1,7 @@
 class_name HudView
 extends Control
 ## HUD gótico compacto y transparente (estilo PSX 32-bit, #88):
-## - Inferior izquierda: multirrecurso unificado (orbe HP + barra Fe + 3 cargas de Estamina).
+## - Inferior izquierda: multirrecurso unificado (orbe HP + barra Fe + cargas de Estamina).
 ## - Centro inferior: barra de habilidades compacta (FaithPowerBar).
 ## - Inferior derecha: placa de hierro y cadenas (arma equipada, munición y Esquirlas).
 ## - Superior izquierda: Score y multiplicador/combo transparentes sobre runas tenues.

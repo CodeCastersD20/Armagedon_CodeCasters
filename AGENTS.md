@@ -75,6 +75,7 @@ Mantén los números de balance en `armagedon/data/` (Resources), no en el códi
   - Tipos: `feat`, `fix`, `docs`, `chore`, `ci`, `test`, `refactor`, `perf`, `art`, `audio`.
   - Zonas: `repo`, `gdd`, `art`, `player`, `weapons`, `arena`, `enemies`, `rounds`, `shop`, `audio`, `ui`, `score`, `qa`, `release`.
 - PR siempre a `develop`, con `Closes #N` y revisión de al menos un compañero. Nunca push directo a `main`.
+- **Versionado obligatorio hacia `main`:** siempre que se haga un PR o merge hacia `main`, es obligatorio subir `config/version` en `armagedon/project.godot` (formato `X.Y.Z`: **`X`** cuando cambian todos o muchos aspectos del juego o cuando la versión ya es muy diferente al original de `vX`; **`Y`** para cambios puntuales como nerfeos, buffeos, nuevos ítems o mejoras; **`Z`** para bugs, temas visuales u otros ajustes menores). El workflow `.github/workflows/godot-release.yml` crea el tag `vX.Y.Z` y el release usando esa versión, y los checks de Actions fallarán si la versión no subió o si el tag ya existe.
 - **CI obligatorio en cada PR:** todos los workflows de GitHub Actions (`.github/workflows/*.yml`, como `godot-ci.yml`) deben pasar en verde en cada PR; no se mergea un PR con checks fallando.
 - **Metadatos del PR (obligatorio al abrirlo):**
   - **Assignees:** la persona del equipo que hace el trabajo (la responsable de la issue), nunca un agente.

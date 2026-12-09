@@ -18,6 +18,7 @@ const ID_FUEGO_MULTISHOT: StringName = &"fuego_multishot"
 const ID_FUEGO_RECARGA: StringName = &"fuego_recarga"
 const ID_FUEGO_PERFORACION: StringName = &"fuego_perforacion"
 const ID_PERSONAJE_VIDA_MAX: StringName = &"personaje_vida_max"
+const ID_PERSONAJE_VIDA_PCT: StringName = &"personaje_vida_pct"
 const ID_PERSONAJE_FE_MAX: StringName = &"personaje_fe_max"
 const ID_PERSONAJE_DASH: StringName = &"personaje_dash"
 const ID_PERSONAJE_DASH_RECARGA: StringName = &"personaje_dash_recarga"
@@ -26,6 +27,8 @@ const ID_PERSONAJE_DOBLE_SALTO: StringName = &"personaje_doble_salto"
 const ID_PERSONAJE_DASH_AIRE: StringName = &"personaje_dash_aire"
 const ID_PERSONAJE_TIENDA_SLOTS: StringName = &"personaje_tienda_slots"
 const ID_PERSONAJE_IMAN: StringName = &"personaje_iman"
+const ID_PERSONAJE_DEFENSA_PCT: StringName = &"personaje_defensa_pct"
+const ID_PERSONAJE_OBLEA: StringName = &"personaje_oblea"
 const ID_FE_EFICIENCIA: StringName = &"fe_eficiencia"
 const ID_HABILIDAD_TAJO_DISTANCIA: StringName = &"habilidad_tajo_distancia"
 
@@ -45,6 +48,7 @@ var fire_reload_reduction: float = 0.0
 var fire_pierce_bonus: int = 0
 
 var bonus_max_health: float = 0.0
+var bonus_max_health_pct: float = 0.0
 var bonus_max_faith: float = 0.0
 var bonus_dash_charges: float = 0.0
 var dash_recharge_reduction: float = 0.0
@@ -52,6 +56,8 @@ var speed_pct_bonus: float = 0.0
 var bonus_air_jumps: int = 0
 var unlock_air_dash: bool = false
 var magnet_bonus: float = 0.0
+var defense_pct_bonus: float = 0.0
+var damage_taken_scale: float = 1.0
 var faith_efficiency_reduction: float = 0.0
 var flame_slash_unlocked: bool = false
 var temporary_damage_bonus: float = 0.0
@@ -101,6 +107,7 @@ func reset_upgrades() -> void:
 	fire_reload_reduction = 0.0
 	fire_pierce_bonus = 0
 	bonus_max_health = 0.0
+	bonus_max_health_pct = 0.0
 	bonus_max_faith = 0.0
 	bonus_dash_charges = 0.0
 	dash_recharge_reduction = 0.0
@@ -108,6 +115,8 @@ func reset_upgrades() -> void:
 	bonus_air_jumps = 0
 	unlock_air_dash = false
 	magnet_bonus = 0.0
+	defense_pct_bonus = 0.0
+	damage_taken_scale = 1.0
 	faith_efficiency_reduction = 0.0
 	flame_slash_unlocked = false
 	temporary_damage_bonus = 0.0
@@ -286,7 +295,15 @@ func _apply_stat_delta(upgrade_id: StringName, amount: float) -> void:
 			_sync_weapons(0)
 		ID_PERSONAJE_VIDA_MAX:
 			bonus_max_health += amount
-			_sync_player(amount, 0.0, 0.0)
+			_sync_player(amount * (1.0 + bonus_max_health_pct), 0.0, 0.0)
+		ID_PERSONAJE_VIDA_PCT:
+			var base_hp: float = 100.0
+			if _player != null and _player.stats != null:
+				base_hp = maxf(
+					_player.stats.max_health / maxf(1.0 + bonus_max_health_pct, 0.01), 1.0
+				)
+			bonus_max_health_pct += amount
+			_sync_player(base_hp * amount, 0.0, 0.0)
 		ID_PERSONAJE_FE_MAX:
 			bonus_max_faith += amount
 			_sync_player(0.0, 0.0, amount)
@@ -310,6 +327,12 @@ func _apply_stat_delta(upgrade_id: StringName, amount: float) -> void:
 		ID_PERSONAJE_IMAN:
 			magnet_bonus += amount
 			DropManager.set_magnet_bonus(get_tree(), magnet_bonus)
+		ID_PERSONAJE_DEFENSA_PCT:
+			defense_pct_bonus = clampf(defense_pct_bonus + amount, 0.0, 0.75)
+			_sync_player(0.0, 0.0, 0.0)
+		ID_PERSONAJE_OBLEA:
+			damage_taken_scale *= clampf(amount, 0.05, 1.0)
+			_sync_player(0.0, 0.0, 0.0)
 		ID_FE_EFICIENCIA:
 			faith_efficiency_reduction += amount
 			_resolve_refs()
@@ -324,6 +347,7 @@ func _sync_player(health_delta: float, dash_delta: float, faith_delta: float = 0
 	_resolve_refs()
 	if _player == null:
 		return
+	_player.upgrade_max_health_pct = bonus_max_health_pct
 	_player.apply_upgrade_modifiers(
 		bonus_max_health,
 		bonus_dash_charges,
@@ -335,6 +359,9 @@ func _sync_player(health_delta: float, dash_delta: float, faith_delta: float = 0
 		bonus_max_faith,
 		dash_recharge_reduction,
 		faith_delta
+	)
+	_player.upgrade_damage_multiplier = clampf(
+		damage_taken_scale * (1.0 - defense_pct_bonus), 0.05, 1.0
 	)
 
 

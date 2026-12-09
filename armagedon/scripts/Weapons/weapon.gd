@@ -18,6 +18,7 @@ const MIN_ATTACK_INTERVAL: float = 0.03
 const MIN_INTERVAL_SCALE: float = 0.25
 const ENEMY_IMPACT_SCALE: float = 2.0
 const MULTISHOT_SPREAD_RAD: float = 0.04363323  # 2.5 grados entre proyectiles
+const MULTISHOT_EXTRA_RAY_SCALE: float = 0.40
 ## World (capa 2 = 2) | Enemy (capa 3 = 4).
 const HIT_MASK: int = 6
 ## Melee: altura (sobre los pies) del punto al que se apunta en cada enemigo
@@ -326,7 +327,13 @@ func _perform_attack() -> void:
 			var yaw: float = (float(i) - float(shots - 1) * 0.5) * MULTISHOT_SPREAD_RAD
 			var dir: Vector3 = base_dir.rotated(up_axis, yaw) if shots > 1 else base_dir
 			_fire_single_ray(from, dir, tracer_from)
-	_apply_pending_hits(1.0 / float(pellets))
+	var damage_scale: float = 1.0 / float(pellets)
+	if pellets == 1 and _multishot_bonus > 0:
+		damage_scale = (
+			(1.0 + MULTISHOT_EXTRA_RAY_SCALE * float(_multishot_bonus))
+			/ float(1 + _multishot_bonus)
+		)
+	_apply_pending_hits(damage_scale)
 
 
 ## Dirección aleatoria dentro de un cono (distribución uniforme en el disco).

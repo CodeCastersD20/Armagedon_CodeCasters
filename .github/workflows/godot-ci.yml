@@ -93,3 +93,29 @@ jobs:
           else
             echo "GUT no instalado; se omite."
           fi
+
+  version_check:
+    name: Validar subida de versión hacia main
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request' && github.base_ref == 'main'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: Verificar que config/version subió respecto a main
+        run: |
+          PR_VER=$(sed -n 's/^config\/version="\(.*\)"/\1/p' "$PROJECT_PATH/project.godot")
+          MAIN_VER=$(git show origin/main:"$PROJECT_PATH/project.godot" | sed -n 's/^config\/version="\(.*\)"/\1/p')
+          if ! [[ "$PR_VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::config/version ('$PR_VER') debe tener formato X.Y.Z (p. ej. 1.0.1)"; exit 1
+          fi
+          if [ "$PR_VER" = "$MAIN_VER" ]; then
+            echo "::error::Todo PR hacia main debe subir config/version en $PROJECT_PATH/project.godot (actual en main: $MAIN_VER)."; exit 1
+          fi
+          if ! python3 -c "import sys; a=tuple(map(int, sys.argv[1].split('.'))); b=tuple(map(int, sys.argv[2].split('.'))); sys.exit(0 if a > b else 1)" "$PR_VER" "$MAIN_VER"; then
+            echo "::error::config/version ($PR_VER) debe ser mayor que la versión en main ($MAIN_VER)."; exit 1
+          fi
+          if git rev-parse "v$PR_VER" >/dev/null 2>&1; then
+            echo "::error::El tag v$PR_VER ya existe en el repositorio. Sube config/version."; exit 1
+          fi
+          echo "Versión válida para main: $MAIN_VER -> $PR_VER (tag v$PR_VER)"

@@ -15,6 +15,7 @@ const FEED_MERGE_TIME: float = 0.6
 const BIG_REASON_POINTS: int = 1000
 const WATERMARK_SIZE := Vector2(106.0, 106.0)
 const COLOR_PTS_GOLD := Color(0.95, 0.78, 0.34, 1.0)
+const SCIENTIFIC_SCORE_THRESHOLD: int = 10000000000
 
 var _manager: ScoreManager
 var _config: ScoreConfig
@@ -316,9 +317,23 @@ func _draw_bar() -> void:
 		_bar.draw_rect(Rect2(0.0, 0.0, fill_w, h), color)
 
 
-## Número con separador de miles (12,450).
+## Número con separador de miles (12,450) o notación científica desde 1E10 (1.00E10).
 static func group_digits(value: int) -> String:
-	var digits: String = str(absi(value))
+	var abs_val: int = absi(value)
+	if abs_val >= SCIENTIFIC_SCORE_THRESHOLD:
+		var exp_val: int = 0
+		var temp: int = abs_val
+		while temp >= 10:
+			temp /= 10
+			exp_val += 1
+		var mantissa: float = float(abs_val) / pow(10.0, float(exp_val))
+		var mantissa_text: String = "%.2f" % mantissa
+		if mantissa_text == "10.00":
+			mantissa_text = "1.00"
+			exp_val += 1
+		var prefix: String = "-" if value < 0 else ""
+		return "%s%sE%d" % [prefix, mantissa_text, exp_val]
+	var digits: String = str(abs_val)
 	var out: String = ""
 	var count: int = 0
 	for i: int in range(digits.length() - 1, -1, -1):

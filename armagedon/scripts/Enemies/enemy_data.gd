@@ -42,6 +42,12 @@ enum DeathExplosionType { BLOOD, BONES }
 ## Ronda a partir de la cual la velocidad deja de subir (vida y daño siguen escalando).
 ## 11 = primera ronda de Lujuria (GDD §9). 0 = sin tope.
 @export var speed_scaling_max_round: int = 11
+## Desaceleración progresiva del incremento de daño por ronda (0 = lineal sin freno).
+@export var damage_scaling_decay: float = 0.04
+## Ronda desde la cual el incremento de daño empieza a desacelerar suavemente.
+@export var damage_scaling_decay_start_round: int = 10
+## Factor extra de HP por ronda para jefes (`is_boss = true`) para compensar mejoras acumuladas.
+@export var boss_hp_extra_per_round: float = 0.08
 
 ## Altura sobre el origen donde aparece el número de daño.
 @export var damage_number_height: float = 1.8

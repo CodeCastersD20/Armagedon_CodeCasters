@@ -1,8 +1,8 @@
 name: Godot Release
 
-# Al entrar a main exporta Windows y Linux y publica el release vX.Y.Z,
+# Al entrar a main exporta Windows y Linux y publica el tag y release vX.Y.Z,
 # donde la versión sale de config/version en armagedon/project.godot.
-# Si el tag ya existe no hace nada (para sacar otra versión, sube config/version).
+# Toda entrada a main debe subir config/version (X.Y.Z); si el tag o release ya existe, falla.
 # Requiere armagedon/export_presets.cfg con presets "Windows Desktop" y "Linux".
 on:
   push:
@@ -25,20 +25,23 @@ jobs:
       contents: read
     outputs:
       tag: ${{ steps.v.outputs.tag }}
-      exists: ${{ steps.v.outputs.exists }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
       - id: v
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           VERSION=$(sed -n 's/^config\/version="\(.*\)"/\1/p' "$PROJECT_PATH/project.godot")
           [ -n "$VERSION" ] || { echo "::error::Falta config/version en project.godot"; exit 1; }
-          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
-          if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "exists=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "exists=false" >> "$GITHUB_OUTPUT"
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::config/version ('$VERSION') debe tener formato X.Y.Z (p. ej. 1.0.1)"; exit 1
+          fi
+          TAG="v$VERSION"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          if git rev-parse "$TAG" >/dev/null 2>&1 || gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::La versión $TAG ya existe. Toda entrada a main debe subir config/version en $PROJECT_PATH/project.godot."; exit 1
           fi
 
   export:
@@ -47,7 +50,6 @@ jobs:
     permissions:
       contents: read
     needs: version
-    if: needs.version.outputs.exists == 'false'
     strategy:
       fail-fast: false
       matrix:

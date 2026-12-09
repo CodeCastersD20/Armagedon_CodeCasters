@@ -278,7 +278,16 @@ func apply_round_scaling(round_number: int) -> void:
 	var r: int = maxi(round_number, 1)
 	var multiplier: float = 1.0 + data.scaling_per_round * float(r - 1)
 	_max_health = data.max_health * multiplier
-	_contact_damage = data.contact_damage * multiplier
+	if data.is_boss and data.boss_hp_extra_per_round > 0.0:
+		_max_health *= 1.0 + data.boss_hp_extra_per_round * float(r - 1)
+	var damage_multiplier: float = 1.0
+	for round_step: int in range(2, r + 1):
+		var rounds_past: int = maxi(round_step - data.damage_scaling_decay_start_round, 0)
+		var step_gain: float = (
+			data.scaling_per_round / (1.0 + data.damage_scaling_decay * float(rounds_past))
+		)
+		damage_multiplier += step_gain
+	_contact_damage = data.contact_damage * damage_multiplier
 	# La velocidad escala igual pero se congela en speed_scaling_max_round (GDD §9).
 	var speed_round: int = r
 	if data.speed_scaling_max_round > 0:

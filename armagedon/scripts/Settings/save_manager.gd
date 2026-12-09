@@ -10,7 +10,7 @@ const SLOT_COUNT: int = 3
 const SCHEMA_VERSION: int = 2
 ## Esquema anterior: guardaba volúmenes e idioma por slot (entraban en el checksum).
 const LEGACY_SCHEMA_VERSION: int = 1
-const MAX_SCORE: int = 999999999
+const MAX_SCORE: int = 9223372036854775807
 const MAX_ROUND: int = 9999
 
 const SAVE_FILE_TEMPLATE: String = "save_slot_%d.cfg"

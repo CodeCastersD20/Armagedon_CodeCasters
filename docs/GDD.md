@@ -248,8 +248,8 @@ Cada arma tiene **una habilidad única** que **no viene incluida**: se **compra 
 | Esqueleto Condenado | 30 | 10 | Ronda 1 |
 | Demonio del Averno | 80 | 21 | Ronda 2 |
 | The Wrapped | 325 | 30 | Ronda 4 |
-| **Jefe** (rondas 10, 20…, §7.3) | 3,534 | 40 | Cada 10 rondas |
-| Lucifer (ronda 100) | 30,000 | 150 | Ronda 100 |
+| **Jefe** (rondas 10, 20…, §7.3) | 6,500 | 40 | Cada 10 rondas |
+| Lucifer (ronda 100) | 280,000 | 150 | Ronda 100 |
 
 Los stats de la tabla son los de la ronda 1 y escalan con la ronda (§9).
 
@@ -437,20 +437,23 @@ Valores base sincronizados con los recursos `.tres` de `armagedon/data/` (`upgra
 | Daño crítico (melee) | Melee | Aumenta el multiplicador de los críticos de la espada | 100 Esq. | +0.25× | 5 |
 | Daño plano (melee) | Melee | Suma daño fijo a cada golpe de la espada | 100 Esq. | +5 daño | 5 |
 | Daño % (melee) | Melee | Aumenta en porcentaje el daño de la espada | 120 Esq. | +10% | 5 |
-| Prob. de crítico (fuego) | Fuego | Aumenta la probabilidad de crítico del arma de fuego | 100 Esq. | +5% | 5 |
-| Daño crítico (fuego) | Fuego | Aumenta el multiplicador de los críticos del arma de fuego | 100 Esq. | +0.25× | 5 |
+| Prob. de crítico (fuego) | Fuego | Aumenta la probabilidad de crítico del arma de fuego | 100 Esq. | +6% | 8 |
+| Daño crítico (fuego) | Fuego | Aumenta el multiplicador de los críticos del arma de fuego | 100 Esq. | +0.20× | 6 |
 | Daño plano (fuego) | Fuego | Suma daño fijo a cada disparo | 100 Esq. | +3 daño | 5 |
 | Daño % (fuego) | Fuego | Aumenta en porcentaje el daño del arma de fuego | 120 Esq. | +10% | 5 |
 | Cadencia | Fuego | Reduce el tiempo entre disparos | 120 Esq. | −10% intervalo entre disparos | 5 |
 | Tamaño de cargador | Fuego | Aumenta las balas por cargador | 100 Esq. | +4 balas | 5 |
 | Vida máxima | Personaje | Aumenta los HP máximos | 100 Esq. | +20 HP máx. | 5 |
+| Vida máxima % | Personaje | Aumenta porcentualmente los HP máximos | 150 Esq. (provisional) | +10 % HP máx. | 5 |
+| Defensa % | Personaje | Reduce el daño recibido en porcentaje (multiplicativo) | 140 Esq. (provisional) | −8 % daño recibido | 5 |
 | Dash | Personaje | Mejora el dash (añade cargas adicionales de estamina) | 150 Esq. | +1 carga de estamina | 3 |
 | Velocidad | Personaje | Aumenta la velocidad de movimiento | 100 Esq. | +10% velocidad | 5 |
 | Doble salto (alas) | Personaje | Permite un segundo salto en el aire | 250 Esq. | +1 salto aéreo (desbloqueo) | 1 |
 | Dash en el aire | Personaje | Permite usar el dash mientras está en el aire | 250 Esq. | Habilita dash aéreo (desbloqueo) | 1 |
+| Oblea (The Wafer) | Personaje | Reduce todo el daño recibido a la mitad | 300 Esq. (provisional) | ×0.5 al daño recibido | 1 |
 | Bola de fuego | Poder de Fe | Poder de Fe: lanza una bola de fuego que daña a los enemigos | 150 Esq. | +20 daño (costo: 25 Fe · CD: 4 s) | 3 |
 | Curación pasiva | Poder de Fe | Poder de Fe: aumenta la regeneración de vida | 150 Esq. | +2 HP/s (costo: 20 Fe · CD: 8 s) | 3 |
-| Daño extra al arma equipada | Poder de Fe | Poder de Fe: suma daño al arma que esté equipada | 150 Esq. | +15 daño (costo: 30 Fe · CD: 10 s) | 3 |
+| Daño extra al arma equipada | Poder de Fe | Poder de Fe: suma daño al arma que esté equipada | 150 Esq. | +10 daño (costo: 30 Fe · CD: 10 s) | 10 |
 | La Espada en Llamas | Armas y Habilidades | Habilidad de espada: se carga con E y lanza una media luna de fuego que atraviesa enemigos | 200 Esq. | Desbloqueo de habilidad | 1 |
 | Pistola | Armas y Habilidades | Reemplaza el arma del hueco equipado por la pistola | 150 Esq. | Reemplazo de arma (ver §6.2) | Reemplazable (sin límite) |
 | Escopeta | Armas y Habilidades | Reemplaza el arma del hueco equipado por la escopeta | 250 Esq. | Reemplazo de arma (ver §6.2) | Reemplazable (sin límite) |
@@ -469,7 +472,7 @@ Valores base sincronizados con los recursos `.tres` de `armagedon/data/` (`upgra
 ## 9. Oleadas
 
 - **Cantidad constante:** 12 enemigos simultáneos en todas las rondas (1–100); al morir uno se repone otro. El tope duro de 30 (§17) es un límite de seguridad, no un objetivo de aparición.
-- **Escalado de stats:** la vida, el daño y la velocidad de cada enemigo se calculan con `stat = base × (1 + 0.1 × (ronda − 1))`. La velocidad se aplica como multiplicador sobre la velocidad base configurada en `data/` y **tiene tope**: deja de subir en la primera ronda de Lujuria (ronda 11, ×2.0); desde ahí solo escalan vida y daño (`EnemyData.speed_scaling_max_round`).
+- **Escalado de stats:** la vida, el daño y la velocidad de cada enemigo se calculan con `stat = base × (1 + 0.1 × (ronda − 1))`. La velocidad se aplica como multiplicador sobre la velocidad base configurada en `data/` y **tiene tope**: deja de subir en la primera ronda de Lujuria (ronda 11, ×2.0); desde ahí solo escalan vida y daño (`EnemyData.speed_scaling_max_round`). El daño usa desaceleración progresiva desde la ronda 10 (`EnemyData.damage_scaling_decay`, `0.04` por defecto): cada ronda suma `0.1 / (1 + 0.04 × max(0, ronda − 10))`, reduciendo suavemente el incremento hasta `~5.67×` en la ronda 100 sin saltos bruscos. Además, los jefes de círculo (`is_boss = true`) multiplican su HP por un factor extra (`1 + 0.08 × (ronda − 1)`, configurable en `EnemyData.boss_hp_extra_per_round`; Lucifer usa `0.0` sobre su base de `280,000 HP`) y atacan cada `4.5–6.5 s` (`4.0–5.5 s` en Lucifer) para garantizar combates de ~60–90 s con ~9–15+ habilidades.
 - **Composición por rango de rondas:**
 
   | Rondas | Enemigos en la horda |
@@ -672,7 +675,7 @@ Clave de color: gris ceniza (Tierra, tomas 1-3), oro (gracia de Zahariel, se apa
 
 ## 16. Score
 
-Premia la agresividad en combate (combos sin recibir daño), la eficiencia al limpiar rondas y el progreso en el descenso. El golpe crítico **no** afecta el puntaje.
+Premia la agresividad en combate (combos sin recibir daño), la eficiencia al limpiar rondas y el progreso en el descenso. El golpe crítico **no** afecta el puntaje. El Score no tiene tope artificial de 9 dígitos (usa entero de 64 bits hasta `~9.22E18`) y se muestra en notación científica (`1.00E10`) a partir de `10^10` (`1E10`).
 
 ### 16.1 Combo y multiplicador
 - **Inicio del combo:** matar **2 enemigos en `≤ 2 s`**. La primera baja puntúa a `×1.0`; al concretarse la segunda dentro de la ventana, el combo inicia con `bajas_en_combo = 2`.
@@ -848,6 +851,8 @@ Reglas que se aplican desde el inicio (la lista operativa vive en `AGENTS.md`, �
 16. Eventos durante la partida y Pactos de reino (§20): borrador `[EXPERIMENTO]` `[FUTURO]`; falta elegir qué eventos pasan a implementación, frecuencias, círculo de desbloqueo, condiciones en ronda y mejoras únicas de Limbo, Cielo e Infierno.
 17. Habilidades de armas (§6.4): ajustar valores y precios en QA, iconos propios en la tienda (ahora reutilizan iconos de mejoras) y nombre definitivo de *Siega Ígnea*.
 18. Jefes por círculo (§7.3): nombres propios, valores de cada ataque, assets (marcas, sonidos de aviso) y el audio «esquiva esto» de Lucifer.
+19. **[IMPORTANTE — RÁPIDO DE RESOLVER]** Mejoras infinitas en **El Vacío (`101+`)**: al pasar de la ronda 100, desbloquear el límite (`nivel_maximo`) solo en mejoras de escalado seguro (daño plano/%, vida máxima plana/%, Fe máxima, cargador y poderes de Fe), manteniendo el tope en defensa %, reducciones de enfriamiento/costo, prob. crítico, velocidad y desbloqueos únicos.
+20. **Balance meta de armas en rondas altas (QA):** revisar el DPS combinado de Escopeta / Rifle FX-05 con `multishot`, cadencia al máximo y críticos frente a la vida de enemigos y jefes en ronda 100.
 
 ---
 

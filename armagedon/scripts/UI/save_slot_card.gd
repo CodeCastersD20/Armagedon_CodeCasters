@@ -62,7 +62,8 @@ func setup(slot_number: int, summary: Dictionary) -> void:
 	else:
 		var best_score: int = int(summary.get("best_score", 0))
 		var best_round: int = int(summary.get("best_round", 0))
-		_score.text = LocalizationManager.tf("menu.slot_score", [best_score])
+		var formatted_score: String = HudStyleMeter.group_digits(best_score)
+		_score.text = LocalizationManager.tf("menu.slot_score", [formatted_score])
 		_round.text = LocalizationManager.tf("menu.slot_round", [best_round])
 	disabled = corrupted
 	focus_mode = Control.FOCUS_ALL

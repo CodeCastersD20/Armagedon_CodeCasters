@@ -39,6 +39,10 @@ const MIN_STEP_SPEED: float = 0.8
 
 ## Multiplicador del daño recibido (1.0 = normal). El escudo (#42) lo baja, p. ej. a 0.5.
 var damage_taken_multiplier: float = 1.0
+## Multiplicador de daño por mejoras (p. ej. 0.5 con Oblea / The Wafer, Defensa %).
+var upgrade_damage_multiplier: float = 1.0
+## Bono porcentual de vida máxima por mejoras (p. ej. 0.10 por nivel).
+var upgrade_max_health_pct: float = 0.0
 var invert_controls_left: float = 0.0
 var external_push: Vector3 = Vector3.ZERO
 var slow_multiplier: float = 1.0
@@ -594,11 +598,11 @@ func _update_shield_block() -> void:
 		var current_w: Weapon = _weapon_manager.get_current_weapon()
 		has_sword_equipped = current_w != null and current_w.data.has_shield
 
-	# Pasiva GDD §6.1: llevar espada + escudo reduce el daño un 60%
+	# Pasiva GDD §6.1: llevar espada + escudo reduce el daño recibido
+	var shield_multiplier: float = 1.0
 	if has_sword_equipped:
-		damage_taken_multiplier = 1.0 - stats.sword_shield_passive_reduction
-	else:
-		damage_taken_multiplier = 1.0
+		shield_multiplier = 1.0 - stats.sword_shield_passive_reduction
+	damage_taken_multiplier = shield_multiplier * upgrade_damage_multiplier
 
 	# Bloqueo activo manteniendo clic derecho (solo con la espada equipada)
 	_is_blocking = (
@@ -730,7 +734,9 @@ func apply_upgrade_modifiers(
 ) -> void:
 	if _base_stats == null:
 		return
-	stats.max_health = maxf(_base_stats.max_health + bonus_max_health, 1.0)
+	stats.max_health = maxf(
+		(_base_stats.max_health + bonus_max_health) * (1.0 + upgrade_max_health_pct), 1.0
+	)
 	stats.max_faith = maxf(_base_stats.max_faith + bonus_max_faith, 1.0)
 	stats.stamina = maxf(_base_stats.stamina + bonus_dash_charges, 1.0)
 	var recharge_scale: float = maxf(1.0 - dash_recharge_reduction, 0.25)
@@ -761,4 +767,6 @@ func apply_upgrade_modifiers(
 
 ## Restaura los stats del jugador a los valores base del Resource original.
 func reset_stat_modifiers() -> void:
+	upgrade_damage_multiplier = 1.0
+	upgrade_max_health_pct = 0.0
 	apply_upgrade_modifiers(0.0, 0.0, 0.0, 0, false, 0.0, 0.0, 0.0, 0.0, 0.0)

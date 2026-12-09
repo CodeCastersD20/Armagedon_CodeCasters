@@ -56,9 +56,12 @@ func _test_save_manager_atomic_and_clamps() -> void:
 	var after_neg: Dictionary = sm.call("get_slot_summary", TEST_SLOT)
 	_assert_true(int(after_neg.get("best_score", -1)) == 12500, "Negativos no alteran best_score")
 
-	sm.call("record_run_result", 2000000000, 99999)
+	sm.call("record_run_result", 15000000000, 99999)
 	var after_big: Dictionary = sm.call("get_slot_summary", TEST_SLOT)
-	_assert_true(int(after_big.get("best_score", -1)) == 999999999, "Score clampeado a MAX_SCORE")
+	_assert_true(
+		int(after_big.get("best_score", -1)) == 15000000000,
+		"Score >= 1E10 guardado sin tope de 999,999,999",
+	)
 	_assert_true(int(after_big.get("best_round", -1)) == 9999, "Ronda clampeada a MAX_ROUND")
 	_assert_true(
 		FileAccess.file_exists("user://save_slot_%d.cfg.bak" % TEST_SLOT),

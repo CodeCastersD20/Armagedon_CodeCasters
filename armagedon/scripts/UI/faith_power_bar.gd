@@ -1,49 +1,65 @@
 class_name FaithPowerBar
 extends Control
-## Barra inferior PSX/gótica: 3 slots de Poderes de Fe [1-3] + slot de arma [E] (#80).
+## Barra centro-inferior de hierro y cadenas: 3 Poderes de Fe + habilidad de arma (#88).
+## Centrada horizontalmente, nivelada con los bloques laterales y con estilos desde HudStyleData.
 
 const SLOT_COUNT: int = 3
-const SLOT_SIZE: float = 50.0
-const ICON_SIZE: float = 34.0
-const DIVIDER_HEIGHT: float = 38.0
+const SLOT_SIZE: float = 32.0
+const ICON_SIZE: float = 16.0
+const DOCK_WIDTH: float = 178.0
+const DOCK_HEIGHT: float = 50.0
 const MAX_LEVEL_PIPS: int = 5
+const DEFAULT_STYLE: HudStyleData = preload("res://data/ui/hud/gothic.tres")
 const ICON_FLAME_SWORD: Texture2D = preload("res://assets/icons/shop/icon_flame_sword.png")
 const ICON_FLAME_SWORD_GRAY: Texture2D = preload(
 	"res://assets/icons/shop/icon_flame_sword_gray.png"
 )
+const COLOR_READY_ICON_MODULATE := Color(1.16, 1.14, 1.10, 1.0)
 const COLOR_DIMMED_MODULATE := Color(1.0, 1.0, 1.0, 0.55)
-const COLOR_LOCKED_ICON_MODULATE := Color(1.0, 1.0, 1.0, 0.35)
+const COLOR_LOCKED_ICON_MODULATE := Color(0.85, 0.82, 0.84, 0.34)
+const COLOR_COOLDOWN_SHROUD := Color(0.03, 0.02, 0.04, 0.72)
+const COLOR_KEY_READY := Color(0.99, 0.94, 0.78, 1.0)
+const COLOR_KEY_EMPTY := Color(0.92, 0.88, 0.82, 0.96)
 
+var _style: HudStyleData = DEFAULT_STYLE
 var _manager: FaithPowerManager
 var _player: Player
 var _weapon_manager: WeaponManager
 var _sword: Sword
+var _active_weapon: Weapon
+var _weapon_ability: WeaponAbility
+var _chain_divider: TextureRect
 var _current_faith: float = 0.0
-var _sword_unlocked: bool = false
-var _sword_charging: bool = false
-var _sword_cooldown: float = 0.0
-var _sword_equipped: bool = false
+var _ability_unlocked: bool = false
+var _ability_active: bool = false
+var _ability_cooldown: float = 0.0
+var _ability_cooldown_max: float = 1.0
+var _ability_equipped: bool = false
 var _slot_states: Array[Dictionary] = []
 var _slot_widgets: Array[Dictionary] = []
-var _sword_widgets: Dictionary = {}
+var _weapon_widgets: Dictionary = {}
 
-var _style_empty: StyleBoxFlat
-var _style_ready: StyleBoxFlat
-var _style_low_faith: StyleBoxFlat
-var _style_cooldown: StyleBoxFlat
-var _style_active: StyleBoxFlat
-var _style_sword_ready: StyleBoxFlat
-var _style_key_active: StyleBoxFlat
-var _style_key_empty: StyleBoxFlat
-var _style_key_sword: StyleBoxFlat
+var _style_dock: StyleBox
+var _style_empty: StyleBox
+var _style_ready: StyleBox
+var _style_low_faith: StyleBox
+var _style_cooldown: StyleBox
+var _style_active: StyleBox
+var _style_weapon_ready: StyleBox
+var _style_key_active: StyleBox
+var _style_key_empty: StyleBox
+var _style_key_weapon: StyleBox
 
-@onready var _slots_container: HBoxContainer = $SlotsContainer
+@onready var _dock_frame: PanelContainer = $DockFrame
+@onready var _slots_container: HBoxContainer = $DockFrame/SlotsContainer
 
 
 func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_init_styles()
+	_dock_frame.add_theme_stylebox_override("panel", _style_dock)
 	_build_slot_cards()
-	_build_sword_divider_and_slot()
+	_build_weapon_divider_and_slot()
 	_refresh_key_badges()
 	if not DisplayConfig.changed.is_connected(_refresh_key_badges):
 		DisplayConfig.changed.connect(_refresh_key_badges)
@@ -65,349 +81,201 @@ func _exit_tree() -> void:
 		and _weapon_manager.weapon_changed.is_connected(_on_weapon_changed)
 	):
 		_weapon_manager.weapon_changed.disconnect(_on_weapon_changed)
-	if (
-		is_instance_valid(_sword)
-		and _sword.ability_state_changed.is_connected(_on_sword_ability_state_changed)
-	):
-		_sword.ability_state_changed.disconnect(_on_sword_ability_state_changed)
+	_disconnect_weapon_signals()
 
 
-func _init_styles() -> void:
-	_style_empty = ShopTheme.make_box(
-		ShopTheme.COLOR_OBSIDIAN_EMPTY, ShopTheme.COLOR_IRON_DIM, 2, 0.0, 0.0, false
-	)
-	_style_ready = ShopTheme.make_box(
-		ShopTheme.COLOR_OBSIDIAN_HUD, ShopTheme.COLOR_SPECTRAL_CYAN, 2, 0.0, 0.0, true
-	)
-	_style_low_faith = ShopTheme.make_box(
-		ShopTheme.COLOR_OBSIDIAN_HUD, ShopTheme.COLOR_IRON_BORDER, 2, 0.0, 0.0, true
-	)
-	_style_cooldown = ShopTheme.make_box(
-		ShopTheme.COLOR_OBSIDIAN_HUD, ShopTheme.COLOR_MUTED_TEXT, 2, 0.0, 0.0, true
-	)
-	_style_active = ShopTheme.make_box(
-		ShopTheme.COLOR_OBSIDIAN_HUD, ShopTheme.COLOR_AMBER, 2, 0.0, 0.0, true
-	)
-	_style_sword_ready = ShopTheme.make_box(
-		ShopTheme.COLOR_OBSIDIAN_HUD, ShopTheme.COLOR_CRIMSON, 2, 0.0, 0.0, true
-	)
-	_style_key_active = ShopTheme.make_box(
-		ShopTheme.COLOR_OBSIDIAN_SHOP, ShopTheme.COLOR_GOLD, 1, 2.0, 0.0, false
-	)
-	_style_key_empty = ShopTheme.make_box(
-		ShopTheme.COLOR_OBSIDIAN_EMPTY, ShopTheme.COLOR_IRON_DIM, 1, 2.0, 0.0, false
-	)
-	_style_key_sword = ShopTheme.make_box(
-		ShopTheme.COLOR_CRIMSON_BG, ShopTheme.COLOR_GOLD, 1, 2.0, 0.0, false
-	)
-
-
-## Re-viste la barra con el estilo de HUD elegido (colores, tamaño y posición).
+## Aplica el HudStyleData (texturas, StyleBoxes, margen inferior igual a los bloques laterales).
 func apply_hud_style(style: HudStyleData) -> void:
 	if style == null:
 		return
-	var tiles: bool = style.powers_tiles
-	if tiles:
-		_init_tile_styles(style)
-	else:
-		_init_hud_styles(style)
-	_place_for_style(style)
-	if _slot_widgets.is_empty():
-		return
-	_place_key_badges(tiles)
-	_refresh_all_slots()
-	_refresh_sword_slot()
-	_refresh_key_badges()
+	_style = style
+	_init_styles()
+	if _dock_frame != null:
+		_dock_frame.add_theme_stylebox_override("panel", _style_dock)
+	if _chain_divider != null:
+		_chain_divider.texture = _style.resolve_texture(&"ability_chain")
 
-
-func _init_hud_styles(style: HudStyleData) -> void:
-	var bg: Color = style.color_bg
-	var width: int = 2
-	var dim_border: Color = style.color_main.darkened(0.65)
-	_style_empty = ShopTheme.make_box(
-		Color(bg, bg.a * 0.6), style.color_dim, width, 0.0, 0.0, false
-	)
-	_style_ready = ShopTheme.make_box(bg, style.color_main, width, 0.0, 0.0, false)
-	_style_low_faith = ShopTheme.make_box(bg, dim_border, width, 0.0, 0.0, false)
-	_style_cooldown = ShopTheme.make_box(bg, Color(0.5, 0.5, 0.55), width, 0.0, 0.0, false)
-	_style_active = ShopTheme.make_box(bg, style.color_faith, width, 0.0, 0.0, false)
-	_style_sword_ready = ShopTheme.make_box(bg, style.color_low, width, 0.0, 0.0, false)
-	_style_key_active = ShopTheme.make_box(bg, style.color_main, 1, 2.0, 0.0, false)
-	_style_key_empty = ShopTheme.make_box(bg, style.color_dim, 1, 2.0, 0.0, false)
-	_style_key_sword = ShopTheme.make_box(
-		style.color_low.darkened(0.6), style.color_main, 1, 2.0, 0.0, false
-	)
-
-
-## Fichas claras (estilo Overwatch): fondo hueso, línea de color abajo y la tecla debajo.
-func _init_tile_styles(style: HudStyleData) -> void:
-	var light := Color(0.9, 0.87, 0.82, 0.95)
-	_style_empty = ShopTheme.make_box(
-		Color(0.06, 0.03, 0.04, 0.55), style.color_dim, 1, 0.0, 0.0, false
-	)
-	_style_ready = _tile_box(light, style.color_accent, 3)
-	_style_low_faith = _tile_box(Color(0.6, 0.57, 0.54, 0.9), style.color_accent.darkened(0.6), 3)
-	_style_cooldown = _tile_box(Color(0.38, 0.36, 0.36, 0.9), Color(0.5, 0.5, 0.55), 3)
-	_style_active = ShopTheme.make_box(
-		Color(0.95, 0.92, 0.86), style.color_faith, 3, 0.0, 0.0, false
-	)
-	_style_sword_ready = _tile_box(light, style.color_low, 3)
-	var key_bg := Color(0.0, 0.0, 0.0, 0.65)
-	_style_key_active = ShopTheme.make_box(key_bg, style.color_accent, 1, 3.0, 0.0, false)
-	_style_key_empty = ShopTheme.make_box(key_bg, style.color_dim, 1, 3.0, 0.0, false)
-	_style_key_sword = ShopTheme.make_box(key_bg, style.color_low, 1, 3.0, 0.0, false)
-
-
-func _tile_box(bg: Color, line: Color, line_width: int) -> StyleBoxFlat:
-	return ShopTheme.make_asym_box(bg, line, 0, 0, 0, line_width, 0.0, 0.0, false)
-
-
-## Tecla debajo de la ficha (`below`) o en la esquina superior izquierda (original).
-func _place_key_badges(below: bool) -> void:
-	var all_widgets: Array[Dictionary] = _slot_widgets.duplicate()
-	if not _sword_widgets.is_empty():
-		all_widgets.append(_sword_widgets)
-	for widgets: Dictionary in all_widgets:
-		var badge := widgets["key_badge"] as PanelContainer
-		var min_size: Vector2 = badge.get_combined_minimum_size()
-		if below:
-			badge.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-			badge.grow_horizontal = Control.GROW_DIRECTION_BOTH
-			badge.grow_vertical = Control.GROW_DIRECTION_END
-			badge.offset_left = -min_size.x * 0.5
-			badge.offset_right = min_size.x * 0.5
-			badge.offset_top = 4.0
-			badge.offset_bottom = 4.0 + min_size.y
-		else:
-			badge.set_anchors_preset(Control.PRESET_TOP_LEFT)
-			badge.grow_horizontal = Control.GROW_DIRECTION_END
-			badge.grow_vertical = Control.GROW_DIRECTION_END
-			badge.offset_left = 1.0
-			badge.offset_top = 1.0
-			badge.offset_right = 1.0 + min_size.x
-			badge.offset_bottom = 1.0 + min_size.y
-
-
-func _place_for_style(style: HudStyleData) -> void:
-	var width: float = 226.0
-	var height: float = 50.0
 	var margin: float = float(style.margin)
 	var extra: float = style.powers_extra_bottom
 	var anchor_x: float = 0.5
-	var pivot_x: float = width * 0.5
+	var left_edge: float = -DOCK_WIDTH * 0.5
+	var grow_h: Control.GrowDirection = Control.GROW_DIRECTION_BOTH
 	if style.powers_anchor == HudStyleData.PowersAnchor.BOTTOM_LEFT:
 		anchor_x = 0.0
-		pivot_x = 0.0
+		left_edge = margin
+		grow_h = Control.GROW_DIRECTION_END
 	elif style.powers_anchor == HudStyleData.PowersAnchor.BOTTOM_RIGHT:
 		anchor_x = 1.0
-		pivot_x = width
+		left_edge = -margin - DOCK_WIDTH
+		grow_h = Control.GROW_DIRECTION_BEGIN
 	anchor_left = anchor_x
 	anchor_right = anchor_x
 	anchor_top = 1.0
 	anchor_bottom = 1.0
-	var left_edge: float = -width * 0.5
-	if anchor_x == 0.0:
-		left_edge = margin
-	elif anchor_x == 1.0:
-		left_edge = -margin - width
+	grow_horizontal = grow_h
+	grow_vertical = Control.GROW_DIRECTION_BEGIN
 	offset_left = left_edge
-	offset_right = left_edge + width
+	offset_right = left_edge + DOCK_WIDTH
 	offset_bottom = -(margin + extra)
-	offset_top = offset_bottom - height
-	pivot_offset = Vector2(pivot_x, height)
-	scale = Vector2.ONE * style.powers_scale
+	offset_top = offset_bottom - DOCK_HEIGHT
+	scale = Vector2.ONE
+	if not _slot_widgets.is_empty():
+		_refresh_all_slots()
+		_refresh_weapon_slot()
+		_refresh_key_badges()
+
+
+func _init_styles() -> void:
+	var s: HudStyleData = _style if _style != null else DEFAULT_STYLE
+	_style_dock = s.make_ability_dock_style()
+	_style_empty = s.make_ability_slot_style(Color(0.68, 0.64, 0.66, 0.84))
+	_style_ready = s.make_ability_slot_style(Color(0.88, 1.02, 1.10, 0.98))
+	_style_low_faith = s.make_ability_slot_style(Color(0.76, 0.58, 0.58, 0.90))
+	_style_cooldown = s.make_ability_slot_style(Color(0.58, 0.56, 0.60, 0.92))
+	_style_active = s.make_ability_slot_style(Color(1.16, 0.96, 0.66, 1.0))
+	_style_weapon_ready = s.make_ability_slot_style(Color(1.12, 0.76, 0.66, 0.98))
+
+	_style_key_active = s.make_key_badge_style(Color(0.92, 0.78, 0.54, 0.98))
+	_style_key_empty = s.make_key_badge_style(Color(0.42, 0.38, 0.40, 0.96))
+	_style_key_weapon = s.make_key_badge_style(Color(1.02, 0.52, 0.44, 0.98))
 
 
 func _build_slot_cards() -> void:
 	_slot_states.clear()
 	_slot_widgets.clear()
 	for i: int in SLOT_COUNT:
-		var panel := PanelContainer.new()
-		panel.name = "FaithSlot%d" % (i + 1)
-		panel.custom_minimum_size = Vector2(SLOT_SIZE, SLOT_SIZE)
-		panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		panel.add_theme_stylebox_override("panel", _style_empty)
-		_slots_container.add_child(panel)
-
-		var canvas := Control.new()
-		canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
-		canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		panel.add_child(canvas)
-
-		var icon_rect := _create_slot_icon(canvas)
-
-		var empty_dash := Label.new()
-		empty_dash.name = "EmptyDash"
-		empty_dash.text = "—"
-		empty_dash.set_anchors_preset(Control.PRESET_FULL_RECT)
-		empty_dash.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		empty_dash.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		empty_dash.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ShopTheme.style_hud_label(empty_dash, 11, ShopTheme.COLOR_MUTED_TEXT, 2)
-		canvas.add_child(empty_dash)
-
-		var cooldown_overlay := _create_cooldown_overlay(canvas)
-		var timer_label := _create_timer_label(canvas)
-		var key_pair: Dictionary = _create_key_badge(canvas, "%d" % (i + 1))
+		var slot: Dictionary = _create_square_slot("FaithSlot%d" % (i + 1), "%d" % (i + 1))
+		var canvas := slot["canvas"] as Control
 
 		var level_label := Label.new()
 		level_label.name = "LevelLabel"
 		level_label.text = ""
 		level_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-		level_label.offset_left = -28.0
+		level_label.offset_left = -22.0
 		level_label.offset_right = -2.0
 		level_label.offset_top = 0.0
-		level_label.offset_bottom = 13.0
+		level_label.offset_bottom = 10.0
 		level_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		level_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ShopTheme.style_hud_label(level_label, 9, ShopTheme.COLOR_GOLD_BRIGHT, 2)
+		level_label.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ShopTheme.style_hud_label(level_label, 8, ShopTheme.COLOR_GOLD_BRIGHT, 1)
 		canvas.add_child(level_label)
 
-		var cost_label := _create_bottom_label(canvas, "CostLabel", 9)
-
-		var state_entry: Dictionary = {
-			"slot_index": i,
-			"power": null,
-			"level": 0,
-			"cooldown": 0.0,
-			"cooldown_max": 0.0,
-			"active_remaining": 0.0,
-		}
-		_slot_states.append(state_entry)
-
-		var widget_entry: Dictionary = {
-			"panel": panel,
-			"icon_rect": icon_rect,
-			"empty_dash": empty_dash,
-			"cooldown_overlay": cooldown_overlay,
-			"timer_label": timer_label,
-			"key_badge": key_pair["badge"],
-			"key_label": key_pair["label"],
-			"level_label": level_label,
-			"cost_label": cost_label,
-		}
-		_slot_widgets.append(widget_entry)
+		slot["level_label"] = level_label
+		_slot_widgets.append(slot)
+		(
+			_slot_states
+			. append(
+				{
+					"slot_index": i,
+					"power": null,
+					"level": 0,
+					"cooldown": 0.0,
+					"cooldown_max": 0.0,
+					"active_remaining": 0.0,
+				}
+			)
+		)
 
 
-func _build_sword_divider_and_slot() -> void:
-	var divider_wrap := CenterContainer.new()
-	divider_wrap.name = "AbilityDivider"
-	divider_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	divider_wrap.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_slots_container.add_child(divider_wrap)
+func _build_weapon_divider_and_slot() -> void:
+	_chain_divider = TextureRect.new()
+	_chain_divider.name = "ChainDivider"
+	_chain_divider.texture = _style.resolve_texture(&"ability_chain")
+	_chain_divider.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_chain_divider.custom_minimum_size = Vector2(6.0, 22.0)
+	_chain_divider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_chain_divider.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	_chain_divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_slots_container.add_child(_chain_divider)
 
-	var divider := ColorRect.new()
-	divider.custom_minimum_size = Vector2(2.0, DIVIDER_HEIGHT)
-	divider.color = ShopTheme.COLOR_IRON_BORDER
-	divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	divider_wrap.add_child(divider)
+	_weapon_widgets = _create_square_slot("WeaponAbilitySlot", "E")
 
+
+func _create_square_slot(node_name: String, default_key: String) -> Dictionary:
 	var panel := PanelContainer.new()
-	panel.name = "FlameSwordSlot"
+	panel.name = node_name
 	panel.custom_minimum_size = Vector2(SLOT_SIZE, SLOT_SIZE)
 	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	panel.add_theme_stylebox_override("panel", _style_empty)
 	_slots_container.add_child(panel)
 
 	var canvas := Control.new()
 	canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
 	canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	canvas.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	canvas.clip_contents = true
 	panel.add_child(canvas)
 
-	var icon_rect := _create_slot_icon(canvas)
-	var cooldown_overlay := _create_cooldown_overlay(canvas)
-	var timer_label := _create_timer_label(canvas)
-	var key_pair: Dictionary = _create_key_badge(canvas, "E")
-	var status_label := _create_bottom_label(canvas, "SwordStatusLabel", 9)
-
-	_sword_widgets = {
-		"panel": panel,
-		"icon_rect": icon_rect,
-		"cooldown_overlay": cooldown_overlay,
-		"timer_label": timer_label,
-		"key_badge": key_pair["badge"],
-		"key_label": key_pair["label"],
-		"status_label": status_label,
-	}
-
-
-func _create_slot_icon(parent: Control) -> TextureRect:
 	var icon_rect := TextureRect.new()
 	icon_rect.name = "IconRect"
 	icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	icon_rect.set_anchors_preset(Control.PRESET_CENTER)
 	icon_rect.offset_left = -ICON_SIZE * 0.5
 	icon_rect.offset_right = ICON_SIZE * 0.5
-	icon_rect.offset_top = -ICON_SIZE * 0.5 - 3.0
-	icon_rect.offset_bottom = ICON_SIZE * 0.5 - 3.0
+	icon_rect.offset_top = -ICON_SIZE * 0.5 - 5.0
+	icon_rect.offset_bottom = ICON_SIZE * 0.5 - 5.0
 	icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	icon_rect.visible = false
-	parent.add_child(icon_rect)
-	return icon_rect
+	canvas.add_child(icon_rect)
 
+	var cooldown_overlay := ColorRect.new()
+	cooldown_overlay.name = "CooldownOverlay"
+	cooldown_overlay.anchor_left = 0.0
+	cooldown_overlay.anchor_right = 1.0
+	cooldown_overlay.anchor_top = 0.0
+	cooldown_overlay.anchor_bottom = 1.0
+	cooldown_overlay.color = COLOR_COOLDOWN_SHROUD
+	cooldown_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cooldown_overlay.visible = false
+	canvas.add_child(cooldown_overlay)
 
-func _create_cooldown_overlay(parent: Control) -> ColorRect:
-	var overlay := ColorRect.new()
-	overlay.name = "CooldownOverlay"
-	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
-	overlay.color = ShopTheme.COLOR_COOLDOWN_OVERLAY
-	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	overlay.visible = false
-	parent.add_child(overlay)
-	return overlay
+	var timer_label := Label.new()
+	timer_label.name = "TimerLabel"
+	timer_label.text = ""
+	timer_label.set_anchors_preset(Control.PRESET_FULL_RECT)
+	timer_label.offset_bottom = -10.0
+	timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	timer_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	timer_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	timer_label.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	ShopTheme.style_hud_label(timer_label, 10, ShopTheme.COLOR_BONE_TEXT, 2)
+	timer_label.visible = false
+	canvas.add_child(timer_label)
 
+	var key_badge := PanelContainer.new()
+	key_badge.name = "KeyBadge"
+	key_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	key_badge.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	key_badge.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	key_badge.offset_top = -11.0
+	key_badge.offset_bottom = 0.0
+	key_badge.add_theme_stylebox_override("panel", _style_key_empty)
+	canvas.add_child(key_badge)
 
-func _create_timer_label(parent: Control) -> Label:
-	var label := Label.new()
-	label.name = "TimerLabel"
-	label.text = ""
-	label.set_anchors_preset(Control.PRESET_FULL_RECT)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ShopTheme.style_hud_label(label, 11, ShopTheme.COLOR_BONE_TEXT, 2)
-	label.visible = false
-	parent.add_child(label)
-	return label
+	var key_label := Label.new()
+	key_label.text = default_key
+	key_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	key_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	key_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	key_label.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	ShopTheme.style_hud_label(key_label, 9, COLOR_KEY_EMPTY, 1)
+	key_badge.add_child(key_label)
 
-
-func _create_key_badge(parent: Control, key_text: String) -> Dictionary:
-	var badge := PanelContainer.new()
-	badge.name = "KeyBadge"
-	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	badge.position = Vector2(1.0, 1.0)
-	badge.custom_minimum_size = Vector2(12.0, 12.0)
-	badge.add_theme_stylebox_override("panel", _style_key_empty)
-	parent.add_child(badge)
-
-	var label := Label.new()
-	label.text = key_text
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ShopTheme.style_hud_label(label, 9, ShopTheme.COLOR_MUTED_TEXT, 2)
-	badge.add_child(label)
-	return {"badge": badge, "label": label}
-
-
-func _create_bottom_label(parent: Control, node_name: String, font_size: int) -> Label:
-	var label := Label.new()
-	label.name = node_name
-	label.text = ""
-	label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	label.offset_top = -13.0
-	label.offset_bottom = 0.0
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ShopTheme.style_hud_label(label, font_size, ShopTheme.COLOR_SPECTRAL_CYAN, 2)
-	parent.add_child(label)
-	return label
+	return {
+		"panel": panel,
+		"canvas": canvas,
+		"icon_rect": icon_rect,
+		"cooldown_overlay": cooldown_overlay,
+		"timer_label": timer_label,
+		"key_badge": key_badge,
+		"key_label": key_label,
+	}
 
 
 func _connect_sources() -> void:
@@ -431,55 +299,107 @@ func _connect_sources() -> void:
 	if _weapon_manager != null:
 		if not _weapon_manager.weapon_changed.is_connected(_on_weapon_changed):
 			_weapon_manager.weapon_changed.connect(_on_weapon_changed)
-		_bind_sword()
-	_refresh_sword_slot()
+		_bind_weapon_ability(_weapon_manager.get_current_weapon())
+	_refresh_weapon_slot()
 
 
-func _bind_sword() -> void:
-	var found_sword: Sword = null
+func _disconnect_weapon_signals() -> void:
+	if (
+		is_instance_valid(_sword)
+		and _sword.ability_state_changed.is_connected(_on_sword_ability_state_changed)
+	):
+		_sword.ability_state_changed.disconnect(_on_sword_ability_state_changed)
+	if (
+		is_instance_valid(_weapon_ability)
+		and _weapon_ability.state_changed.is_connected(_on_weapon_ability_state_changed)
+	):
+		_weapon_ability.state_changed.disconnect(_on_weapon_ability_state_changed)
+	if is_instance_valid(_active_weapon) and _active_weapon is Scythe:
+		var scythe := _active_weapon as Scythe
+		if scythe.ability_state_changed.is_connected(_on_scythe_ability_state_changed):
+			scythe.ability_state_changed.disconnect(_on_scythe_ability_state_changed)
+	_sword = null
+	_weapon_ability = null
+
+
+func _bind_weapon_ability(current_weapon: Weapon) -> void:
+	_disconnect_weapon_signals()
+	_active_weapon = current_weapon
+	_ability_equipped = current_weapon != null
+	_ability_unlocked = false
+	_ability_active = false
+	_ability_cooldown = 0.0
+	_ability_cooldown_max = 1.0
+
+	if current_weapon is Sword:
+		_sword = current_weapon as Sword
+		_sword.ability_state_changed.connect(_on_sword_ability_state_changed)
+		_ability_unlocked = _sword.is_flame_slash_unlocked()
+		_ability_active = _sword.is_charging_ability()
+		_ability_cooldown = _sword.get_ability_cooldown_left()
+		if _sword.slash_wave != null:
+			_ability_cooldown_max = maxf(_sword.slash_wave.cooldown_seconds, 0.1)
+		return
+
+	if current_weapon != null and current_weapon.get_ability() != null:
+		_weapon_ability = current_weapon.get_ability()
+		_weapon_ability.state_changed.connect(_on_weapon_ability_state_changed)
+		_ability_unlocked = _weapon_ability.is_unlocked()
+		_ability_active = _weapon_ability.is_active()
+		_ability_cooldown = _weapon_ability.get_cooldown_left()
+		if _weapon_ability.data != null:
+			_ability_cooldown_max = maxf(_weapon_ability.data.cooldown_seconds, 0.1)
+		return
+
+	if current_weapon is Scythe:
+		var scythe := current_weapon as Scythe
+		scythe.ability_state_changed.connect(_on_scythe_ability_state_changed)
+		_ability_unlocked = scythe.has_ability()
+		_ability_active = scythe.is_charging_ability()
+		_ability_cooldown = scythe.get_ability_cooldown_left()
+		if scythe.ability != null:
+			_ability_cooldown_max = maxf(scythe.ability.cooldown_seconds, 0.1)
+		return
+
 	if _weapon_manager != null and is_instance_valid(_weapon_manager):
-		_sword_equipped = _weapon_manager.get_current_weapon() is Sword
-		for weapon: Weapon in _weapon_manager.get_weapons():
-			if weapon is Sword:
-				found_sword = weapon as Sword
+		for w: Weapon in _weapon_manager.get_weapons():
+			if w is Sword:
+				_sword = w as Sword
+				_sword.ability_state_changed.connect(_on_sword_ability_state_changed)
+				_ability_equipped = false
+				_ability_unlocked = _sword.is_flame_slash_unlocked()
+				_ability_active = _sword.is_charging_ability()
+				_ability_cooldown = _sword.get_ability_cooldown_left()
+				if _sword.slash_wave != null:
+					_ability_cooldown_max = maxf(_sword.slash_wave.cooldown_seconds, 0.1)
 				break
-	else:
-		_sword_equipped = false
-
-	if _sword != found_sword:
-		if (
-			is_instance_valid(_sword)
-			and _sword.ability_state_changed.is_connected(_on_sword_ability_state_changed)
-		):
-			_sword.ability_state_changed.disconnect(_on_sword_ability_state_changed)
-		_sword = found_sword
-		if (
-			_sword != null
-			and not _sword.ability_state_changed.is_connected(_on_sword_ability_state_changed)
-		):
-			_sword.ability_state_changed.connect(_on_sword_ability_state_changed)
-
-	if _sword != null and is_instance_valid(_sword):
-		_sword_unlocked = _sword.is_flame_slash_unlocked()
-		_sword_charging = _sword.is_charging_ability()
-		_sword_cooldown = _sword.get_ability_cooldown_left()
-	else:
-		_sword_unlocked = false
-		_sword_charging = false
-		_sword_cooldown = 0.0
 
 
 func _on_weapon_changed(weapon: Weapon) -> void:
-	_sword_equipped = weapon is Sword
-	_bind_sword()
-	_refresh_sword_slot()
+	_bind_weapon_ability(weapon)
+	_refresh_weapon_slot()
 
 
 func _on_sword_ability_state_changed(unlocked: bool, charging: bool, cooldown_left: float) -> void:
-	_sword_unlocked = unlocked
-	_sword_charging = charging
-	_sword_cooldown = cooldown_left
-	_refresh_sword_slot()
+	_ability_unlocked = unlocked
+	_ability_active = charging
+	_ability_cooldown = cooldown_left
+	_refresh_weapon_slot()
+
+
+func _on_weapon_ability_state_changed(unlocked: bool, active: bool, cooldown_left: float) -> void:
+	_ability_unlocked = unlocked
+	_ability_active = active
+	_ability_cooldown = cooldown_left
+	_refresh_weapon_slot()
+
+
+func _on_scythe_ability_state_changed(charging: bool, cooldown_left: float) -> void:
+	var scythe := _active_weapon as Scythe
+	_ability_unlocked = scythe != null and scythe.has_ability()
+	_ability_active = charging
+	_ability_cooldown = cooldown_left
+	_refresh_weapon_slot()
 
 
 func _on_slots_updated(slots: Array[Dictionary]) -> void:
@@ -517,38 +437,33 @@ func _refresh_slot(index: int) -> void:
 	var widgets: Dictionary = _slot_widgets[index]
 	var panel := widgets["panel"] as PanelContainer
 	var icon_rect := widgets["icon_rect"] as TextureRect
-	var empty_dash := widgets["empty_dash"] as Label
 	var cooldown_overlay := widgets["cooldown_overlay"] as ColorRect
 	var timer_label := widgets["timer_label"] as Label
 	var key_badge := widgets["key_badge"] as PanelContainer
 	var key_label := widgets["key_label"] as Label
 	var level_label := widgets["level_label"] as Label
-	var cost_label := widgets["cost_label"] as Label
 
 	var power := state.get("power") as FaithPowerData
 	var level: int = int(state.get("level", 0))
 	var cooldown: float = float(state.get("cooldown", 0.0))
+	var cooldown_max: float = maxf(float(state.get("cooldown_max", 0.0)), 0.01)
 	var active_left: float = float(state.get("active_remaining", 0.0))
 
 	if power == null or level <= 0:
-		var locked_icon: Texture2D = null
-		if power != null:
-			locked_icon = power.icon_disabled if power.icon_disabled != null else power.icon
-		_set_slot_icon(icon_rect, locked_icon)
-		empty_dash.visible = power == null
-		cooldown_overlay.visible = power != null
+		# Slot vacío o bloqueado: fondo oscuro uniforme y limpio sin puntos sueltos.
+		_set_slot_icon(icon_rect, null)
+		icon_rect.modulate = COLOR_LOCKED_ICON_MODULATE
+		_set_cooldown_mask(cooldown_overlay, 0.0)
 		timer_label.visible = false
 		_set_label_text(timer_label, "")
 		_set_label_text(level_label, "")
-		_set_label_text(cost_label, "")
 		key_badge.add_theme_stylebox_override("panel", _style_key_empty)
-		key_label.add_theme_color_override("font_color", ShopTheme.COLOR_MUTED_TEXT)
+		key_label.add_theme_color_override("font_color", COLOR_KEY_EMPTY)
 		panel.add_theme_stylebox_override("panel", _style_empty)
 		return
 
-	empty_dash.visible = false
 	key_badge.add_theme_stylebox_override("panel", _style_key_active)
-	key_label.add_theme_color_override("font_color", ShopTheme.COLOR_GOLD)
+	key_label.add_theme_color_override("font_color", COLOR_KEY_READY)
 	_set_label_text(level_label, "•".repeat(clampi(level, 1, MAX_LEVEL_PIPS)))
 
 	var affordable: bool = _current_faith >= power.costo_fe
@@ -559,101 +474,111 @@ func _refresh_slot(index: int) -> void:
 	if target_icon == null:
 		target_icon = power.icon if power.icon != null else power.icon_disabled
 	_set_slot_icon(icon_rect, target_icon)
+	icon_rect.modulate = COLOR_READY_ICON_MODULATE if is_ready else Color.WHITE
 
 	if is_active:
-		cooldown_overlay.visible = true
+		_set_cooldown_mask(cooldown_overlay, 0.45)
 		timer_label.visible = true
-		_set_label_text(timer_label, "%.1fs" % active_left)
+		_set_label_text(timer_label, "%.1f" % active_left)
 		timer_label.add_theme_color_override("font_color", ShopTheme.COLOR_AMBER)
-		_set_label_text(cost_label, "")
 		panel.add_theme_stylebox_override("panel", _style_active)
 	elif is_cooling:
-		cooldown_overlay.visible = true
+		_set_cooldown_mask(cooldown_overlay, clampf(cooldown / cooldown_max, 0.15, 1.0))
 		timer_label.visible = true
-		_set_label_text(timer_label, "%.1fs" % cooldown)
+		_set_label_text(timer_label, "%.1f" % cooldown)
 		timer_label.add_theme_color_override("font_color", ShopTheme.COLOR_BONE_TEXT)
-		_set_label_text(cost_label, "")
 		panel.add_theme_stylebox_override("panel", _style_cooldown)
 	else:
-		cooldown_overlay.visible = false
+		_set_cooldown_mask(cooldown_overlay, 0.0 if affordable else 0.55)
 		timer_label.visible = false
 		_set_label_text(timer_label, "")
-		var cost: int = int(round(power.costo_fe))
-		_set_label_text(cost_label, "%d Fe" % cost)
-		var cost_color: Color = ShopTheme.COLOR_SPECTRAL_CYAN
-		if not affordable:
-			cost_color = ShopTheme.COLOR_CRIMSON
-		cost_label.add_theme_color_override("font_color", cost_color)
 		panel.add_theme_stylebox_override("panel", _style_ready if affordable else _style_low_faith)
 
 
-func _refresh_sword_slot() -> void:
-	if _sword_widgets.is_empty():
+func _refresh_weapon_slot() -> void:
+	if _weapon_widgets.is_empty():
 		return
-	var panel := _sword_widgets["panel"] as PanelContainer
-	var icon_rect := _sword_widgets["icon_rect"] as TextureRect
-	var cooldown_overlay := _sword_widgets["cooldown_overlay"] as ColorRect
-	var timer_label := _sword_widgets["timer_label"] as Label
-	var key_badge := _sword_widgets["key_badge"] as PanelContainer
-	var key_label := _sword_widgets["key_label"] as Label
-	var status_label := _sword_widgets["status_label"] as Label
+	var panel := _weapon_widgets["panel"] as PanelContainer
+	var icon_rect := _weapon_widgets["icon_rect"] as TextureRect
+	var cooldown_overlay := _weapon_widgets["cooldown_overlay"] as ColorRect
+	var timer_label := _weapon_widgets["timer_label"] as Label
+	var key_badge := _weapon_widgets["key_badge"] as PanelContainer
+	var key_label := _weapon_widgets["key_label"] as Label
 
-	if not _sword_unlocked:
+	var active_tex: Texture2D = _weapon_ability_icon(true)
+	var gray_tex: Texture2D = _weapon_ability_icon(false)
+
+	if not _ability_unlocked:
 		panel.modulate = Color.WHITE
 		panel.add_theme_stylebox_override("panel", _style_empty)
 		key_badge.add_theme_stylebox_override("panel", _style_key_empty)
-		key_label.add_theme_color_override("font_color", ShopTheme.COLOR_MUTED_TEXT)
-		_set_slot_icon(icon_rect, ICON_FLAME_SWORD_GRAY)
-		icon_rect.modulate = COLOR_LOCKED_ICON_MODULATE
-		cooldown_overlay.visible = false
+		key_label.add_theme_color_override("font_color", COLOR_KEY_EMPTY)
+		_set_slot_icon(icon_rect, null)
+		_set_cooldown_mask(cooldown_overlay, 0.0)
 		timer_label.visible = false
 		_set_label_text(timer_label, "")
-		_set_label_text(status_label, "")
 		return
 
-	icon_rect.modulate = Color.WHITE
-	if _sword_charging:
+	if _ability_active:
 		panel.modulate = Color.WHITE
 		panel.add_theme_stylebox_override("panel", _style_active)
-		key_badge.add_theme_stylebox_override("panel", _style_key_sword)
-		key_label.add_theme_color_override("font_color", ShopTheme.COLOR_GOLD_BRIGHT)
-		_set_slot_icon(icon_rect, ICON_FLAME_SWORD)
-		cooldown_overlay.visible = false
+		key_badge.add_theme_stylebox_override("panel", _style_key_weapon)
+		key_label.add_theme_color_override("font_color", COLOR_KEY_READY)
+		_set_slot_icon(icon_rect, active_tex)
+		icon_rect.modulate = COLOR_READY_ICON_MODULATE
+		_set_cooldown_mask(cooldown_overlay, 0.0)
 		timer_label.visible = false
 		_set_label_text(timer_label, "")
-		_set_label_text(status_label, "CARGA")
-		status_label.add_theme_color_override("font_color", ShopTheme.COLOR_AMBER)
-	elif _sword_cooldown > 0.0:
-		panel.modulate = Color.WHITE if _sword_equipped else COLOR_DIMMED_MODULATE
+	elif _ability_cooldown > 0.0:
+		panel.modulate = Color.WHITE if _ability_equipped else COLOR_DIMMED_MODULATE
 		panel.add_theme_stylebox_override("panel", _style_cooldown)
-		key_badge.add_theme_stylebox_override("panel", _style_key_sword)
-		key_label.add_theme_color_override("font_color", ShopTheme.COLOR_GOLD_BRIGHT)
-		_set_slot_icon(icon_rect, ICON_FLAME_SWORD_GRAY)
-		cooldown_overlay.visible = true
+		key_badge.add_theme_stylebox_override("panel", _style_key_weapon)
+		key_label.add_theme_color_override("font_color", COLOR_KEY_READY)
+		_set_slot_icon(icon_rect, gray_tex)
+		icon_rect.modulate = Color.WHITE
+		var cd_ratio: float = clampf(
+			_ability_cooldown / maxf(_ability_cooldown_max, 0.1), 0.15, 1.0
+		)
+		_set_cooldown_mask(cooldown_overlay, cd_ratio)
 		timer_label.visible = true
-		_set_label_text(timer_label, "%.1fs" % _sword_cooldown)
+		_set_label_text(timer_label, "%.1f" % _ability_cooldown)
 		timer_label.add_theme_color_override("font_color", ShopTheme.COLOR_BONE_TEXT)
-		_set_label_text(status_label, "")
-	elif _sword_equipped:
+	elif _ability_equipped:
 		panel.modulate = Color.WHITE
-		panel.add_theme_stylebox_override("panel", _style_sword_ready)
-		key_badge.add_theme_stylebox_override("panel", _style_key_sword)
-		key_label.add_theme_color_override("font_color", ShopTheme.COLOR_GOLD_BRIGHT)
-		_set_slot_icon(icon_rect, ICON_FLAME_SWORD)
-		cooldown_overlay.visible = false
+		panel.add_theme_stylebox_override("panel", _style_weapon_ready)
+		key_badge.add_theme_stylebox_override("panel", _style_key_weapon)
+		key_label.add_theme_color_override("font_color", COLOR_KEY_READY)
+		_set_slot_icon(icon_rect, active_tex)
+		icon_rect.modulate = COLOR_READY_ICON_MODULATE
+		_set_cooldown_mask(cooldown_overlay, 0.0)
 		timer_label.visible = false
 		_set_label_text(timer_label, "")
-		_set_label_text(status_label, "")
 	else:
 		panel.modulate = COLOR_DIMMED_MODULATE
 		panel.add_theme_stylebox_override("panel", _style_low_faith)
 		key_badge.add_theme_stylebox_override("panel", _style_key_active)
-		key_label.add_theme_color_override("font_color", ShopTheme.COLOR_GOLD)
-		_set_slot_icon(icon_rect, ICON_FLAME_SWORD_GRAY)
-		cooldown_overlay.visible = false
+		key_label.add_theme_color_override("font_color", COLOR_KEY_READY)
+		_set_slot_icon(icon_rect, gray_tex)
+		icon_rect.modulate = Color.WHITE
+		_set_cooldown_mask(cooldown_overlay, 0.0)
 		timer_label.visible = false
 		_set_label_text(timer_label, "")
-		_set_label_text(status_label, "")
+
+
+func _weapon_ability_icon(ready: bool) -> Texture2D:
+	if _active_weapon is Scythe:
+		return _style.resolve_texture(&"scythe")
+	if _active_weapon != null and _active_weapon.uses_magazine() and _weapon_ability != null:
+		return _style.resolve_texture(&"gun")
+	return ICON_FLAME_SWORD if ready else ICON_FLAME_SWORD_GRAY
+
+
+func _set_cooldown_mask(overlay: ColorRect, ratio: float) -> void:
+	var clamped: float = clampf(ratio, 0.0, 1.0)
+	overlay.visible = clamped > 0.0
+	if overlay.visible:
+		overlay.anchor_top = 1.0 - clamped
+		overlay.anchor_bottom = 1.0
 
 
 func _set_slot_icon(icon_rect: TextureRect, tex: Texture2D) -> void:
@@ -680,9 +605,9 @@ func _refresh_key_badges() -> void:
 		var lbl := widgets.get("key_label") as Label
 		if lbl != null:
 			_set_label_text(lbl, _short_key_label(power_actions[i]))
-	var sword_lbl := _sword_widgets.get("key_label") as Label
-	if sword_lbl != null:
-		_set_label_text(sword_lbl, _short_key_label(&"ability"))
+	var weapon_lbl := _weapon_widgets.get("key_label") as Label
+	if weapon_lbl != null:
+		_set_label_text(weapon_lbl, _short_key_label(&"ability"))
 
 
 func _short_key_label(action: StringName) -> String:
@@ -697,4 +622,4 @@ func _short_key_label(action: StringName) -> String:
 			return "MMB"
 		return "M%d" % int(btn)
 	var text: String = DisplayConfig.format_event_label(ev)
-	return text.substr(0, 4) if text.length() > 4 else text
+	return text.substr(0, 3) if text.length() > 3 else text

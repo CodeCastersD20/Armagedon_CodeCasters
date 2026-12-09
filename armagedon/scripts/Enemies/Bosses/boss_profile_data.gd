@@ -11,8 +11,8 @@ extends Resource
 ## Escala extra sobre el modelo de jefe (GDD: ×1.3; Lucifer siempre el más grande).
 @export var size_multiplier: float = 1.3
 ## Segundos entre ataques (al azar entre mínimo y máximo).
-@export var attack_interval_min: float = 7.0
-@export var attack_interval_max: float = 10.0
+@export var attack_interval_min: float = 4.5
+@export var attack_interval_max: float = 6.5
 ## Kit de ataques del círculo (vacío = solo persigue y fija al jugador).
 @export var attacks: Array[BossAttackData] = []
 

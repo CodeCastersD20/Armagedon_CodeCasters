@@ -19,7 +19,7 @@ msgid "menu.slot_new"
 msgstr "NUEVA CRUZADA"
 
 msgid "menu.slot_score"
-msgstr "Score %d"
+msgstr "Score %s"
 
 msgid "menu.slot_round"
 msgstr "Ronda %d"

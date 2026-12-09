@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d1ksshn48f5kb"
-path="res://.godot/imported/ReaperScythe_ReaperScythe_emit.png-57263d465a95743b361cdad20fff8361.ctex"
+path.s3tc="res://.godot/imported/ReaperScythe_ReaperScythe_emit.png-57263d465a95743b361cdad20fff8361.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a491f8ec8d79dbdf30b7093b0d0834ba"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/weapons/reaper_scythe/ReaperScythe_ReaperScythe_emit.png"
-dest_files=["res://.godot/imported/ReaperScythe_ReaperScythe_emit.png-57263d465a95743b361cdad20fff8361.ctex"]
+dest_files=["res://.godot/imported/ReaperScythe_ReaperScythe_emit.png-57263d465a95743b361cdad20fff8361.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

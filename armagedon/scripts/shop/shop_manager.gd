@@ -62,20 +62,16 @@ func _load_all_shop_data() -> void:
 
 func _load_resources_from_dir(dir_path: String) -> Array[Resource]:
 	var result: Array[Resource] = []
-	var dir: DirAccess = DirAccess.open(dir_path)
-	if dir == null:
-		push_warning("ShopManager: no se pudo abrir %s" % dir_path)
+	var files: PackedStringArray = ResourceLoader.list_directory(dir_path)
+	if files.is_empty():
+		push_warning("ShopManager: no se pudo abrir o está vacío %s" % dir_path)
 		return result
 
-	dir.list_dir_begin()
-	var file_name: String = dir.get_next()
-	while file_name != "":
-		if not dir.current_is_dir() and file_name.ends_with(".tres"):
-			var res: Resource = load(dir_path + file_name)
+	for file_name: String in files:
+		if not file_name.ends_with("/") and file_name.ends_with(".tres"):
+			var res: Resource = load(dir_path.path_join(file_name))
 			if res != null:
 				result.append(res)
-		file_name = dir.get_next()
-	dir.list_dir_end()
 	return result
 
 

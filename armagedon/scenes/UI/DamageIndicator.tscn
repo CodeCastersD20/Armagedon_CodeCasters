@@ -6,6 +6,7 @@
 layer = -119
 
 [node name="Indicator" type="Control" parent="."]
+texture_filter = 1
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0

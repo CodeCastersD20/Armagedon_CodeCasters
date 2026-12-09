@@ -3,32 +3,62 @@
 [ext_resource type="Script" path="res://scripts/UI/hud/hud_style_data.gd" id="1_style"]
 [ext_resource type="FontFile" path="res://assets/fonts/Jersey10-Regular.ttf" id="2_nums"]
 [ext_resource type="FontFile" path="res://assets/fonts/Pixelta.ttf" id="3_text"]
+[ext_resource type="Texture2D" path="res://assets/ui/pause/blood_pentagram.png" id="4_pentagram"]
+[ext_resource type="Texture2D" path="res://assets/ui/shop/panel_wood_iron.png" id="5_panel_iron"]
+[ext_resource type="Texture2D" path="res://assets/ui/hud/hp_orb_under.png" id="6_orb_under"]
+[ext_resource type="Texture2D" path="res://assets/ui/hud/hp_orb_progress.png" id="7_orb_prog"]
+[ext_resource type="Texture2D" path="res://assets/ui/hud/hp_orb_over.png" id="8_orb_over"]
+[ext_resource type="Texture2D" path="res://assets/ui/hud/icon_faith_cross.png" id="9_faith_cross"]
+[ext_resource type="Texture2D" path="res://assets/ui/hud/faith_bar_under.png" id="10_faith_under"]
+[ext_resource type="Texture2D" path="res://assets/ui/hud/faith_bar_progress.png" id="11_faith_prog"]
+[ext_resource type="Texture2D" path="res://assets/ui/hud/faith_bar_over.png" id="12_faith_over"]
+[ext_resource type="Texture2D" path="res://assets/ui/hud/stamina_bar_under.png" id="13_stam_under"]
+[ext_resource type="Texture2D" path="res://assets/ui/hud/stamina_bar_progress.png" id="14_stam_prog"]
+[ext_resource type="Texture2D" path="res://assets/ui/hud/stamina_bar_over.png" id="15_stam_over"]
+[ext_resource type="Texture2D" path="res://assets/ui/hud/icon_stamina_dash.png" id="16_stam_icon"]
 
 [resource]
 script = ExtResource("1_style")
 display_name = "Gótico"
 font_numbers = ExtResource("2_nums")
 font_text = ExtResource("3_text")
-font_text_scale = 1.3
-font_big = 30
-font_small = 16
+font_text_scale = 1.0
+font_big = 24
+font_small = 12
 outline_size = 2
-margin = 10
+margin = 8
 color_main = Color(0.86, 0.15, 0.14, 1)
-color_low = Color(1, 0.5, 0.12, 1)
-color_faith = Color(0.45, 0.78, 1, 1)
-color_accent = Color(0.88, 0.68, 0.3, 1)
-color_bg = Color(0.06, 0.03, 0.04, 0.88)
-color_dim = Color(1, 1, 1, 0.3)
-bar_slant = 5.0
+color_low = Color(1, 0.45, 0.14, 1)
+color_faith = Color(0.32, 0.72, 1, 1)
+color_accent = Color(0.9, 0.72, 0.34, 1)
+color_bg = Color(0.06, 0.03, 0.04, 0.84)
+color_dim = Color(1, 1, 1, 0.28)
+bar_slant = 4.0
+orb_under_texture = ExtResource("6_orb_under")
+orb_progress_texture = ExtResource("7_orb_prog")
+orb_over_texture = ExtResource("8_orb_over")
+faith_under_texture = ExtResource("10_faith_under")
+faith_progress_texture = ExtResource("11_faith_prog")
+faith_over_texture = ExtResource("12_faith_over")
+stamina_under_texture = ExtResource("13_stam_under")
+stamina_progress_texture = ExtResource("14_stam_prog")
+stamina_over_texture = ExtResource("15_stam_over")
+iron_plate_texture = ExtResource("5_panel_iron")
+score_watermark_texture = ExtResource("4_pentagram")
+score_watermark_alpha = 0.18
+icon_faith_cross = ExtResource("9_faith_cross")
+icon_stamina_chevron = ExtResource("16_stam_icon")
 show_icons = true
 show_captions = false
-powers_scale = 0.72
-powers_tiles = true
-powers_extra_bottom = 14.0
+powers_scale = 1.0
+powers_tiles = false
+powers_extra_bottom = 0.0
 show_dot = true
-show_cross = false
+show_cross = true
+dot_radius = 2.0
 cross_gap = 3.0
-cross_arm = 5.0
+cross_arm = 2.0
 cross_thickness = 2.0
-crosshair_color = Color(0.88, 0.68, 0.3, 0.95)
+crosshair_color = Color(1, 0.95, 0.8, 0.96)
+crosshair_cardinal_color = Color(0.68, 0.1, 0.1, 0.84)
+crosshair_outline_color = Color(0.02, 0.01, 0.01, 0.92)

@@ -232,7 +232,8 @@ func _refresh_all_cards() -> void:
 		var affordable: bool = CurrencyManager.can_afford(price)
 		var already_bought: bool = _purchased_ids.has(item_id)
 		var maxed: bool = ShopManager.is_max_level(item)
-		_builder.refresh_random_card(entry, price, affordable, already_bought, maxed)
+		var locked: bool = ShopManager.is_locked_by_exclusion(item)
+		_builder.refresh_random_card(entry, price, affordable, already_bought, maxed, locked)
 
 
 func _on_offer_pressed(item: Resource, is_always: bool) -> void:
@@ -241,7 +242,7 @@ func _on_offer_pressed(item: Resource, is_always: bool) -> void:
 	var item_id: StringName = ShopManager.get_item_id(item)
 	if not is_always and _purchased_ids.has(item_id):
 		return
-	if ShopManager.is_max_level(item):
+	if ShopManager.is_max_level(item) or ShopManager.is_locked_by_exclusion(item):
 		return
 	var price: int = _builder.get_item_price(item)
 	if not CurrencyManager.spend(price):

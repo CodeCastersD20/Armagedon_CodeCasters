@@ -42,9 +42,21 @@ extends Resource
 ## Golpe al suelo (Ctrl en el aire): altura mínima, enfriamiento, velocidad, daño y radio.
 @export var slam_min_height: float = 1.6
 @export var slam_cooldown: float = 1.0
+@export var slam_min_cooldown: float = 0.25
 @export var slam_speed: float = 32.0
 @export var slam_damage: float = 25.0
 @export var slam_radius: float = 4.0
+# TODO(GDD): valores provisionales de mejoras especiales y sinergia de movimiento del Slam (#174).
+@export var slam_push_horizontal: float = 14.0
+@export var slam_push_vertical: float = 7.5
+@export var slam_boss_push_scale: float = 0.35
+@export var slam_height_damage_per_meter: float = 0.15
+@export var slam_height_radius_per_meter: float = 0.08
+@export var slam_height_max_bonus_meters: float = 12.0
+@export var slam_chain_window_seconds: float = 0.25
+@export var slam_jump_vertical_multiplier: float = 1.25
+@export var slam_chain_horizontal_multiplier: float = 1.35
+@export var slam_slide_speed_multiplier: float = 1.15
 ## TODO(GDD): intensidad, duración y rotación de la sacudida de cámara al impactar el slam.
 @export var slam_shake_strength: float = 1.0
 @export var slam_shake_duration: float = 0.22

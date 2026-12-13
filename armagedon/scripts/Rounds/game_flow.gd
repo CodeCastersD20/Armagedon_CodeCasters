@@ -491,17 +491,19 @@ func _spawn_crater(center: Vector3) -> void:
 	)
 
 
-func _spawn_rocks(center: Vector3) -> void:
+func _spawn_rocks(center: Vector3, radius_scale: float = 1.0) -> void:
+	var clamped_scale: float = clampf(radius_scale, 0.75, 2.5)
+	var height_scale: float = clampf(radius_scale, 1.0, 1.8)
 	for i: int in ROCK_COUNT:
 		var rock: MeshInstance3D = _rocks[i]
 		var angle: float = (TAU / float(ROCK_COUNT)) * float(i) + randf_range(-0.2, 0.2)
-		var dist: float = randf_range(1.4, 3.6)
+		var dist: float = randf_range(1.4, 3.6) * clamped_scale
 		var end_pos := Vector3(center.x + cos(angle) * dist, 0.15, center.z + sin(angle) * dist)
 		rock.global_position = Vector3(center.x, 0.2, center.z)
 		rock.rotation = Vector3(randf() * TAU, randf() * TAU, randf() * TAU)
 		rock.visible = true
 
-		var peak_y: float = randf_range(1.2, 2.5)
+		var peak_y: float = randf_range(1.2, 2.5) * height_scale
 		var dur: float = randf_range(0.45, 0.75)
 		var r_tw: Tween = create_tween().set_parallel(true)
 		r_tw.tween_property(rock, "global_position:x", end_pos.x, dur)
@@ -757,12 +759,12 @@ func _exit_tree() -> void:
 	Engine.time_scale = 1.0
 
 
-func _on_player_slam_landed(impact_pos: Vector3) -> void:
+func _on_player_slam_landed(impact_pos: Vector3, impact_radius: float = 4.0) -> void:
 	if _in_transition:
 		return
 	_slam_rock_id += 1
 	var my_id: int = _slam_rock_id
-	_spawn_rocks(impact_pos)
+	_spawn_rocks(impact_pos, impact_radius / 4.0)
 	await get_tree().create_timer(0.85).timeout
 	if is_inside_tree() and my_id == _slam_rock_id and not _in_transition:
 		_hide_rocks()

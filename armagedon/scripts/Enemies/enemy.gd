@@ -473,11 +473,13 @@ func is_burning() -> bool:
 	return _burn_left > 0.0
 
 
-## Empuje horizontal externo (habilidades de arma); decae como el retroceso por golpe.
+## Empuje externo (habilidades de arma / Slam Gravitacional); horizontal decae y vertical eleva.
 func apply_impulse(impulse: Vector3) -> void:
 	if _dead:
 		return
 	_hit_knockback = Vector3(impulse.x, 0.0, impulse.z)
+	if impulse.y > 0.0:
+		velocity.y = maxf(velocity.y, impulse.y)
 
 
 ## Multiplica el daño que recibe (marca del rifle). 1 = normal.

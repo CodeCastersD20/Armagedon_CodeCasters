@@ -11,6 +11,8 @@ const WEAPONS_DIR: String = "res://data/weapons/"
 const MIN_REST_FOR_WEAPONS: int = 2
 ## Armas que el Mercader expone por descanso (GDD §8: "hasta 3 armas" sobre las peanas).
 const MAX_WEAPON_OFFERS: int = 3
+# TODO(GDD): ajustar multiplicador de peso para habilidades de armas aún no equipadas.
+const UNOWNED_ABILITY_WEIGHT_MULTIPLIER: float = 0.35
 
 var always_pool: Array[UpgradeData] = []
 var random_pool: Array[Resource] = []
@@ -164,6 +166,22 @@ func is_max_level(item: Resource) -> bool:
 	return false
 
 
+## True si la mejora pertenece a un grupo exclusivo donde ya se compró otra mejora distinta.
+func is_locked_by_exclusion(item: Resource) -> bool:
+	var upgrade := item as UpgradeData
+	if upgrade == null or upgrade.exclusive_group == &"":
+		return false
+	if get_item_level(upgrade) > 0:
+		return false
+	for other: Resource in random_pool:
+		var other_up := other as UpgradeData
+		if other_up == null or other_up.id == upgrade.id:
+			continue
+		if other_up.exclusive_group == upgrade.exclusive_group and get_item_level(other_up) > 0:
+			return true
+	return false
+
+
 func register_purchase(item: Resource, weapon_slot: int = -1) -> int:
 	var item_id: StringName = get_item_id(item)
 	if item_id == &"":
@@ -211,7 +229,14 @@ func _pick_weighted_offers(eligible: Array[Resource], count: int) -> Array[Resou
 
 func _get_item_weight(item: Resource) -> float:
 	if item is UpgradeData:
-		return maxf((item as UpgradeData).weight, 0.0)
+		var upgrade := item as UpgradeData
+		var weight: float = maxf(upgrade.weight, 0.0)
+		if (
+			upgrade.categoria == UpgradeData.Category.HABILIDAD_ARMA
+			and not _is_ability_weapon_owned(upgrade.id)
+		):
+			weight *= UNOWNED_ABILITY_WEIGHT_MULTIPLIER
+		return weight
 	if item is FaithPowerData:
 		return maxf((item as FaithPowerData).weight, 0.0)
 	if item is ShopWeaponData:
@@ -220,12 +245,7 @@ func _get_item_weight(item: Resource) -> float:
 
 
 func _is_item_eligible(item: Resource) -> bool:
-	if is_max_level(item):
-		return false
-	var upgrade := item as UpgradeData
-	if upgrade != null and upgrade.categoria == UpgradeData.Category.HABILIDAD_ARMA:
-		return _is_ability_weapon_owned(upgrade.id)
-	return true
+	return not is_max_level(item)
 
 
 func _is_ability_weapon_owned(unlock_id: StringName) -> bool:

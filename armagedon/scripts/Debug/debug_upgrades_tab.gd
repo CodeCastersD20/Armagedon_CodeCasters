@@ -91,12 +91,14 @@ func refresh() -> void:
 		var item := entry["item"] as Resource
 		var cur: int = ShopManager.get_item_level(item)
 		var max_lvl: int = _item_max_level(item)
+		var locked: bool = ShopManager.is_locked_by_exclusion(item)
 		var label := entry["label"] as Label
-		label.text = "%s  %d/%d" % [_item_name(item), cur, max_lvl]
+		var suffix: String = " [BLOQ]" if locked else ""
+		label.text = "%s  %d/%d%s" % [_item_name(item), cur, max_lvl, suffix]
 		label.tooltip_text = label.text
 		(entry["minus"] as Button).disabled = cur <= 0
-		(entry["plus"] as Button).disabled = cur >= max_lvl
-		(entry["max"] as Button).disabled = cur >= max_lvl
+		(entry["plus"] as Button).disabled = cur >= max_lvl or locked
+		(entry["max"] as Button).disabled = cur >= max_lvl or locked
 
 
 func _item_name(item: Resource) -> String:
@@ -122,8 +124,22 @@ func _on_level_step(item: Resource, step: int) -> void:
 
 func _on_set_all_levels(items: Array[Resource], to_max: bool) -> void:
 	var targets: Dictionary = {}
+	var seen_groups: Dictionary = {}
+	if to_max:
+		for item: Resource in items:
+			var up := item as UpgradeData
+			if up != null and up.exclusive_group != &"" and ShopManager.get_item_level(up) > 0:
+				seen_groups[up.exclusive_group] = true
 	for item: Resource in items:
-		targets[item] = _item_max_level(item) if to_max else 0
+		if not to_max:
+			targets[item] = 0
+			continue
+		var up := item as UpgradeData
+		if up != null and up.exclusive_group != &"":
+			if seen_groups.has(up.exclusive_group) and ShopManager.get_item_level(up) <= 0:
+				continue
+			seen_groups[up.exclusive_group] = true
+		targets[item] = _item_max_level(item)
 	_set_item_levels(targets)
 
 

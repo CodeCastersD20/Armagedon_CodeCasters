@@ -9,7 +9,7 @@ const PARTICLE_LIFETIME: float = 0.8
 const LIGHT_ENERGY: float = 6.0
 
 static var _pool: Array = []
-static var _flash_mesh: SphereMesh
+static var _flash_mesh: QuadMesh
 static var _flash_material: StandardMaterial3D
 static var _spark_mesh: QuadMesh
 static var _spark_material: StandardMaterial3D
@@ -68,17 +68,8 @@ func _build() -> void:
 static func _ensure_shared() -> void:
 	if _flash_mesh != null:
 		return
-	_flash_mesh = SphereMesh.new()
-	_flash_mesh.radius = 1.0
-	_flash_mesh.height = 2.0
-	_flash_mesh.radial_segments = 8
-	_flash_mesh.rings = 4
-	_flash_material = StandardMaterial3D.new()
-	_flash_material.albedo_color = Color(1.0, 0.7, 0.25)
-	_flash_material.emission_enabled = true
-	_flash_material.emission = Color(1.0, 0.55, 0.15)
-	_flash_material.emission_energy_multiplier = 2.0
-	_flash_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_flash_mesh = AttackSprite.quad(2.0)
+	_flash_material = AttackSprite.material(AttackSprite.FLASH, Color(1.0, 0.8, 0.5))
 	_spark_mesh = QuadMesh.new()
 	_spark_mesh.size = Vector2(0.35, 0.35)
 	_spark_material = StandardMaterial3D.new()

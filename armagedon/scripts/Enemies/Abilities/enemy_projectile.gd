@@ -6,10 +6,9 @@ const MAX_LIFETIME: float = 6.0
 const WORLD_MASK: int = 2
 const HIT_RADIUS: float = 0.7
 const GROUND_SEARCH_DISTANCE: float = 30.0
+const VISUAL_SIZE: float = 0.9
 
 static var _pool: Array = []
-static var _mesh: SphereMesh
-static var _materials: Dictionary = {}
 static var _ray: PhysicsRayQueryParameters3D
 
 var _velocity: Vector3 = Vector3.ZERO
@@ -52,14 +51,8 @@ static func _take_from_pool() -> EnemyProjectile:
 
 
 func _build() -> void:
-	if _mesh == null:
-		_mesh = SphereMesh.new()
-		_mesh.radius = 0.2
-		_mesh.height = 0.4
-		_mesh.radial_segments = 6
-		_mesh.rings = 3
 	_visual = MeshInstance3D.new()
-	_visual.mesh = _mesh
+	_visual.mesh = AttackSprite.quad(VISUAL_SIZE)
 	add_child(_visual)
 	set_physics_process(false)
 	visible = false
@@ -84,15 +77,7 @@ func _activate(
 
 
 static func _get_material(color: Color) -> StandardMaterial3D:
-	var key: String = color.to_html()
-	if not _materials.has(key):
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = color
-		mat.emission_enabled = true
-		mat.emission = color
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_materials[key] = mat
-	return _materials[key]
+	return AttackSprite.material(AttackSprite.ORB, color)
 
 
 func _physics_process(delta: float) -> void:

@@ -51,6 +51,7 @@ func step(delta: float, player: Node3D) -> bool:
 	if _phase == Phase.ACTIVE:
 		if not _step_active(delta, player):
 			_phase = Phase.IDLE
+		return _phase == Phase.ACTIVE and _active_controls_movement()
 	return false
 
 
@@ -104,6 +105,11 @@ func _execute(player: Node3D) -> void:
 	diff.y = 0.0
 	if diff.length() <= cfg.radius:
 		_damage_player(player, cfg.damage)
+
+
+## true si, durante la fase activa, el ataque mueve al jefe (el jefe no persigue ni pega).
+func _active_controls_movement() -> bool:
+	return false
 
 
 ## Ataques con duración tras el golpe. Devuelve false cuando terminan.

@@ -4,13 +4,12 @@ extends StaticBody3D
 ## tiros (collision_layer = 4 Enemy para que los hitscans/melee la detecten). Usa pooling.
 
 const ENEMY_LAYER: int = 4
+const VISUAL_SIZE: float = 1.3
 const BOB_AMPLITUDE: float = 0.16
 const BOB_SPEED: float = 4.0
 
 static var _pool: Array = []
-static var _mesh: SphereMesh
 static var _shape: SphereShape3D
-static var _materials: Dictionary = {}
 
 var _visual: MeshInstance3D
 var _collider: CollisionShape3D
@@ -68,19 +67,13 @@ func take_damage(amount: float, _is_critical: bool = false, _ignore_armor: bool 
 
 
 func _build() -> void:
-	if _mesh == null:
-		_mesh = SphereMesh.new()
-		_mesh.radius = 0.42
-		_mesh.height = 0.84
-		_mesh.radial_segments = 10
-		_mesh.rings = 5
 	if _shape == null:
 		_shape = SphereShape3D.new()
 		_shape.radius = 0.55
 	collision_layer = ENEMY_LAYER
 	collision_mask = 0
 	_visual = MeshInstance3D.new()
-	_visual.mesh = _mesh
+	_visual.mesh = AttackSprite.quad(VISUAL_SIZE)
 	_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_visual)
 	_collider = CollisionShape3D.new()
@@ -112,24 +105,12 @@ func _activate(
 	_touch_radius = maxf(touch_radius, 0.4)
 	_explosion_radius = maxf(explosion_radius, 0.5)
 	_damage = damage
-	_visual.material_override = _get_material(color)
+	_visual.material_override = AttackSprite.material(
+		AttackSprite.SOUL, Color(1.0, 1.0, 1.0, color.a)
+	)
 	_collider.disabled = false
 	visible = true
 	set_physics_process(true)
-
-
-static func _get_material(color: Color) -> StandardMaterial3D:
-	var key: String = color.to_html()
-	if not _materials.has(key):
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = color
-		mat.emission_enabled = true
-		mat.emission = color
-		mat.emission_energy_multiplier = 2.0
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_materials[key] = mat
-	return _materials[key]
 
 
 func _physics_process(delta: float) -> void:

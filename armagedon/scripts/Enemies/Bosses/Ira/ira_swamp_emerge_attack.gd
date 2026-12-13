@@ -7,8 +7,6 @@ const ARENA_RADIUS: float = 22.0
 const CENTER_HOLE_RADIUS: float = 6.2
 
 static var _bubble_pool: Array = []
-static var _bubble_mesh: SphereMesh
-static var _bubble_materials: Dictionary = {}
 
 
 func cancel() -> void:
@@ -54,12 +52,6 @@ func _execute(player: Node3D) -> void:
 static func _spawn_bubble(tree: SceneTree, pos: Vector3, seconds: float, color: Color) -> void:
 	if tree == null or tree.current_scene == null:
 		return
-	if _bubble_mesh == null:
-		_bubble_mesh = SphereMesh.new()
-		_bubble_mesh.radius = 0.65
-		_bubble_mesh.height = 1.3
-		_bubble_mesh.radial_segments = 10
-		_bubble_mesh.rings = 5
 	var node: MeshInstance3D = null
 	while not _bubble_pool.is_empty() and node == null:
 		var raw: Variant = _bubble_pool.pop_back()
@@ -71,14 +63,14 @@ static func _spawn_bubble(tree: SceneTree, pos: Vector3, seconds: float, color: 
 		node = MeshInstance3D.new()
 		node.top_level = true
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		node.mesh = _bubble_mesh
+		node.mesh = AttackSprite.quad(1.3)
 		tree.current_scene.add_child(node)
-	node.material_override = _get_bubble_material(color)
+	node.material_override = AttackSprite.material(AttackSprite.BUBBLE, color)
 	node.global_position = pos + Vector3.UP * 0.1
-	node.scale = Vector3(0.3, 0.15, 0.3)
+	node.scale = Vector3.ONE * 0.3
 	node.visible = true
 	var tween := node.create_tween()
-	tween.tween_property(node, "scale", Vector3(1.5, 0.9, 1.5), maxf(seconds, 0.05))
+	tween.tween_property(node, "scale", Vector3.ONE * 1.5, maxf(seconds, 0.05))
 	tween.tween_callback(_release_bubble.bind(node))
 
 
@@ -89,16 +81,3 @@ static func _release_bubble(raw: Variant) -> void:
 	if node != null and not _bubble_pool.has(node):
 		node.visible = false
 		_bubble_pool.append(node)
-
-
-static func _get_bubble_material(color: Color) -> StandardMaterial3D:
-	var key: String = color.to_html()
-	if not _bubble_materials.has(key):
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = color
-		mat.emission_enabled = true
-		mat.emission = color * 0.6
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_bubble_materials[key] = mat
-	return _bubble_materials[key]

@@ -78,7 +78,7 @@ func _on_round_started(round_number: int, is_boss_round: bool) -> void:
 		return
 	var lucifer_round: int = _round_manager.config.lucifer_round
 	if round_number == lucifer_round:
-		_spawn_boss(LUCIFER_SCENE, round_number, 0, LUCIFER_PROFILE)
+		_spawn_lucifer(round_number)
 		return
 	var profile: BossProfileData = _profile_for_round(round_number, lucifer_round)
 	var boss_index: int = _pick_boss_index()
@@ -107,8 +107,63 @@ func _entrance_still_valid(request_id: int, round_number: int) -> bool:
 	)
 
 
+## Lucifer: cinemática (se levanta del trono y salta) y, al aterrizar, nace el jefe real.
+func _spawn_lucifer(round_number: int) -> void:
+	_spawn_request_id += 1
+	var request_id: int = _spawn_request_id
+	var landing: Vector3 = _lucifer_landing_point()
+	var entrance := LuciferEntrance.new()
+	entrance.name = "LuciferEntrance"
+	add_child(entrance)
+	var played: bool = await entrance.play(landing)
+	if not _entrance_still_valid(request_id, round_number):
+		entrance.queue_free()
+		return
+	_spawn_boss(LUCIFER_SCENE, round_number, 0, LUCIFER_PROFILE, landing)
+	if played:
+		await entrance.fade_back()
+	entrance.queue_free()
+
+
+## Punto de caída de Lucifer: el mismo que usaría el spawn normal (delante del jugador).
+func _lucifer_landing_point() -> Vector3:
+	var probe: Enemy = LUCIFER_SCENE.instantiate() as Enemy
+	if probe == null:
+		return _find_spawn_point(null)
+	var point: Vector3 = _find_spawn_point(probe)
+	probe.free()
+	return point
+
+
+## Depuración: repite la cinemática de aparición sin crear al jefe.
+func debug_replay_lucifer_entrance() -> void:
+	if not OS.is_debug_build():
+		return
+	var entrance := LuciferEntrance.new()
+	entrance.name = "LuciferEntrance"
+	add_child(entrance)
+	var played: bool = await entrance.play(_lucifer_landing_point(), true)
+	if played:
+		await entrance.fade_back()
+	entrance.queue_free()
+
+
+## Depuración: Lucifer sin cinemática y lo mata al instante para ver la derrota.
+func debug_kill_lucifer() -> void:
+	if not OS.is_debug_build() or is_instance_valid(_boss):
+		return
+	var round_number: int = _round_manager.current_round if _round_manager != null else 100
+	_spawn_boss(LUCIFER_SCENE, round_number, 0, LUCIFER_PROFILE)
+	if is_instance_valid(_boss):
+		_boss.take_damage(_boss.get_max_health() * 2.0, false, true)
+
+
 func _spawn_boss(
-	scene: PackedScene, round_number: int, circle_idx: int = 0, profile: BossProfileData = null
+	scene: PackedScene,
+	round_number: int,
+	circle_idx: int = 0,
+	profile: BossProfileData = null,
+	spawn_pos: Vector3 = Vector3.INF
 ) -> void:
 	var boss: Enemy = scene.instantiate() as Enemy
 	if boss == null:
@@ -125,7 +180,7 @@ func _spawn_boss(
 		brain.name = "BossBrain"
 		brain.profile = profile
 		boss.attach_ability(brain)
-	boss.set_spawn_position(_find_spawn_point(boss))
+	boss.set_spawn_position(spawn_pos if spawn_pos.is_finite() else _find_spawn_point(boss))
 	DebugLogger.log_spawn("BossSpawner", boss, boss.global_position, round_number)
 	_boss = boss
 	_on_boss_health_changed(boss.get_health(), boss.get_max_health())
@@ -309,6 +364,8 @@ func _has_center_hole() -> bool:
 
 
 func _get_body_radius(boss: Enemy) -> float:
+	if boss == null:
+		return 0.0
 	var shape_node: CollisionShape3D = boss.get_node_or_null("CollisionShape3D") as CollisionShape3D
 	if shape_node != null and shape_node.shape is CapsuleShape3D:
 		return (shape_node.shape as CapsuleShape3D).radius

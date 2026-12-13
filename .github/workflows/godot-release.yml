@@ -97,4 +97,20 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="${{ needs.version.outputs.tag }}"
-          gh release create "$TAG" dist/*.zip dist/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --title "Armageddon $TAG" --generate-notes --target "$GITHUB_SHA"
+          NOTES=$(cat <<'EOF'
+          ## Cómo descargar y jugar
+
+          1. Baja hasta la sección **Assets** y descarga el archivo para tu sistema:
+             - **Windows:** `armageddon-windows.zip`
+             - **Linux:** `armageddon-linux.zip`
+          2. **Extrae** el contenido del `.zip` en una carpeta.
+          3. Ejecuta el juego:
+             - **Windows:** abre `armageddon-windows.exe` *(si aparece Windows SmartScreen, haz clic en **Más información → Ejecutar de todas formas**)*.
+             - **Linux:** dale permisos de ejecución si hace falta (`chmod +x armageddon-linux.x86_64`) y ejecútalo (`./armageddon-linux.x86_64`).
+
+          > *(Opcional)* Puedes verificar la integridad de la descarga con `SHA256SUMS.txt`.
+
+          ---
+          EOF
+          )
+          gh release create "$TAG" dist/*.zip dist/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --title "Armageddon $TAG" --notes "$NOTES" --generate-notes --target "$GITHUB_SHA"

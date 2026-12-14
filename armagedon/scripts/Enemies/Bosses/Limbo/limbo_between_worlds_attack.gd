@@ -8,8 +8,6 @@ const CENTER_HOLE_RADIUS: float = 6.0
 const FLASH_HEIGHT: float = 1.3
 
 static var _flash_pool: Array = []
-static var _flash_mesh: SphereMesh
-static var _flash_materials: Dictionary = {}
 
 
 func cancel() -> void:
@@ -79,12 +77,6 @@ static func _is_valid_arena_pos(pos: Vector3) -> bool:
 static func _spawn_flash(tree: SceneTree, pos: Vector3, seconds: float, color: Color) -> void:
 	if tree == null or tree.current_scene == null:
 		return
-	if _flash_mesh == null:
-		_flash_mesh = SphereMesh.new()
-		_flash_mesh.radius = 0.45
-		_flash_mesh.height = 0.9
-		_flash_mesh.radial_segments = 8
-		_flash_mesh.rings = 4
 	var node: MeshInstance3D = null
 	while not _flash_pool.is_empty() and node == null:
 		var raw: Variant = _flash_pool.pop_back()
@@ -96,9 +88,9 @@ static func _spawn_flash(tree: SceneTree, pos: Vector3, seconds: float, color: C
 		node = MeshInstance3D.new()
 		node.top_level = true
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		node.mesh = _flash_mesh
+		node.mesh = AttackSprite.quad(0.9)
 		tree.current_scene.add_child(node)
-	node.material_override = _get_flash_material(color)
+	node.material_override = AttackSprite.material(AttackSprite.FLASH, color)
 	node.global_position = pos
 	node.scale = Vector3.ONE * 0.25
 	node.visible = true
@@ -114,17 +106,3 @@ static func _release_flash(raw: Variant) -> void:
 	if node != null and not _flash_pool.has(node):
 		node.visible = false
 		_flash_pool.append(node)
-
-
-static func _get_flash_material(color: Color) -> StandardMaterial3D:
-	var key: String = color.to_html()
-	if not _flash_materials.has(key):
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = color
-		mat.emission_enabled = true
-		mat.emission = color
-		mat.emission_energy_multiplier = 2.4
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_flash_materials[key] = mat
-	return _flash_materials[key]

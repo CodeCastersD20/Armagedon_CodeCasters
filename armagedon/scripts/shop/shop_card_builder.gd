@@ -326,7 +326,12 @@ func refresh_relic_card(entry: Dictionary, price: int, affordable: bool) -> void
 
 ## Refresca estado visual, pips de brasa, descripción BBCode, botón e ícono de una oferta.
 func refresh_random_card(
-	entry: Dictionary, price: int, affordable: bool, already_bought: bool, maxed: bool
+	entry: Dictionary,
+	price: int,
+	affordable: bool,
+	already_bought: bool,
+	maxed: bool,
+	locked: bool = false
 ) -> void:
 	var item := entry["item"] as Resource
 	var stripe := entry["stripe"] as ColorRect
@@ -338,8 +343,8 @@ func refresh_random_card(
 	var weapon_tag := entry["weapon_tag"] as Label
 	var desc_label := entry["desc_label"] as RichTextLabel
 
-	var can_buy: bool = not already_bought and not maxed and affordable
-	var is_consumed: bool = already_bought or maxed
+	var can_buy: bool = not already_bought and not maxed and not locked and affordable
+	var is_consumed: bool = already_bought or maxed or locked
 	entry["can_buy"] = can_buy
 	btn.disabled = not can_buy
 
@@ -374,6 +379,9 @@ func refresh_random_card(
 	elif maxed:
 		btn.text = "NIVEL MÁXIMO"
 		btn.add_theme_color_override("font_disabled_color", ShopTheme.COLOR_MUTED_TEXT)
+	elif locked:
+		btn.text = "BLOQUEADA · EXCLUSIVA"
+		btn.add_theme_color_override("font_disabled_color", ShopTheme.COLOR_CRIMSON)
 	elif not affordable:
 		btn.text = "◆ %d · SIN ESQUIRLAS" % price
 		btn.add_theme_color_override("font_disabled_color", ShopTheme.COLOR_CRIMSON)
@@ -384,7 +392,7 @@ func refresh_random_card(
 		btn.add_theme_color_override("font_focus_color", ShopTheme.COLOR_PARCHMENT)
 		btn.add_theme_color_override("font_pressed_color", ShopTheme.COLOR_EMBER_CORE)
 
-	var icon_tex: Texture2D = get_item_icon(item, true)
+	var icon_tex: Texture2D = get_item_icon(item, not locked)
 	icon_rect.texture = icon_tex
 	if can_buy:
 		icon_rect.modulate = Color.WHITE
@@ -920,8 +928,26 @@ func _upgrade_summary(upgrade: UpgradeData, num_hex: String, accent_hex: String)
 			text = "[color=%s]+%d[/color] oferta extra en la tienda" % [num_hex, flat]
 		&"personaje_iman":
 			text = "[color=%s]+%dm[/color] alcance de imán" % [num_hex, flat]
+		&"personaje_slam_dano":
+			text = "[color=%s]+%d[/color] daño al Ground Slam" % [num_hex, flat]
+		&"personaje_slam_radio":
+			text = "[color=%s]+%.1fm[/color] radio del Ground Slam" % [num_hex, raw]
+		&"personaje_slam_cooldown":
+			text = "[color=%s]-%.1fs[/color] enfriamiento del Slam" % [num_hex, raw]
+		&"personaje_slam_empuje":
+			text = "El Slam [color=%s]lanza y empuja[/color] enemigos" % [num_hex]
+		&"personaje_slam_fe":
+			text = "Recupera [color=%s]+%.1f Fe[/color] por enemigo golpeado" % [num_hex, raw]
+		&"personaje_slam_altura":
+			text = "[color=%s]Daño y radio[/color] escalan con la altura caída" % [num_hex]
 		&"fe_eficiencia":
 			text = "[color=%s]-%d%%[/color] costo y cooldown de Fe" % [num_hex, pct]
+		&"personaje_defensa_pct":
+			text = "[color=%s]-%d%%[/color] daño recibido" % [num_hex, pct]
+		&"personaje_vida_pct":
+			text = "[color=%s]+%d%%[/color] HP máximos" % [num_hex, pct]
+		&"personaje_oblea":
+			text = "[color=%s]-%d%%[/color] todo el daño recibido" % [num_hex, pct]
 		&"habilidad_tajo_distancia":
-			text = "Desbloquea [color=%s]tajo ígneo[/color] a distancia" % accent_hex
+			text = "Espada: desbloquea [color=%s]tajo ígneo[/color] a distancia" % accent_hex
 	return text

@@ -6,6 +6,7 @@ extends VBoxContainer
 signal changed
 
 var _upgrade_entries: Array[Dictionary] = []
+var _exclusive_entries: Array[Dictionary] = []
 
 
 func _add_action_button(parent: Control, label_text: String, handler: Callable) -> Button:
@@ -27,7 +28,9 @@ func _ready() -> void:
 func _populate() -> void:
 	var vbox: VBoxContainer = self
 	_upgrade_entries.clear()
+	_exclusive_entries.clear()
 	var upgrades: Array[Resource] = []
+	var exclusive_groups: Dictionary = {}
 	var consumables: Array[Resource] = []
 	var powers: Array[Resource] = []
 	for item: UpgradeData in ShopManager.always_pool:
@@ -37,8 +40,25 @@ func _populate() -> void:
 			powers.append(item)
 		elif item is UpgradeData:
 			var up := item as UpgradeData
-			(consumables if up.nivel_maximo <= 0 else upgrades).append(item)
+			if up.nivel_maximo <= 0:
+				consumables.append(item)
+			elif up.exclusive_group != &"":
+				var group_list: Array = exclusive_groups.get(up.exclusive_group, [])
+				group_list.append(up)
+				exclusive_groups[up.exclusive_group] = group_list
+			else:
+				upgrades.append(item)
 	_add_level_section(vbox, "Poderes de Fe (%d huecos)" % FaithPowerManager.SLOT_COUNT, powers)
+	for group_id: StringName in exclusive_groups:
+		var group_items: Array[UpgradeData] = []
+		for raw_item: Variant in exclusive_groups[group_id]:
+			group_items.append(raw_item as UpgradeData)
+		var group_title: String = (
+			"Slam especial (solo 1 activa)"
+			if group_id == &"slam_special"
+			else "Exclusivas: %s (solo 1)" % String(group_id)
+		)
+		_add_exclusive_section(vbox, group_title, group_items)
 	_add_level_section(vbox, "Mejoras por nivel", upgrades)
 	if consumables.is_empty():
 		return
@@ -53,6 +73,30 @@ func _populate() -> void:
 		var btn := _add_action_button(grid, up.nombre, _on_consumable_pressed.bind(up))
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.clip_text = true
+
+
+## Sección de mejoras mutuamente excluyentes (p. ej. 1 de 3 del Slam): 1 clic alterna la activa.
+func _add_exclusive_section(vbox: VBoxContainer, title: String, items: Array[UpgradeData]) -> void:
+	if items.is_empty():
+		return
+	var head := HBoxContainer.new()
+	vbox.add_child(head)
+	var label := Label.new()
+	label.text = title
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(label)
+	var clear_btn := _add_action_button(head, "Ninguna", _on_select_exclusive.bind(items, null))
+	var grid := GridContainer.new()
+	grid.columns = 3
+	vbox.add_child(grid)
+	var buttons: Array[Dictionary] = []
+	for up: UpgradeData in items:
+		var btn := _add_action_button(grid, up.nombre, _on_select_exclusive.bind(items, up))
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.clip_text = true
+		btn.tooltip_text = up.efecto
+		buttons.append({"item": up, "button": btn})
+	_exclusive_entries.append({"clear": clear_btn, "buttons": buttons})
 
 
 ## Encabezado con "Quitar todo" / "Todo al máximo" y una fila por ítem: nombre (nivel), −, +, Máx.
@@ -91,12 +135,26 @@ func refresh() -> void:
 		var item := entry["item"] as Resource
 		var cur: int = ShopManager.get_item_level(item)
 		var max_lvl: int = _item_max_level(item)
+		var locked: bool = ShopManager.is_locked_by_exclusion(item)
 		var label := entry["label"] as Label
-		label.text = "%s  %d/%d" % [_item_name(item), cur, max_lvl]
+		var suffix: String = " [BLOQ]" if locked else ""
+		label.text = "%s  %d/%d%s" % [_item_name(item), cur, max_lvl, suffix]
 		label.tooltip_text = label.text
 		(entry["minus"] as Button).disabled = cur <= 0
-		(entry["plus"] as Button).disabled = cur >= max_lvl
-		(entry["max"] as Button).disabled = cur >= max_lvl
+		(entry["plus"] as Button).disabled = cur >= max_lvl or locked
+		(entry["max"] as Button).disabled = cur >= max_lvl or locked
+	for group_entry: Dictionary in _exclusive_entries:
+		var any_active: bool = false
+		var buttons: Array = group_entry["buttons"] as Array
+		for raw_btn_entry: Variant in buttons:
+			var btn_entry: Dictionary = raw_btn_entry as Dictionary
+			var up := btn_entry["item"] as UpgradeData
+			var btn := btn_entry["button"] as Button
+			var active: bool = ShopManager.get_item_level(up) > 0
+			any_active = any_active or active
+			btn.text = ("✓ " + up.nombre) if active else up.nombre
+			btn.disabled = active
+		(group_entry["clear"] as Button).disabled = not any_active
 
 
 func _item_name(item: Resource) -> String:
@@ -115,6 +173,13 @@ func _item_max_level(item: Resource) -> int:
 	return 0
 
 
+func _on_select_exclusive(items: Array[UpgradeData], chosen: UpgradeData) -> void:
+	var targets: Dictionary = {}
+	for up: UpgradeData in items:
+		targets[up] = _item_max_level(up) if up == chosen else 0
+	_set_item_levels(targets)
+
+
 func _on_level_step(item: Resource, step: int) -> void:
 	var target: int = clampi(ShopManager.get_item_level(item) + step, 0, _item_max_level(item))
 	_set_item_levels({item: target})
@@ -122,8 +187,22 @@ func _on_level_step(item: Resource, step: int) -> void:
 
 func _on_set_all_levels(items: Array[Resource], to_max: bool) -> void:
 	var targets: Dictionary = {}
+	var seen_groups: Dictionary = {}
+	if to_max:
+		for item: Resource in items:
+			var up := item as UpgradeData
+			if up != null and up.exclusive_group != &"" and ShopManager.get_item_level(up) > 0:
+				seen_groups[up.exclusive_group] = true
 	for item: Resource in items:
-		targets[item] = _item_max_level(item) if to_max else 0
+		if not to_max:
+			targets[item] = 0
+			continue
+		var up := item as UpgradeData
+		if up != null and up.exclusive_group != &"":
+			if seen_groups.has(up.exclusive_group) and ShopManager.get_item_level(up) <= 0:
+				continue
+			seen_groups[up.exclusive_group] = true
+		targets[item] = _item_max_level(item)
 	_set_item_levels(targets)
 
 

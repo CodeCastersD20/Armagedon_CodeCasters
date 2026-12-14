@@ -220,7 +220,9 @@ Ejemplo propuesto (ajustable):
 
 ### 6.4 Habilidades de armas
 
-Cada arma tiene **una habilidad única** que **no viene incluida**: se **compra en la tienda** (§8.1, una vez por habilidad, 200 Esq. provisional). Aplica también a *La Espada en Llamas*, *Ricochet* y *Cazadora de Brujas*. Tecla: la espada usa **E** (clic derecho = cubrirse); el resto, **clic derecho** (acción `block`). Si una habilidad necesita objetivo (*Juicio*, *Marca*) y no lo hay, no se gasta. El enfriamiento sigue corriendo con el arma guardada; al guardar el arma se corta lo que esté en curso (vuelo de *Cosecha*, caída de *Ángel Caído*, *Ráfaga Sagrada*).
+> **Principio de diseño:** todas las habilidades y sinergias se diseñan y balancean pensando principalmente en **nivel máximo y con todas las mejoras** (endgame / El Vacío).
+
+Cada arma tiene **una habilidad única** que **no viene incluida**: se **compra en la tienda** (§8.1, una vez por habilidad, 200 Esq. provisional). Aplica también a *La Espada en Llamas*, *Ricochet* y *Cazadora de Brujas*. Tecla: la espada usa **E** (clic derecho = cubrirse); el resto, **clic derecho** (acción `block`). Si una habilidad necesita objetivo (*Juicio*, *Marca*) y no lo hay, no se gasta. El enfriamiento sigue corriendo con el arma guardada; al guardar el arma se corta lo que esté en curso (vuelo de *Cosecha*, caída de *Ángel Caído*, salvo *Eco de Cadencia* de *Ráfaga Sagrada*).
 
 **Implementación:** nodo hijo `WeaponAbility` en la escena del arma (`scripts/Weapons/abilities/`), datos en `data/weapons/abilities/*.tres` y mejora de tienda `data/upgrades/habilidad_*.tres`. Valores provisionales (`TODO(GDD)`):
 
@@ -236,6 +238,24 @@ Cada arma tiene **una habilidad única** que **no viene incluida**: se **compra 
 | Escopeta | *Bala de Dragón* | Implementada | Cono de fuego de corto alcance que empuja a los enemigos | 140 de daño, cono de 70° y 9 m, empuje 14, CD 10 s |
 | Subfusil | *Ráfaga Sagrada* | Implementada | Unos segundos sin dispersión y con balas que perforan | 5 s, +3 enemigos atravesados; CD 18 s al terminar |
 | Rifle FX-05 | *Marca* | Implementada | Un disparo marca al enemigo: recibe daño extra y, al morir, la marca salta a otro enemigo | Daño recibido ×1.5 durante 10 s, salto a 15 m, CD 12 s |
+
+### 6.5 Sinergias entre armas y mecánicas de combate [PENDIENTE]
+
+Mecánicas planificadas para premiar el uso de los **2 huecos de arma**, el *parry* de alto riesgo y la movilidad:
+
+| Mecánica / Sinergia | Descripción |
+|---|---|
+| **Eco de Cadencia** (SMG) | Se vuelve mecánica oficial el comportamiento actual: al activar *Ráfaga Sagrada* y cambiar de arma, el bono de cadencia se conserva aunque vuelvas a cambiar de arma. |
+| **Detonación de Marca** (Rifle FX-05 + otra arma) | Golpear o rematar a un enemigo marcado con la otra arma equipada hace explotar la marca en área. |
+| **Aceite y Chispa** (Bala de Dragón + Melee / Pistola) | Los enemigos quemados reciben daño crítico garantizado (o daño extra) del primer golpe melee o disparo de Pistola. |
+| **Cambio Letal** | Cada baja con un arma potencia el primer disparo o golpe de la otra arma equipada. |
+| **Recarga en funda** | Mejora pasiva que recarga **1 bala cada 1.5 s** en el arma guardada (sin recargar todo el cargador de golpe, para mantener la gestión de munición). |
+| **Parry explosivo** | Cada enemigo tiene un ataque parryable. Al hacerle *parry* (con escudo/melee, o a distancia **solo con *Ricochet***) genera una **explosión que daña a todos alrededor, incluido el jugador**. |
+| **Tajo de Ejecución** (Melee) | Las armas cuerpo a cuerpo hacen más daño contra enemigos por debajo del **25 % de vida**. |
+| **Dash Eléctrico** | Hacer *dash* cerca o atravesando enemigos los aturde/ralentiza brevemente. |
+| **Gancho** | Atrae enemigos ligeros hacia Zahariel; si apunta a un **jefe**, Zahariel se lanza hacia el jefe. |
+| **Sinergia Slam + Movimiento** | Encadenar *slide* o salto al aterrizar de un Ground Slam conserva impulso horizontal; si se activa un Poder de Fe en el aire y se hace Slam, aplica el efecto al impactar. |
+| **Última Bala Divina / Estilo → Fe** | La última bala del cargador hace daño extra; mantener rangos de combo **S–SSS** otorga Fe adicional por baja o por segundo. |
 
 ---
 
@@ -277,7 +297,7 @@ Implementadas en `experiment/sandbox` (a validar con playtest antes de pasar a i
 | | Blindado | Gris acero | Solo recibe daño por la espalda (arco de 150°); gira muy lento; vida 260 | 7 |
 | | Artillero | Naranja | 7 proyectiles rectos (sin gravedad, 12 de daño c/u) disparados uno tras otro cada 0.15 s en abanico de 60° que alterna entre horizontal y vertical; ráfaga cada 3 s | 7 |
 
-Ideas del GDD original sin asignar todavía: **Francotirador de rayo rojo** (2 s de línea de vista y rayo), **Tirador de cono / aro de proyectiles** y las nuevas **Curandero de aura** (cura/buffea enemigos cercanos).
+Ideas del GDD original sin asignar todavía: **Francotirador de rayo rojo** (2 s de línea de vista y rayo), **Tirador de cono / aro de proyectiles**, **Sacerdote / Estandarte** `[PENDIENTE]` (enemigo soporte que se mantiene atrás proyectando un aura de defensa/curación sobre la horda cercana) y **Bounties / Campeón Dorado** `[PENDIENTE]` (a evaluar tras el nerf de costo creciente en tienda).
 
 - **Aparición:** cada spawn de un modelo tiene 20 % de ser una variante (si hay alguna disponible esa ronda), con máximo 4 variantes vivas.
 - **Campeones:** sistema aparte, combinable con cualquier variante. Corona flotante y aura pequeña; vida ×2.5, daño ×1.5, velocidad ×1.1, tamaño ×1.25. 5 % por spawn desde la ronda 5, máximo 2 vivos. Al morir sueltan **10–20 Esquirlas extra** (en 3 pickups) además de las de su tipo. Valores en `data/champion.tres`.
@@ -421,6 +441,10 @@ El Mercante aparece **40 segundos** entre rondas. Al entrar a la tienda:
 
 - **Siempre se ofrecen:** Vida y Fe.
 - **Además se sortean 4 opciones** entre mejoras, habilidades y poderes de Fe. Las armas ya no entran en el sorteo aleatorio.
+- **Habilidades de armas en tienda:** las habilidades (`HABILIDAD_ARMA`) pueden aparecer poco a poco en el sorteo aunque el jugador aún no tenga equipada esa arma (con menor peso si no la posee), para darlas a conocer, incentivar el cambio de arma y permitir completar todas las mejoras (activas y pasivas) en partidas largas.
+- **Exclusión de mejoras especiales de Slam (1 de 3 + tortura visual):** las 3 mejoras especiales de Slam (**Slam Gravitacional**, **Impacto Sagrado** y **Altura Letal**) son mutuamente excluyentes: solo se puede comprar **1 de las 3** por partida. Al comprar una, las otras 2 **siguen saliendo en el sorteo de la tienda**, pero **bloqueadas** (sin poder comprarse), ocupando un slot de oferta como tortura visual.
+- **Progresión de tienda [PENDIENTE]:** costo creciente por nivel comprado y menor peso/probabilidad de reaparición tras la primera compra de una mejora (para evitar completar el 100 % de las mejoras antes de ronda 60–70). El Vacío (101+) es el *endgame* pensado para terminar de completarlas (sin nerfear las Esquirlas).
+- **Poderes Sagrados (Poderes de Fe) — límite de 3 [PENDIENTE]:** solo se pueden tener **3 Poderes Sagrados** elegidos por partida; una vez elegidos los 3, no se pueden cambiar (`[FUTURO]`: el Mercader o un trato con un demonio podría quitar alguno por un precio o castigo). La **Fe** se mantiene abundante en rondas altas (eficiencia y esferas azules), acorde a que Zahariel es un arcángel.
 - **Sorteo de armas sobre el puesto:** desde el **segundo descanso** el Mercader sortea (por peso) y expone hasta 3 armas que el jugador no lleve equipadas como modelos girando sobre peanas, junto al menú. Para comprar una, el jugador **apunta con la mira** al arma y **mantiene** `interact` (F) 0,7 s (el aviso muestra el avance; un toque corto abre la tienda, así no se compra por accidente): se paga su precio y reemplaza el arma del hueco equipado. Las mejoras globales de ese tipo ya compradas se conservan en el arma nueva. Al abrir la tienda se ignoran clics, aceptar y F durante 0,4 s, para que el clic o la F con que se venía jugando no compre nada ni inicie la ronda. El menú de la tienda solo muestra consumibles, mejoras y Fe; las armas se compran sobre el puesto. La **espada + escudo** inicial vuelve a estar disponible en el sorteo si se reemplaza, para poder recuperar el pasivo.
 
 Moneda: Esquirlas de Alma. **[PENDIENTE]** confirmar.
@@ -451,9 +475,20 @@ Valores base sincronizados con los recursos `.tres` de `armagedon/data/` (`upgra
 | Doble salto (alas) | Personaje | Permite un segundo salto en el aire | 250 Esq. | +1 salto aéreo (desbloqueo) | 1 |
 | Dash en el aire | Personaje | Permite usar el dash mientras está en el aire | 250 Esq. | Habilita dash aéreo (desbloqueo) | 1 |
 | Oblea (The Wafer) | Personaje | Reduce todo el daño recibido a la mitad | 300 Esq. (provisional) | ×0.5 al daño recibido | 1 |
+| Impacto Sísmico (Slam daño) | Personaje | Aumenta el daño del Ground Slam | 120 Esq. (provisional) | +15 daño slam | 4 |
+| Onda Expansiva (Slam radio) | Personaje | Aumenta el radio de impacto del Ground Slam | 130 Esq. (provisional) | +1.2 m radio slam | 3 |
+| Caída Meteórica (Slam cooldown) | Personaje | Reduce el enfriamiento del Ground Slam | 110 Esq. (provisional) | −0.2 s cooldown slam (mín. 0.25 s) | 3 |
+| Slam Gravitacional / Empuje | Personaje | Empuja o lanza hacia atrás/arriba a los enemigos golpeados por el Slam (exclusiva: solo 1 de las 3 especiales; las otras 2 siguen saliendo bloqueadas) | 220 Esq. (provisional) | Desbloqueo exclusivo (1/3) | 1 |
+| Impacto Sagrado (Slam Fe) | Personaje | Cada enemigo golpeado por el Slam recupera Fe (+2 a +3 Fe por enemigo; exclusiva: solo 1 de las 3 especiales; las otras 2 siguen saliendo bloqueadas) | 220 Esq. (provisional) | +2.5 Fe por enemigo (exclusivo 1/3) | 1 |
+| Altura Letal (Slam altura) | Personaje | El daño y radio del Slam escalan según la altura caída (exclusiva: solo 1 de las 3 especiales; las otras 2 siguen saliendo bloqueadas) | 220 Esq. (provisional) | Escalado por altura (exclusivo 1/3) | 1 |
 | Bola de fuego | Poder de Fe | Poder de Fe: lanza una bola de fuego que daña a los enemigos | 150 Esq. | +20 daño (costo: 25 Fe · CD: 4 s) | 3 |
 | Curación pasiva | Poder de Fe | Poder de Fe: aumenta la regeneración de vida | 150 Esq. | +2 HP/s (costo: 20 Fe · CD: 8 s) | 3 |
 | Daño extra al arma equipada | Poder de Fe | Poder de Fe: suma daño al arma que esté equipada | 150 Esq. | +10 daño (costo: 30 Fe · CD: 10 s) | 10 |
+| Sello / Pulso Consagrado | Poder de Fe `[PENDIENTE]` | Emite una onda divina que destruye proyectiles enemigos cercanos y empuja a la horda | 150 Esq. (provisional) | Limpia proyectiles + empuje (costo: 30–35 Fe · CD: 10 s) | 3 |
+| Juicio Celestial / Pilar de Luz | Poder de Fe `[PENDIENTE]` | Rayo de luz sobre el área apuntada que daña por segundo y ralentiza enemigos | 150 Esq. (provisional) | Daño/s + slow en 4 m (costo: 35 Fe · CD: 12 s) | 3 |
+| Escudo de Gracia / Égida | Poder de Fe `[PENDIENTE]` | Escudo temporal de absorción que al romperse o expirar aturde alrededor | 150 Esq. (provisional) | Absorción temporal (costo: 40 Fe · CD: 14 s) | 3 |
+| Lanza de Longino / Castigo | Poder de Fe `[PENDIENTE]` | Jabalina de luz perforante en línea recta; daño masivo contra enemigos marcados o parryables | 150 Esq. (provisional) | Daño perforante en línea (costo: 25 Fe · CD: 6 s) | 3 |
+| Fervor del Mártir | Poder de Fe `[PENDIENTE]` | Aumenta velocidad de ataque/disparo y devuelve Fe por baja a cambio de recibir más daño temporalmente | 150 Esq. (provisional) | Buff ofensivo + riesgo (costo: 30 Fe · CD: 15 s) | 3 |
 | La Espada en Llamas | Armas y Habilidades | Habilidad de espada: se carga con E y lanza una media luna de fuego que atraviesa enemigos | 200 Esq. | Desbloqueo de habilidad | 1 |
 | Pistola | Armas y Habilidades | Reemplaza el arma del hueco equipado por la pistola | 150 Esq. | Reemplazo de arma (ver §6.2) | Reemplazable (sin límite) |
 | Escopeta | Armas y Habilidades | Reemplaza el arma del hueco equipado por la escopeta | 250 Esq. | Reemplazo de arma (ver §6.2) | Reemplazable (sin límite) |
@@ -472,7 +507,7 @@ Valores base sincronizados con los recursos `.tres` de `armagedon/data/` (`upgra
 ## 9. Oleadas
 
 - **Cantidad constante:** 12 enemigos simultáneos en todas las rondas (1–100); al morir uno se repone otro. El tope duro de 30 (§17) es un límite de seguridad, no un objetivo de aparición.
-- **Escalado de stats:** la vida, el daño y la velocidad de cada enemigo se calculan con `stat = base × (1 + 0.1 × (ronda − 1))`. La velocidad se aplica como multiplicador sobre la velocidad base configurada en `data/` y **tiene tope**: deja de subir en la primera ronda de Lujuria (ronda 11, ×2.0); desde ahí solo escalan vida y daño (`EnemyData.speed_scaling_max_round`). El daño usa desaceleración progresiva desde la ronda 10 (`EnemyData.damage_scaling_decay`, `0.04` por defecto): cada ronda suma `0.1 / (1 + 0.04 × max(0, ronda − 10))`, reduciendo suavemente el incremento hasta `~5.67×` en la ronda 100 sin saltos bruscos. Además, los jefes de círculo (`is_boss = true`) multiplican su HP por un factor extra (`1 + 0.08 × (ronda − 1)`, configurable en `EnemyData.boss_hp_extra_per_round`; Lucifer usa `0.0` sobre su base de `280,000 HP`) y atacan cada `4.5–6.5 s` (`4.0–5.5 s` en Lucifer) para garantizar combates de ~60–90 s con ~9–15+ habilidades.
+- **Escalado de stats:** la vida, el daño y la velocidad de cada enemigo se calculan con `stat = base × (1 + 0.1 × (ronda − 1))`. La velocidad se aplica como multiplicador sobre la velocidad base configurada en `data/` y **tiene tope**: deja de subir en la primera ronda de Lujuria (ronda 11, ×2.0); desde ahí solo escalan vida y daño (`EnemyData.speed_scaling_max_round`). El daño usa desaceleración progresiva desde la ronda 10 (`EnemyData.damage_scaling_decay`, `0.04` por defecto): cada ronda suma `0.1 / (1 + 0.04 × max(0, ronda − 10))`, reduciendo suavemente el incremento hasta `~5.67×` en la ronda 100 sin saltos bruscos. Además, los jefes de círculo (`is_boss = true`) multiplican su HP por un factor extra (`1 + 0.08 × (ronda − 1)`, configurable en `EnemyData.boss_hp_extra_per_round`; Lucifer usa `0.0` sobre su base de `280,000 HP`) y atacan cada `4.5–6.5 s` (`2.5–3.5 s` en Lucifer) para garantizar combates de ~60–90 s con ~9–15+ habilidades.
 - **Composición por rango de rondas:**
 
   | Rondas | Enemigos en la horda |
@@ -486,6 +521,7 @@ Valores base sincronizados con los recursos `.tres` de `armagedon/data/` (`upgra
 Sobre la horda pueden salir variantes con habilidad y campeones (§7.1). Configuración en `data/horde_config.tres`.
 
 - **Ronda con jefe:** cada 10 rondas aparece el jefe junto a la horda, nunca solo.
+- **Último asesinato de ronda (`[PENDIENTE]`):** al morir el **último enemigo vivo** de la ronda, explota con **más sangre** y aplica un **empuje al jugador sin hacerle daño** (remate estilo *ULTRAKILL*); con los **jefes** el efecto (explosión, sangre y empuje) es aún mayor.
 - **Eventos especiales:** ninguno por ahora.
 - **Arena y puntos de aparición:** coliseo circular (`coliseo.tscn`, radio `25 m`, ver §10 y `docs/arena_layout.md`) con 4 `SpawnPoints` en `(±15.2, 0.5, ±15.2)` junto a portones diagonales, 6 coberturas en anillo `r ≈ 14 m`, 4 zonas perimetrales de movilidad, `HuecoCentral` (radio `5 m`) y `PlataformaMercader` central (parámetros en `armagedon/data/arena_layout.tres`). En el cielo (`World.tscn`), la luna (`moon_glow.gdshader`) cambia entre 8 fases por ronda y en el círculo de Lucifer (`91–100`) se fuerza luna llena roja.
 
@@ -589,6 +625,7 @@ Cada columna se evalúa de forma independiente al morir el enemigo (un mismo ene
 
 - Low-poly PSX: modelos de 300–1,200 triángulos, texturas de 256–500 px.
 - Resolución interna 640×480 o 320×240, Nearest-Neighbor, vertex snapping, dithering. Detalles de compatibilidad y rendimiento en §17.8 y §17.9.
+- **Feedback de impacto (`[PENDIENTE]`):** añadir una **aberración cromática sutil** durante el *hit-stop* para reforzar visualmente los golpes fuertes.
 - Paleta: rojos y negros del Infierno, dorado para Zahariel y lo divino, azul para el Mercante.
 - **Fuentes:** la interfaz (menús, pausa, opciones, tienda, Score) usa la fuente del proyecto, **RetroByte**; el HUD del jugador usa las suyas (`data/ui/hud/gothic.tres`). Quitar el suavizado al importar las fuentes pixel se probó y se descartó: se veían peor.
 - **Interfaz en alta resolución:** la ventana escala en modo `canvas_items` con 640×360 como tamaño base. La interfaz (HUD, menús, tienda) se dibuja a la resolución real de la pantalla, con letras finas. El 3D se renderiza cerca de la resolución interna (escalado 3D, ahorro en iGPU) y `PsxPostProcess`, en una capa por debajo de toda la interfaz, lo pixela a 640×360 con dithering.

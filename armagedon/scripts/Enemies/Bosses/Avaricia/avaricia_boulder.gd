@@ -8,8 +8,6 @@ const WORLD_MASK: int = 2
 const HIT_COOLDOWN: float = 0.75
 
 static var _pool: Array = []
-static var _mesh: SphereMesh
-static var _materials: Dictionary = {}
 static var _ray: PhysicsRayQueryParameters3D
 
 var _visual: MeshInstance3D
@@ -57,14 +55,8 @@ static func _take_from_pool() -> AvariciaBoulder:
 
 
 func _build() -> void:
-	if _mesh == null:
-		_mesh = SphereMesh.new()
-		_mesh.radius = 1.0
-		_mesh.height = 2.0
-		_mesh.radial_segments = 10
-		_mesh.rings = 5
 	_visual = MeshInstance3D.new()
-	_visual.mesh = _mesh
+	_visual.mesh = AttackSprite.quad(2.0)
 	_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_visual)
 	visible = false
@@ -79,7 +71,7 @@ func _activate(
 	duration: float,
 	max_bounces: int,
 	damage: float,
-	color: Color,
+	_color: Color,
 	player: Node3D,
 ) -> void:
 	_radius = maxf(radius, 0.5)
@@ -92,23 +84,10 @@ func _activate(
 	_damage = damage
 	_hit_cooldown_left = 0.0
 	_player = player
-	_visual.material_override = _get_material(color)
+	_visual.material_override = AttackSprite.material(AttackSprite.BOULDER)
 	_visual.scale = Vector3.ONE * _radius
 	visible = true
 	set_physics_process(true)
-
-
-static func _get_material(color: Color) -> StandardMaterial3D:
-	var key: String = color.to_html()
-	if not _materials.has(key):
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = color
-		mat.metallic = 0.8
-		mat.roughness = 0.25
-		mat.emission_enabled = true
-		mat.emission = color * 0.45
-		_materials[key] = mat
-	return _materials[key]
 
 
 func _physics_process(delta: float) -> void:
@@ -126,9 +105,6 @@ func _physics_process(delta: float) -> void:
 		_bounces_left -= 1
 	else:
 		global_position = next
-	var roll_axis: Vector3 = Vector3.UP.cross(_dir)
-	if roll_axis.length_squared() > 0.0001:
-		_visual.rotate(roll_axis.normalized(), (_speed * delta) / _radius)
 	if _hit_cooldown_left <= 0.0 and _player != null and is_instance_valid(_player):
 		var diff: Vector3 = _player.global_position + Vector3.UP - global_position
 		if diff.length() <= _radius + 0.65:

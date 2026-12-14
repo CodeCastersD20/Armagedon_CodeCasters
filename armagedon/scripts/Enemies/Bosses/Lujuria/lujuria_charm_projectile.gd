@@ -4,11 +4,10 @@ extends Node3D
 ## Usa pooling y recursos compartidos.
 
 const MAX_LIFETIME: float = 5.0
+const VISUAL_SIZE: float = 0.9
 const WORLD_MASK: int = 2
 
 static var _pool: Array = []
-static var _mesh: SphereMesh
-static var _materials: Dictionary = {}
 static var _ray: PhysicsRayQueryParameters3D
 
 var _visual: MeshInstance3D
@@ -53,14 +52,8 @@ static func _take_from_pool() -> LujuriaCharmProjectile:
 
 
 func _build() -> void:
-	if _mesh == null:
-		_mesh = SphereMesh.new()
-		_mesh.radius = 0.32
-		_mesh.height = 0.64
-		_mesh.radial_segments = 10
-		_mesh.rings = 5
 	_visual = MeshInstance3D.new()
-	_visual.mesh = _mesh
+	_visual.mesh = AttackSprite.quad(VISUAL_SIZE)
 	_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_visual)
 	visible = false
@@ -73,7 +66,7 @@ func _activate(
 	damage: float,
 	invert_seconds: float,
 	hit_radius: float,
-	color: Color,
+	_color: Color,
 	player: Node3D,
 ) -> void:
 	global_position = from
@@ -84,22 +77,9 @@ func _activate(
 	_hit_radius = maxf(hit_radius, 0.3)
 	_life = MAX_LIFETIME
 	_player = player
-	_visual.material_override = _get_material(color)
+	_visual.material_override = AttackSprite.material(AttackSprite.KISS)
 	visible = true
 	set_physics_process(true)
-
-
-static func _get_material(color: Color) -> StandardMaterial3D:
-	var key: String = color.to_html()
-	if not _materials.has(key):
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = color
-		mat.emission_enabled = true
-		mat.emission = color
-		mat.emission_energy_multiplier = 2.2
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_materials[key] = mat
-	return _materials[key]
 
 
 func _physics_process(delta: float) -> void:

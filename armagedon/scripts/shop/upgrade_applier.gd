@@ -29,6 +29,12 @@ const ID_PERSONAJE_TIENDA_SLOTS: StringName = &"personaje_tienda_slots"
 const ID_PERSONAJE_IMAN: StringName = &"personaje_iman"
 const ID_PERSONAJE_DEFENSA_PCT: StringName = &"personaje_defensa_pct"
 const ID_PERSONAJE_OBLEA: StringName = &"personaje_oblea"
+const ID_PERSONAJE_SLAM_DANO: StringName = &"personaje_slam_dano"
+const ID_PERSONAJE_SLAM_RADIO: StringName = &"personaje_slam_radio"
+const ID_PERSONAJE_SLAM_COOLDOWN: StringName = &"personaje_slam_cooldown"
+const ID_PERSONAJE_SLAM_EMPUJE: StringName = &"personaje_slam_empuje"
+const ID_PERSONAJE_SLAM_FE: StringName = &"personaje_slam_fe"
+const ID_PERSONAJE_SLAM_ALTURA: StringName = &"personaje_slam_altura"
 const ID_FE_EFICIENCIA: StringName = &"fe_eficiencia"
 const ID_HABILIDAD_TAJO_DISTANCIA: StringName = &"habilidad_tajo_distancia"
 
@@ -58,6 +64,12 @@ var unlock_air_dash: bool = false
 var magnet_bonus: float = 0.0
 var defense_pct_bonus: float = 0.0
 var damage_taken_scale: float = 1.0
+var bonus_slam_damage: float = 0.0
+var bonus_slam_radius: float = 0.0
+var slam_cooldown_reduction: float = 0.0
+var unlock_slam_push: bool = false
+var slam_faith_per_hit: float = 0.0
+var unlock_slam_height_scaling: bool = false
 var faith_efficiency_reduction: float = 0.0
 var flame_slash_unlocked: bool = false
 var temporary_damage_bonus: float = 0.0
@@ -117,6 +129,12 @@ func reset_upgrades() -> void:
 	magnet_bonus = 0.0
 	defense_pct_bonus = 0.0
 	damage_taken_scale = 1.0
+	bonus_slam_damage = 0.0
+	bonus_slam_radius = 0.0
+	slam_cooldown_reduction = 0.0
+	unlock_slam_push = false
+	slam_faith_per_hit = 0.0
+	unlock_slam_height_scaling = false
 	faith_efficiency_reduction = 0.0
 	flame_slash_unlocked = false
 	temporary_damage_bonus = 0.0
@@ -333,6 +351,24 @@ func _apply_stat_delta(upgrade_id: StringName, amount: float) -> void:
 		ID_PERSONAJE_OBLEA:
 			damage_taken_scale *= clampf(amount, 0.05, 1.0)
 			_sync_player(0.0, 0.0, 0.0)
+		ID_PERSONAJE_SLAM_DANO:
+			bonus_slam_damage += amount
+			_sync_player(0.0, 0.0, 0.0)
+		ID_PERSONAJE_SLAM_RADIO:
+			bonus_slam_radius += amount
+			_sync_player(0.0, 0.0, 0.0)
+		ID_PERSONAJE_SLAM_COOLDOWN:
+			slam_cooldown_reduction += amount
+			_sync_player(0.0, 0.0, 0.0)
+		ID_PERSONAJE_SLAM_EMPUJE:
+			unlock_slam_push = true
+			_sync_player(0.0, 0.0, 0.0)
+		ID_PERSONAJE_SLAM_FE:
+			slam_faith_per_hit += amount
+			_sync_player(0.0, 0.0, 0.0)
+		ID_PERSONAJE_SLAM_ALTURA:
+			unlock_slam_height_scaling = true
+			_sync_player(0.0, 0.0, 0.0)
 		ID_FE_EFICIENCIA:
 			faith_efficiency_reduction += amount
 			_resolve_refs()
@@ -348,6 +384,12 @@ func _sync_player(health_delta: float, dash_delta: float, faith_delta: float = 0
 	if _player == null:
 		return
 	_player.upgrade_max_health_pct = bonus_max_health_pct
+	_player.upgrade_slam_damage = bonus_slam_damage
+	_player.upgrade_slam_radius = bonus_slam_radius
+	_player.upgrade_slam_cooldown_reduction = slam_cooldown_reduction
+	_player.upgrade_slam_push = unlock_slam_push
+	_player.upgrade_slam_faith_per_hit = slam_faith_per_hit
+	_player.upgrade_slam_height_scaling = unlock_slam_height_scaling
 	_player.apply_upgrade_modifiers(
 		bonus_max_health,
 		bonus_dash_charges,

@@ -512,3 +512,18 @@ msgstr "Playtesters, mentors & Universidad Tecnológica de Hermosillo."
 
 msgid "credits.back"
 msgstr "[ ESC ] BACK"
+
+msgid "cinematic.skip_hint"
+msgstr "Hold ENTER to skip"
+
+msgid "victory.title"
+msgstr "LUCIFER HAS FALLEN"
+
+msgid "victory.subtitle"
+msgstr "The throne is empty"
+
+msgid "victory.score"
+msgstr "SCORE: %d"
+
+msgid "victory.continue"
+msgstr "ENTER to descend into the Void"

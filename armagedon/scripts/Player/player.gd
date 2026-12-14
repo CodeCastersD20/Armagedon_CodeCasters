@@ -16,7 +16,7 @@ signal damaged(amount: float, source_position: Vector3)
 ## HP llegó a 0: no es muerte, es el escape (aro de luz). Lo escucha el RoundManager (#72).
 signal player_escaped
 ## Emite al impactar contra el suelo tras un ground slam (Ctrl en el aire).
-signal slam_landed(impact_pos: Vector3)
+signal slam_landed(impact_pos: Vector3, impact_radius: float)
 ## Emite al realizar un doble salto en el aire (para partículas/plumas).
 signal double_jumped(origin: Vector3)
 ## Empieza un dash (solo aviso visual: brazos y efectos).
@@ -43,6 +43,13 @@ var damage_taken_multiplier: float = 1.0
 var upgrade_damage_multiplier: float = 1.0
 ## Bono porcentual de vida máxima por mejoras (p. ej. 0.10 por nivel).
 var upgrade_max_health_pct: float = 0.0
+## Modificadores del Ground Slam por mejoras (#174).
+var upgrade_slam_damage: float = 0.0
+var upgrade_slam_radius: float = 0.0
+var upgrade_slam_cooldown_reduction: float = 0.0
+var upgrade_slam_push: bool = false
+var upgrade_slam_faith_per_hit: float = 0.0
+var upgrade_slam_height_scaling: bool = false
 var invert_controls_left: float = 0.0
 var external_push: Vector3 = Vector3.ZERO
 var slow_multiplier: float = 1.0
@@ -60,6 +67,10 @@ var _slide_velocity: Vector3 = Vector3.ZERO
 var _crouch_release_required: bool = false
 var _slamming: bool = false
 var _slam_cooldown_left: float = 0.0
+var _slam_start_y: float = 0.0
+var _slam_saved_horiz_speed: float = 0.0
+var _slam_saved_dir: Vector3 = Vector3.FORWARD
+var _slam_chain_window_left: float = 0.0
 var _running: bool = false
 var _crouching: bool = false
 var _stand_height: float
@@ -164,6 +175,7 @@ func _physics_process(delta: float) -> void:
 	var stunned: bool = _stun_time_left > 0.0 or _movement_locked
 	_slide_cooldown_left = maxf(_slide_cooldown_left - delta, 0.0)
 	_slam_cooldown_left = maxf(_slam_cooldown_left - delta, 0.0)
+	_slam_chain_window_left = maxf(_slam_chain_window_left - delta, 0.0)
 	if on_floor:
 		if _slamming:
 			_slamming = false
@@ -175,6 +187,15 @@ func _physics_process(delta: float) -> void:
 		if _dash_time_left <= 0.0 and not _slamming:
 			velocity.y -= _gravity * delta
 
+	var input_dir: Vector2 = (
+		Vector2.ZERO
+		if stunned
+		else Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	)
+	if invert_controls_left > 0.0:
+		input_dir = -input_dir
+	var direction: Vector3 = (transform.basis * Vector3(input_dir.x, 0.0, input_dir.y)).normalized()
+
 	if not stunned and not _jump_locked and Input.is_action_just_pressed("jump"):
 		if on_floor or _coyote_timer > 0.0:
 			if _slide_time_left > 0.0:
@@ -182,6 +203,16 @@ func _physics_process(delta: float) -> void:
 				velocity.x = _slide_velocity.x * stats.slide_jump_horizontal_multiplier
 				velocity.z = _slide_velocity.z * stats.slide_jump_horizontal_multiplier
 				_slide_time_left = 0.0
+			elif _slam_chain_window_left > 0.0:
+				var chain_dir: Vector3 = direction if direction != Vector3.ZERO else _slam_saved_dir
+				var chain_speed: float = maxf(
+					_slam_saved_horiz_speed,
+					stats.move_speed * stats.slam_chain_horizontal_multiplier
+				)
+				velocity.y = stats.jump_velocity * stats.slam_jump_vertical_multiplier
+				velocity.x = chain_dir.x * chain_speed
+				velocity.z = chain_dir.z * chain_speed
+				_slam_chain_window_left = 0.0
 			else:
 				velocity.y = stats.jump_velocity
 			if _crouching or Input.is_action_pressed("crouch"):
@@ -198,15 +229,6 @@ func _physics_process(delta: float) -> void:
 				_crouch_release_required = true
 				_crouching = false
 				_stand_up_immediately()
-
-	var input_dir: Vector2 = (
-		Vector2.ZERO
-		if stunned
-		else Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	)
-	if invert_controls_left > 0.0:
-		input_dir = -input_dir
-	var direction: Vector3 = (transform.basis * Vector3(input_dir.x, 0.0, input_dir.y)).normalized()
 
 	if not Input.is_action_pressed("crouch"):
 		_crouch_release_required = false
@@ -323,6 +345,15 @@ func _start_ground_slam() -> void:
 		return
 	if test_move(global_transform, Vector3.DOWN * stats.slam_min_height):
 		return
+	var horiz := Vector3(velocity.x, 0.0, velocity.z)
+	_slam_saved_horiz_speed = maxf(horiz.length(), stats.move_speed)
+	if horiz.length_squared() > 0.01:
+		_slam_saved_dir = horiz.normalized()
+	else:
+		var fwd: Vector3 = -transform.basis.z
+		fwd.y = 0.0
+		_slam_saved_dir = fwd.normalized() if fwd.length_squared() > 0.0001 else Vector3.FORWARD
+	_slam_start_y = global_position.y
 	_slamming = true
 	_slam_cooldown_left = stats.slam_cooldown
 	_slide_time_left = 0.0
@@ -332,20 +363,68 @@ func _start_ground_slam() -> void:
 
 
 func _apply_slam_impact() -> void:
-	slam_landed.emit(global_position)
-	_start_slam_camera_shake()
-	var radius_sq: float = stats.slam_radius * stats.slam_radius
+	var damage: float = stats.slam_damage
+	var radius: float = stats.slam_radius
+	if upgrade_slam_height_scaling:
+		var extra_height: float = clampf(
+			_slam_start_y - global_position.y - stats.slam_min_height,
+			0.0,
+			stats.slam_height_max_bonus_meters
+		)
+		damage *= 1.0 + extra_height * stats.slam_height_damage_per_meter
+		radius *= 1.0 + extra_height * stats.slam_height_radius_per_meter
+	_slam_chain_window_left = stats.slam_chain_window_seconds
+	slam_landed.emit(global_position, radius)
+	var base_radius: float = maxf(_base_stats.slam_radius if _base_stats != null else 4.0, 0.1)
+	_start_slam_camera_shake(clampf(radius / base_radius, 1.0, 2.0))
+	var radius_sq: float = radius * radius
+	var hits: int = 0
 	for enemy: Node in get_tree().get_nodes_in_group("enemies"):
 		var enemy_3d := enemy as Node3D
 		if enemy_3d == null or not is_instance_valid(enemy_3d):
 			continue
 		if enemy_3d.global_position.distance_squared_to(global_position) <= radius_sq:
 			if enemy_3d.has_method("take_damage"):
-				enemy_3d.call("take_damage", stats.slam_damage, false)
+				enemy_3d.call("take_damage", damage, false)
+			hits += 1
+			if upgrade_slam_push and enemy_3d.has_method("apply_impulse"):
+				_apply_slam_push(enemy_3d)
+	if upgrade_slam_faith_per_hit > 0.0 and hits > 0:
+		add_faith(upgrade_slam_faith_per_hit * float(hits))
+
+
+func _apply_slam_push(enemy_3d: Node3D) -> void:
+	var away: Vector3 = enemy_3d.global_position - global_position
+	away.y = 0.0
+	if away.length_squared() < 0.0001:
+		away = -global_basis.z
+		away.y = 0.0
+	var dir: Vector3 = away.normalized() if away.length_squared() > 0.0001 else Vector3.FORWARD
+	var is_boss: bool = false
+	var enemy_node := enemy_3d as Enemy
+	if enemy_node != null and enemy_node.data != null:
+		is_boss = enemy_node.data.is_boss
+	var horiz_force: float = (
+		stats.slam_push_horizontal * (stats.slam_boss_push_scale if is_boss else 1.0)
+	)
+	var vert_force: float = 0.0 if is_boss else stats.slam_push_vertical
+	enemy_3d.call("apply_impulse", dir * horiz_force + Vector3.UP * vert_force)
 
 
 func _try_slide(direction: Vector3, _input_dir: Vector2, on_floor: bool) -> void:
 	if not on_floor or _slide_cooldown_left > 0.0 or _dash_time_left > 0.0:
+		return
+	if _slam_chain_window_left > 0.0:
+		var chain_dir: Vector3 = direction if direction != Vector3.ZERO else _slam_saved_dir
+		var chain_speed: float = (
+			maxf(stats.slide_speed, _slam_saved_horiz_speed) * stats.slam_slide_speed_multiplier
+		)
+		_slide_time_left = stats.slide_duration
+		_slide_cooldown_left = stats.slide_cooldown
+		_slide_velocity = chain_dir * chain_speed
+		_slam_chain_window_left = 0.0
+		_crouch_release_required = false
+		slid.emit()
 		return
 	if direction == Vector3.ZERO:
 		return
@@ -443,8 +522,8 @@ func add_camera_punch(strength: float = 1.0) -> void:
 
 
 ## Sacudida breve con decaimiento lineal al impactar el ground slam.
-func _start_slam_camera_shake() -> void:
-	_camera_feel.add_shake(stats.slam_shake_strength, stats.slam_shake_duration)
+func _start_slam_camera_shake(scale: float = 1.0) -> void:
+	_camera_feel.add_shake(stats.slam_shake_strength * scale, stats.slam_shake_duration)
 
 
 ## Sacudida de cámara externa (explosiones): `strength` como la del slam (1.0), `duration` en s.
@@ -661,6 +740,8 @@ func set_cinematic_mode(enabled: bool) -> void:
 		_crouch_release_required = false
 		_slamming = false
 		_slam_cooldown_left = 0.0
+		_slam_chain_window_left = 0.0
+		_slam_saved_horiz_speed = 0.0
 		_coyote_timer = 0.0
 		_is_blocking = false
 		_head.rotation.z = 0.0
@@ -681,6 +762,8 @@ func reset_for_new_run() -> void:
 	_crouch_release_required = false
 	_slamming = false
 	_slam_cooldown_left = 0.0
+	_slam_chain_window_left = 0.0
+	_slam_saved_horiz_speed = 0.0
 	_coyote_timer = 0.0
 	_is_blocking = false
 	_invuln_timer = 0.0
@@ -744,6 +827,11 @@ func apply_upgrade_modifiers(
 	stats.move_speed = maxf(_base_stats.move_speed * (1.0 + speed_pct_bonus), 0.1)
 	stats.max_air_jumps = maxi(_base_stats.max_air_jumps + bonus_air_jumps, 0)
 	stats.dash_in_air = _base_stats.dash_in_air or unlock_air_dash
+	stats.slam_damage = maxf(_base_stats.slam_damage + upgrade_slam_damage, 1.0)
+	stats.slam_radius = maxf(_base_stats.slam_radius + upgrade_slam_radius, 0.5)
+	stats.slam_cooldown = maxf(
+		_base_stats.slam_cooldown - upgrade_slam_cooldown_reduction, _base_stats.slam_min_cooldown
+	)
 	if health_delta > 0.0 and not _escaped:
 		_health = minf(_health + health_delta, stats.max_health)
 	else:
@@ -769,4 +857,10 @@ func apply_upgrade_modifiers(
 func reset_stat_modifiers() -> void:
 	upgrade_damage_multiplier = 1.0
 	upgrade_max_health_pct = 0.0
+	upgrade_slam_damage = 0.0
+	upgrade_slam_radius = 0.0
+	upgrade_slam_cooldown_reduction = 0.0
+	upgrade_slam_push = false
+	upgrade_slam_faith_per_hit = 0.0
+	upgrade_slam_height_scaling = false
 	apply_upgrade_modifiers(0.0, 0.0, 0.0, 0, false, 0.0, 0.0, 0.0, 0.0, 0.0)

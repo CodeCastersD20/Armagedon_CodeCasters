@@ -33,3 +33,13 @@ Documento de control para tener trazabilidad exacta de los nerfeos aplicados al 
 | Elemento | Valor anterior | Valor nuevo | Motivo del cambio | Archivo |
 |---|---|---|---|---|
 | **Escalado de daño enemigo** | Lineal sin freno `+10 %`/ronda (`10.9×` en R100; Lucifer `1,635` daño) | `+10 %`/ronda hasta R10; luego `0.1 / (1 + 0.04 × max(0, ronda − 10))` (`~5.67×` en R100) | Eliminar *insta-kills* injustos en rondas altas sin perder dificultad temprana ni depender de RNG | [`enemy_data.gd`](../armagedon/scripts/Enemies/enemy_data.gd), [`enemy.gd`](../armagedon/scripts/Enemies/enemy.gd) |
+
+---
+
+## 4. Nerfs de progresión y supervivencia (planificados en `#175`)
+
+| Elemento | Valor anterior | Valor nuevo | Motivo del cambio | Archivo |
+|---|---|---|---|---|
+| **Curación pasiva** (`curacion_pasiva`) | `+2.0 HP/s`, cooldown `8 s` | `+1.2 HP/s`, mayor cooldown (p. ej. `10–12 s`) | Evitar que el jugador se cure al 100 % mientras recibe golpes | `TODO(#175)` |
+| **Costo creciente en tienda** | Precio fijo por compra sin importar el nivel | Precio creciente por cada nivel comprado de la misma mejora | Evitar completar el 100 % de mejoras antes de ronda 60–70 (El Vacío es el endgame para completarlas) | `TODO(#175)` |
+| **Peso decreciente en tienda** | Peso fijo tras comprar el primer nivel | Primera aparición/compra con peso normal; al tener nivel ≥ 1 baja su probabilidad de reaparición | Evitar maxear las mismas mejoras fuertes demasiado temprano | `TODO(#175)` |

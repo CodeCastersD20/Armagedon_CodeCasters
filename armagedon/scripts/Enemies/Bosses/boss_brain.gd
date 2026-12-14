@@ -73,6 +73,12 @@ func modify_damage(amount: float, ignore_armor: bool = false) -> float:
 	return amount
 
 
+## Corta el ataque en curso y limpia avisos y áreas (derrota diferida de un jefe).
+func stop_attacks() -> void:
+	_current = null
+	_on_boss_died()
+
+
 func _on_boss_died(_dead_enemy: Node = null) -> void:
 	for attack: BossAttack in _attacks:
 		attack.on_boss_died()

@@ -283,6 +283,18 @@ func _build_general_tab(vbox: VBoxContainer) -> void:
 	_replay_escape_btn = _add_action_button(flow_row, "Anim. Escape", _on_replay_escape_pressed)
 	_replay_escape_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
+	var lucifer_row := HBoxContainer.new()
+	lucifer_row.add_theme_constant_override("separation", 3)
+	vbox.add_child(lucifer_row)
+	var entrance_btn := _add_action_button(
+		lucifer_row, "Anim. Aparición Lucifer", _on_lucifer_entrance_pressed
+	)
+	entrance_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var defeat_btn := _add_action_button(
+		lucifer_row, "Anim. Muerte Lucifer", _on_lucifer_defeat_pressed
+	)
+	defeat_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
 	var game_row := HBoxContainer.new()
 	game_row.add_theme_constant_override("separation", 3)
 	vbox.add_child(game_row)
@@ -527,6 +539,24 @@ func _on_replay_entry_pressed() -> void:
 	if _is_open:
 		_toggle_menu()
 	game_flow.debug_replay_entry()
+
+
+func _on_lucifer_entrance_pressed() -> void:
+	var spawner := get_tree().get_first_node_in_group("boss_spawner") as BossSpawner
+	if spawner == null:
+		return
+	if _is_open:
+		_toggle_menu()
+	spawner.debug_replay_lucifer_entrance()
+
+
+func _on_lucifer_defeat_pressed() -> void:
+	var spawner := get_tree().get_first_node_in_group("boss_spawner") as BossSpawner
+	if spawner == null:
+		return
+	if _is_open:
+		_toggle_menu()
+	spawner.debug_kill_lucifer()
 
 
 func _on_replay_escape_pressed() -> void:

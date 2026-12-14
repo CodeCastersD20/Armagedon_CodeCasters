@@ -935,13 +935,19 @@ func _upgrade_summary(upgrade: UpgradeData, num_hex: String, accent_hex: String)
 		&"personaje_slam_cooldown":
 			text = "[color=%s]-%.1fs[/color] enfriamiento del Slam" % [num_hex, raw]
 		&"personaje_slam_empuje":
-			text = "El Slam [color=%s]lanza y empuja[/color] enemigos (1/3)" % [num_hex]
+			text = "El Slam [color=%s]lanza y empuja[/color] enemigos" % [num_hex]
 		&"personaje_slam_fe":
-			text = "Recupera [color=%s]+%.1f Fe[/color] por enemigo golpeado (1/3)" % [num_hex, raw]
+			text = "Recupera [color=%s]+%.1f Fe[/color] por enemigo golpeado" % [num_hex, raw]
 		&"personaje_slam_altura":
-			text = "[color=%s]Daño y radio[/color] escalan con la altura caída (1/3)" % [num_hex]
+			text = "[color=%s]Daño y radio[/color] escalan con la altura caída" % [num_hex]
 		&"fe_eficiencia":
 			text = "[color=%s]-%d%%[/color] costo y cooldown de Fe" % [num_hex, pct]
+		&"personaje_defensa_pct":
+			text = "[color=%s]-%d%%[/color] daño recibido" % [num_hex, pct]
+		&"personaje_vida_pct":
+			text = "[color=%s]+%d%%[/color] HP máximos" % [num_hex, pct]
+		&"personaje_oblea":
+			text = "[color=%s]-%d%%[/color] todo el daño recibido" % [num_hex, pct]
 		&"habilidad_tajo_distancia":
 			text = "Espada: desbloquea [color=%s]tajo ígneo[/color] a distancia" % accent_hex
 	return text
